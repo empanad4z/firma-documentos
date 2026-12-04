@@ -1,0 +1,22 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Una ADR (Architecture Decision Record) registra una decisión de arquitectura relevante: el contexto que la motivó, las opciones consideradas, la decisión tomada y sus consecuencias. El objetivo es que cualquier persona entienda por qué el sistema es como es sin tener que preguntar.
+
+## Convenciones
+
+- Un archivo por decisión: `NNNN-titulo-en-kebab-case.md`, con número correlativo de cuatro dígitos según el orden en que se escribe.
+- Cada ADR parte de la [plantilla](plantilla.md) y debería caber en una página.
+- La documentación está en español; el código, sus identificadores y los mensajes de commit, en inglés.
+- Si una decisión cambia, no se edita la ADR original: se escribe una nueva que la referencia.
+
+## Proceso
+
+1. Copiar la plantilla con el siguiente número disponible.
+2. Revisarla, por ejemplo en un pull request.
+3. Agregarla al índice.
+4. Registrarla con un commit `docs(adr): NNNN <título en inglés>`.
+
+## Índice
+
+| Nº | Título | Fecha |
+|---|---|---|
