@@ -1,0 +1,221 @@
+# Estados del documento, del firmante y del lote
+
+Qué estados tiene cada entidad, cómo pasa de uno a otro y qué operaciones permite cada estado. Responde al requisito "5. Gestión de documentos": "Define qué operaciones permite cada estado del documento".
+
+Los estados se escriben como aparecen en la API.
+
+## Actores
+
+| Actor | Quién es |
+|---|---|
+| Cliente | El sistema de una empresa cliente (ERP o sistema propio). Solo ve y modifica sus documentos. |
+| Firmante | Una persona identificada por RUT, nombre y correo. Solo actúa sobre su firma. |
+| Soporte | El equipo de soporte de la plataforma. Ve los documentos de todos los clientes y reintenta los fallidos. |
+| Sistema | Los procesos internos (worker y dispatcher). El historial no distingue entre ellos. |
+
+## Operaciones
+
+| Operación | Quién | Descripción |
+|---|---|---|
+| Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
+| Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
+| Consultar | Cliente, soporte | Detalle del documento, sus firmantes y su historial. |
+| Descargar | Cliente | Pendiente: qué versión del PDF y en qué estados. |
+| Actualizar | Cliente | Pendiente: qué datos y en qué estados. |
+| Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. |
+| Cancelar | Cliente | Detiene el flujo. |
+| Reemplazar firmante | Cliente | Cambia a un firmante que aún no ha firmado. |
+| Firmar | Firmante | Pide aplicar su firma. |
+| Aplicar firma (`signature.apply`) | Sistema | Llama al proveedor y guarda la nueva versión del PDF. |
+| Rechazar | Firmante | Rechaza indicando un motivo y detiene el flujo. |
+| Vencer | Sistema | Revisión periódica del dispatcher. |
+| Reintentar | Soporte | Repite lo que falló, solo si la causa es de la plataforma. |
+
+## Documento
+
+### Estados
+
+| Estado | Significado | ¿Final? |
+|---|---|---|
+| `RECEIVED` | Recibido. El PDF aún no se valida y el flujo no está abierto. | No |
+| `IN_PROGRESS` | Flujo abierto, esperando firmas. | No |
+| `COMPLETED` | Todas las firmas aplicadas. | Sí |
+| `REJECTED` | Un firmante rechazó. | Sí |
+| `CANCELLED` | El cliente lo canceló. | Sí |
+| `EXPIRED` | Pasó la fecha de vencimiento con firmantes pendientes. | Sí |
+| `FAILED` | Falló la preparación o una firma. | No, mientras soporte pueda reintentar |
+
+- **`FAILED`** es el estado que la ADR 0005 y el README llaman "Error". El documento guarda el motivo de la falla, para distinguir un PDF ilegible (no se reintenta) de una falla de la plataforma (sí se reintenta).
+- **Un flujo cancelado no pasa a `FAILED`.** La ADR 0005 lo cuenta entre las fallas permanentes, pero lo que falla es el trabajo, que se descarta; el documento sigue en `CANCELLED`.
+- **Eliminar no cambia el estado.** El documento conserva su estado y recibe una marca de eliminación: deja de aparecer para el cliente y soporte lo sigue viendo.
+- **Los firmantes que no actuaron conservan su estado** cuando el documento termina; el estado del documento explica por qué no firmaron. La excepción son las firmas en curso (ver "Firmante").
+
+### Diagrama
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECEIVED : recibir
+    RECEIVED --> IN_PROGRESS : preparar
+    RECEIVED --> FAILED : falla al preparar
+    RECEIVED --> CANCELLED : cancelar
+    RECEIVED --> EXPIRED : vencer
+    IN_PROGRESS --> COMPLETED : se aplica la última firma
+    IN_PROGRESS --> REJECTED : rechazar
+    IN_PROGRESS --> CANCELLED : cancelar
+    IN_PROGRESS --> EXPIRED : vencer
+    IN_PROGRESS --> FAILED : falla una firma
+    FAILED --> RECEIVED : reintentar la preparación
+    FAILED --> IN_PROGRESS : reintentar las firmas
+    FAILED --> CANCELLED : cancelar
+    COMPLETED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
+    EXPIRED --> [*]
+```
+
+### Transiciones
+
+"Aviso" indica si se avisa al cliente en su URL.
+
+| Desde | Hacia | Disparador | Quién | ¿Aviso? |
+|---|---|---|---|---|
+| — | `RECEIVED` | Recibir | Cliente | No: la respuesta a la solicitud lo informa |
+| `RECEIVED` | `IN_PROGRESS` | El PDF es válido y se abre el flujo | Sistema | Sí |
+| `RECEIVED` | `FAILED` | Falla la preparación: PDF ilegible o falla de la plataforma | Sistema | Sí |
+| `RECEIVED` | `CANCELLED` | Cancelar | Cliente | Sí |
+| `RECEIVED` | `EXPIRED` | Pasa la fecha de vencimiento | Sistema | Sí |
+| `IN_PROGRESS` | `COMPLETED` | Se aplica la última firma | Sistema | Sí |
+| `IN_PROGRESS` | `REJECTED` | Un firmante rechaza | Firmante | Sí |
+| `IN_PROGRESS` | `CANCELLED` | Cancelar, si queda algún firmante en `WAITING` o `PENDING` | Cliente | Sí |
+| `IN_PROGRESS` | `EXPIRED` | Pasa la fecha y no quedan firmas en curso | Sistema | Sí |
+| `IN_PROGRESS` | `FAILED` | Una firma pasa a `FAILED` | Sistema | Sí |
+| `FAILED` | `RECEIVED` | Reintentar, si falló la preparación | Soporte | Sí |
+| `FAILED` | `IN_PROGRESS` | Reintentar, si fallaron firmas | Soporte | Sí |
+| `FAILED` | `CANCELLED` | Cancelar | Cliente | Sí |
+
+### Operaciones permitidas por estado
+
+✓ = permitida; — = no permitida; ? = pendiente de definir. Si la operación no está permitida en el estado actual, la API responde 409 Conflict.
+
+| Estado | Consultar | Descargar | Actualizar | Eliminar | Cancelar | Reemplazar firmante | Firmar / Rechazar | Reintentar |
+|---|---|---|---|---|---|---|---|---|
+| `RECEIVED` | ✓ | ? | ? | ? | ✓ | ✓ ² | — | — |
+| `IN_PROGRESS` | ✓ | ? | ? | ? | ✓ ¹ | ✓ ² | ✓ ³ | — |
+| `COMPLETED` | ✓ | ? | ? | ? | — | — | — | — |
+| `REJECTED` | ✓ | ? | ? | ? | — | — | — | — |
+| `CANCELLED` | ✓ | ? | ? | ? | — | — | — | — |
+| `EXPIRED` | ✓ | ? | ? | ? | — | — | — | — |
+| `FAILED` | ✓ | ? | ? | ? | ✓ | ? | — | ✓ ⁴ |
+
+1. Solo si queda algún firmante en `WAITING` o `PENDING`. Si todos firmaron, el documento terminará en `COMPLETED`.
+2. Solo firmantes en `WAITING` o `PENDING`.
+3. Solo el firmante en `PENDING` y antes de la fecha de vencimiento.
+4. Solo soporte, si la causa es de la plataforma y antes de la fecha de vencimiento.
+
+## Firmante
+
+### Estados
+
+| Estado | Significado | ¿Final? |
+|---|---|---|
+| `WAITING` | Todavía no puede actuar: el documento está en `RECEIVED` o no es su turno. | No |
+| `PENDING` | Puede firmar o rechazar. | No |
+| `SIGNING` | Firmó y su firma se está aplicando. | No |
+| `SIGNED` | Firma aplicada. | Sí |
+| `FAILED` | Su firma no se pudo aplicar. | No, mientras soporte pueda reintentar |
+| `REJECTED` | Rechazó, con motivo. | Sí |
+| `REPLACED` | Fue reemplazado por otro firmante. | Sí |
+| `INTERRUPTED` | Firmó, pero el documento se canceló o se rechazó antes de aplicar su firma. | Sí |
+
+`SIGNING` siempre significa que la firma está en curso. Mientras quedan reintentos automáticos, el firmante sigue en `SIGNING`.
+
+### Diagrama
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING : se recibe el documento
+    [*] --> PENDING : reemplaza a un firmante en PENDING
+    WAITING --> PENDING : se abre el flujo o llega su turno
+    WAITING --> REPLACED : reemplazar
+    PENDING --> SIGNING : firmar
+    PENDING --> REJECTED : rechazar
+    PENDING --> REPLACED : reemplazar
+    SIGNING --> SIGNED : se aplica la firma
+    SIGNING --> FAILED : se agotan los reintentos
+    SIGNING --> INTERRUPTED : el documento se cancela o se rechaza
+    FAILED --> SIGNING : reintentar
+    SIGNED --> [*]
+    REJECTED --> [*]
+    REPLACED --> [*]
+    INTERRUPTED --> [*]
+```
+
+### Transiciones
+
+| Desde | Hacia | Disparador | Quién |
+|---|---|---|---|
+| — | `WAITING` | Se recibe el documento | Cliente |
+| `WAITING` | `PENDING` | El documento pasa a `IN_PROGRESS` (en paralelo, todos; en orden, el primero) o, en orden, se aplica la firma del anterior | Sistema |
+| `WAITING`, `PENDING` | `REPLACED` | Reemplazar. El nuevo firmante toma su posición y su estado | Cliente |
+| `PENDING` | `SIGNING` | Firmar, antes de la fecha de vencimiento | Firmante |
+| `PENDING` | `REJECTED` | Rechazar con motivo, antes de la fecha. El documento pasa a `REJECTED` | Firmante |
+| `SIGNING` | `SIGNED` | Se aplica la firma | Sistema |
+| `SIGNING` | `FAILED` | Se agotan los reintentos o el mensaje bota al worker. El documento pasa a `FAILED` | Sistema |
+| `SIGNING` | `INTERRUPTED` | El documento pasa a `CANCELLED` o `REJECTED` | Quien cancela o rechaza |
+| `FAILED` | `SIGNING` | Reintentar, antes de la fecha | Soporte |
+
+Pendiente: si los cambios del firmante también se avisan al cliente.
+
+### Cuándo puede actuar
+
+Un firmante puede firmar o rechazar si está en `PENDING`, el documento está en `IN_PROGRESS` y no pasó la fecha de vencimiento.
+
+- **En paralelo**, todos los firmantes pasan a `PENDING` cuando se abre el flujo.
+- **En orden**, pasa a `PENDING` el primero, y cada siguiente cuando la firma del anterior queda aplicada (`SIGNED`). Así cada firmante firma el PDF con las firmas anteriores.
+
+## Vencimiento
+
+- La fecha de vencimiento es opcional y la define el cliente al enviar el documento.
+- Para el plazo cuenta el momento en que el firmante firma, no el momento en que se aplica la firma. **Después de la fecha no empieza nada nuevo, pero lo que estaba en curso termina:**
+  - Los firmantes ya no pueden firmar ni rechazar.
+  - Soporte ya no puede reintentar.
+  - Las firmas en `SIGNING` se terminan de aplicar, incluidos sus reintentos automáticos.
+- Las operaciones comparan con la fecha, no con el estado: entre la fecha y la revisión periódica, el documento sigue en `IN_PROGRESS`, pero no acepta firmas.
+- La revisión periódica pasa a `EXPIRED` los documentos en `RECEIVED` o `IN_PROGRESS` que tienen la fecha vencida y ninguna firma en curso. Los documentos en `FAILED` no cambian.
+
+## Concurrencia
+
+- El documento y sus firmantes se guardan como una unidad, con un solo control de concurrencia: cualquier cambio en un firmante cambia la versión del documento. Si dos operaciones leen el mismo estado, solo la primera en guardar se confirma; la otra responde 409.
+- Antes de guardar una firma aplicada, el worker vuelve a revisar el estado en la misma transacción. La guarda solo si el firmante sigue en `SIGNING` y el documento está en `IN_PROGRESS` o `FAILED`; si no, descarta el resultado.
+
+## Lote
+
+_Pendiente._ Falta definir:
+
+- Si el estado del lote se guarda o se calcula a partir de sus documentos.
+- Qué muestra la consulta del lote y cuándo se considera terminado.
+- Si un documento inválido rechaza el lote completo o solo ese documento.
+
+## Casos límite
+
+| Situación | Resultado |
+|---|---|
+| Cancelar con una firma en curso | Si queda algún firmante en `WAITING` o `PENDING`, el documento pasa a `CANCELLED` y la firma en curso a `INTERRUPTED`, sin aplicarse. |
+| Cancelar cuando la firma en curso es la última | No se permite (409): todos firmaron y el documento terminará en `COMPLETED`. |
+| Cancelar y firmar al mismo tiempo | Solo una se confirma; la otra falla por concurrencia y responde 409. |
+| Cancelar un documento en `FAILED` | Se permite. Las firmas en `SIGNING` pasan a `INTERRUPTED`; los firmantes en `FAILED` quedan así. |
+| Vencer con una firma en curso | La firma se aplica. Si era la última, `COMPLETED`; si no, `EXPIRED` cuando terminen las firmas en curso. |
+| Rechazar en paralelo mientras otra firma está en curso | `REJECTED`; la firma en curso pasa a `INTERRUPTED`. No puede ser la última firma, porque quien rechaza aún no ha firmado. |
+| Reemplazar a un firmante con su firma en curso | No se permite (409): solo se reemplaza desde `WAITING` o `PENDING`. |
+| Dos firmantes en paralelo firman a la vez | Ambas firmas se aplican. Si otra guardó antes una versión del PDF, el worker repite la suya sobre la nueva ([ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED`. |
+| Firmar después de la fecha de vencimiento, antes de que el sistema marque el documento como vencido | No se permite (409): se compara con la fecha, no con el estado. |
+| El firmante envía su firma dos veces | La segunda responde 409: el firmante ya no está en `PENDING`. |
+| El proveedor falla en todos los reintentos | El firmante y el documento pasan a `FAILED`, con aviso al cliente. |
+| En paralelo, falla una firma mientras otra está en curso | El documento pasa a `FAILED` y la otra firma termina (`SIGNED`). Cuando soporte reintenta la fallida, el documento puede quedar en `COMPLETED`. |
+| Reintentar un documento en `FAILED` | Solo soporte, si la causa es de la plataforma y antes de la fecha. Si hay firmantes en `FAILED`, pasan a `SIGNING` y el documento a `IN_PROGRESS`; si no, falló la preparación y el documento vuelve a `RECEIVED`. |
+| Pasa la fecha de vencimiento con el documento en `FAILED` | Sigue en `FAILED` y ya no se puede reintentar. |
+
+## Decisiones relacionadas
+
+- [ADR 0004](adr/0004-usar-tabla-outbox-para-cola-y-avisos.md): los cambios de estado y los avisos se guardan en la misma transacción.
+- [ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md): trabajos `document.prepare` y `signature.apply`, reintentos automáticos y fallas.
