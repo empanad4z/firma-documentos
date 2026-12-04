@@ -27,3 +27,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 |
 | [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 |
 | [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 |
+| [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 |
