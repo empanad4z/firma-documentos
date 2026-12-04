@@ -25,3 +25,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 |
 | [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 |
 | [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 |
+| [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 |
