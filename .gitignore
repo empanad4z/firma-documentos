@@ -1,0 +1,36 @@
+# Build de .NET
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.nupkg
+*.snupkg
+
+# Pruebas y cobertura
+TestResults/
+coverage/
+*.coverage
+*.trx
+
+# IDEs y editores
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.swp
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Variables de entorno y secretos (solo se versiona .env.example)
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Datos locales de contenedores (solo en la raíz, para no chocar con carpetas Data/ del código)
+/data/
