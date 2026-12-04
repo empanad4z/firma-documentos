@@ -21,3 +21,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | Nº | Título | Fecha |
 |---|---|---|
 | [0001](0001-usar-dotnet-10-lts.md) | Usar .NET 10 (LTS) como plataforma del backend | 2026-12-04 |
+| [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 |
