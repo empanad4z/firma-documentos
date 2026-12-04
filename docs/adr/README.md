@@ -23,3 +23,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0001](0001-usar-dotnet-10-lts.md) | Usar .NET 10 (LTS) como plataforma del backend | 2026-12-04 |
 | [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 |
 | [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 |
+| [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 |
