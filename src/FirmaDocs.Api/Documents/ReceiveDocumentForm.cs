@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Text;
 using System.Text.Json;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Domain.Documents;
@@ -133,12 +135,13 @@ internal static class ReceiveDocumentForm
     }
 
     /// <summary>
-    /// Builds the command from a valid request. The metadata is written compact and the expiration in UTC, so a
-    /// retry with other spacing or another time zone has the same idempotency fingerprint (ADR 0015).
+    /// Builds the command from a valid request. The metadata is written compact and with its keys sorted, and the
+    /// expiration in UTC, so a retry with other spacing, key order or time zone has the same idempotency fingerprint
+    /// (ADR 0015).
     /// </summary>
     private static ReceiveDocumentCommand ToCommand(DocumentRequest request)
     {
-        var metadata = request.Metadata is { ValueKind: JsonValueKind.Object } value ? JsonSerializer.Serialize(value) : null;
+        var metadata = request.Metadata is { ValueKind: JsonValueKind.Object } value ? CanonicalJson(value) : null;
         DateTimeOffset? expiresAt = DocumentRequestValidator.TryParseExpiration(request.ExpiresAt, out var parsed)
             ? parsed.ToUniversalTime()
             : null;
@@ -155,6 +158,52 @@ internal static class ReceiveDocumentForm
             request.SigningOrder == DocumentRequestValidator.Sequential ? SigningOrder.Sequential : SigningOrder.Parallel,
             expiresAt,
             signers);
+    }
+
+    /// <summary>
+    /// Compact JSON with the keys of every object sorted, nested ones included; arrays keep their order. The metadata
+    /// is stored as jsonb, which does not keep the key order either, so the client reads back the same content.
+    /// </summary>
+    private static string CanonicalJson(JsonElement value)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            WriteCanonical(writer, value);
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static void WriteCanonical(Utf8JsonWriter writer, JsonElement value)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var property in value.EnumerateObject().OrderBy(property => property.Name, StringComparer.Ordinal))
+                {
+                    writer.WritePropertyName(property.Name);
+                    WriteCanonical(writer, property.Value);
+                }
+
+                writer.WriteEndObject();
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in value.EnumerateArray())
+                {
+                    WriteCanonical(writer, item);
+                }
+
+                writer.WriteEndArray();
+                break;
+
+            default:
+                value.WriteTo(writer);
+                break;
+        }
     }
 
     private static FormResult TooLarge() =>
