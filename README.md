@@ -14,7 +14,17 @@ _Pendiente._
 
 ## Arquitectura
 
-_Pendiente._
+### Vista de despliegue
+
+Contenedores y volúmenes que levanta `docker compose`, y quién inicia cada comunicación.
+
+![Vista de despliegue](docs/arquitectura/vista-despliegue.svg)
+
+### Vista lógica
+
+Componentes de código, sus interfaces y el ejecutable que los contiene.
+
+![Vista lógica](docs/arquitectura/vista-logica.svg)
 
 ### Estructura del código
 
