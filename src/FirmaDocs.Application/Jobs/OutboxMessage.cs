@@ -53,6 +53,13 @@ public sealed class OutboxMessage
     public static OutboxMessage Job(string type, Guid clientId, Guid documentId, string? traceId, DateTimeOffset createdAt) =>
         new(type, clientId, documentId, traceId, createdAt);
 
+    /// <summary>Published in the queue; the worker completes it.</summary>
+    public void MarkSent(DateTimeOffset sentAt)
+    {
+        Status = OutboxStatus.Sent;
+        SentAt = sentAt;
+    }
+
     public void Complete(DateTimeOffset completedAt)
     {
         Status = OutboxStatus.Completed;

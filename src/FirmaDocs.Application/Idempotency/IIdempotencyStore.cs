@@ -8,4 +8,7 @@ public interface IIdempotencyStore
 
     /// <summary>Adds the key to the current operation; <see cref="Persistence.IUnitOfWork"/> saves it.</summary>
     void Add(IdempotencyRecord record);
+
+    /// <returns>How many were removed.</returns>
+    Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }

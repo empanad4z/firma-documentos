@@ -7,6 +7,10 @@ name: firmadocs
 x-database-connection: &database-connection
   ConnectionStrings__Postgres: Host=db;Port=5432;Database=${POSTGRES_DB:-firmadocs};Username=${POSTGRES_USER:-firmadocs};Password=${POSTGRES_PASSWORD:-change-me-postgres};GSS Encryption Mode=Disable
 
+# The worker and the dispatcher use the job queue (ADR 0005); the API does not.
+x-redis-connection: &redis-connection
+  ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-change-me-redis}
+
 # The application processes start only after the migrations finish successfully (ADR 0002).
 x-after-migrations: &after-migrations
   db:
@@ -102,7 +106,7 @@ services:
       context: .
       target: worker
     environment:
-      <<: *database-connection
+      <<: [*database-connection, *redis-connection]
     volumes:
       - documents:/data/documents
     depends_on:
@@ -125,7 +129,7 @@ services:
       context: .
       target: dispatcher
     environment:
-      <<: *database-connection
+      <<: [*database-connection, *redis-connection]
     depends_on:
       <<: *after-migrations
       redis:

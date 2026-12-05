@@ -13,4 +13,7 @@ internal sealed class IdempotencyStore(FirmaDocsDbContext dbContext) : IIdempote
             .SingleOrDefaultAsync(record => record.ClientId == clientId && record.Key == key, cancellationToken);
 
     public void Add(IdempotencyRecord record) => dbContext.IdempotencyKeys.Add(record);
+
+    public Task<int> DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        dbContext.IdempotencyKeys.Where(record => record.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
 }
