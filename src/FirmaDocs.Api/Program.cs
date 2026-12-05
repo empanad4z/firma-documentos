@@ -33,6 +33,11 @@ builder.Services.AddSupportEndpoints();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 
+// A body that cannot be bound throws in every environment, not only in Development, so that one handler answers it
+// as a 400 naming the body; otherwise production would answer an empty 400 (ADR 0011).
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
+
 // Enums travel as in docs/estados.md: IN_PROGRESS, CLIENT, SUPPORT.
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper)));

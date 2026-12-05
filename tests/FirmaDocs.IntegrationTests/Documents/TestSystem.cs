@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FirmaDocs.Application.Jobs;
 using FirmaDocs.IntegrationTests.Jobs;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -21,12 +22,15 @@ internal sealed class TestSystem : IAsyncDisposable
     private readonly WebApplicationFactory<Program> factory;
 
     /// <param name="configureWorker">Adds to the worker's services, e.g. the dispatcher's expiration check.</param>
-    public TestSystem(PostgresFixture postgres, string database, Action<IServiceCollection>? configureWorker = null)
+    /// <param name="environment">The API's environment: Development, unless a test needs the compose's, Production.</param>
+    public TestSystem(
+        PostgresFixture postgres, string database, Action<IServiceCollection>? configureWorker = null, string environment = "Development")
     {
         ConnectionString = postgres.NewConnectionString(database);
         Keys.MigrateAndSeed(ConnectionString);
 
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseEnvironment(environment)
             .UseSetting("ConnectionStrings:Postgres", ConnectionString)
             .UseSetting("Storage:Root", storageRoot)
             .ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock)));
