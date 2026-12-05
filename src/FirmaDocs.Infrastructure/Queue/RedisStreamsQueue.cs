@@ -18,6 +18,7 @@ internal sealed partial class RedisStreamsQueue(IConnectionMultiplexer redis, IL
     private const string DocumentIdField = "documentId";
     private const string ClientIdField = "clientId";
     private const string TraceIdField = "traceId";
+    private const string SignerIdField = "signerId";
 
     private IDatabase Database => redis.GetDatabase();
 
@@ -57,6 +58,7 @@ internal sealed partial class RedisStreamsQueue(IConnectionMultiplexer redis, IL
                 new(DocumentIdField, message.DocumentId.ToString()),
                 new(ClientIdField, message.ClientId.ToString()),
                 new(TraceIdField, message.TraceId ?? string.Empty),
+                new(SignerIdField, message.SignerId?.ToString() ?? string.Empty),
             ],
             new StreamIdempotentId(RedisQueue.Producer, $"{message.JobId}:{message.Attempt}"),
             maxLength: null,
@@ -114,7 +116,15 @@ internal sealed partial class RedisStreamsQueue(IConnectionMultiplexer redis, IL
             & Guid.TryParse(Field(ClientIdField), out var clientId);
 
         return valid && version == JobMessage.CurrentFormatVersion && Field(TypeField) is { Length: > 0 } type
-            ? new JobMessage(type, version, jobId, attempt, documentId, clientId, Field(TraceIdField) is { Length: > 0 } traceId ? traceId : null)
+            ? new JobMessage(
+                type,
+                version,
+                jobId,
+                attempt,
+                documentId,
+                clientId,
+                Field(TraceIdField) is { Length: > 0 } traceId ? traceId : null,
+                Guid.TryParse(Field(SignerIdField), out var signerId) ? signerId : null)
             : null;
     }
 

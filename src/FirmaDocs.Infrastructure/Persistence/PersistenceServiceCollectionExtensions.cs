@@ -4,6 +4,7 @@ using FirmaDocs.Application.Idempotency;
 using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Application.Persistence;
+using FirmaDocs.Application.Signing;
 using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Infrastructure.Clients;
 using FirmaDocs.Infrastructure.Documents;
@@ -40,6 +41,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IClientQueries, ClientQueries>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<IDocumentQueries, DocumentQueries>();
+        services.AddScoped<ISignerQueries, SignerQueries>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IOutbox, Outbox>();
         services.AddScoped<IDemoMailbox, DemoMailbox>();

@@ -167,6 +167,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
 
+                    b.Property<Guid?>("SignerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("signer_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -362,6 +366,24 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                                 .IsFixedLength();
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "SignedFile", "FirmaDocs.Domain.Documents.Document.SignedFile#DocumentFile", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("signed_file_id");
+
+                            b1.Property<long>("Length")
+                                .HasColumnType("bigint")
+                                .HasColumnName("signed_file_length");
+
+                            b1.Property<string>("Sha256")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character(64)")
+                                .HasColumnName("signed_file_sha256")
+                                .IsFixedLength();
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_documents");
 
@@ -401,11 +423,29 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
                     b.Property<string>("Rut")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("rut");
+
+                    b.Property<DateTimeOffset?>("SignatureAppliedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("signature_applied_at");
+
+                    b.Property<string>("SignatureReceipt")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("signature_receipt");
+
+                    b.Property<DateTimeOffset?>("SignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("signed_at");
 
                     b.Property<string>("Status")
                         .IsRequired()
