@@ -177,6 +177,24 @@ public sealed class DocumentManagementTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal(["REPLACED", "SIGNED", "PENDING"], SignerStatuses(await system.DocumentAsync(id)));
     }
 
+    // REPLACED is final (docs/estados.md, "Estados"): the preparation enables only WAITING signers. Enabling the
+    // replaced one again would also clash with its replacement in the unique position index, which excludes only
+    // REPLACED signers, so saving here checks that too.
+    [Fact]
+    public async Task A_signer_replaced_before_the_preparation_stays_replaced()
+    {
+        var (id, signers) = await system.ReceiveAsync(Keys.ClientA);
+        system.Clock.Advance(TimeSpan.FromMinutes(1));
+        var replaced = await Api.Post($"/documents/{id}/signers/{signers[0]}/replace", Keys.ClientA, Replacement);
+        Assert.Equal("WAITING", (await Json(replaced))["status"]!.GetValue<string>());
+
+        Assert.Equal(JobOutcome.Completed, await system.RunJobAsync(id));
+
+        var document = await system.DocumentAsync(id);
+        Assert.Equal("IN_PROGRESS", Status(document));
+        Assert.Equal(["REPLACED", "PENDING", "WAITING"], SignerStatuses(document));
+    }
+
     [Fact]
     public async Task A_replacement_is_validated_and_cannot_repeat_another_active_signers_rut()
     {

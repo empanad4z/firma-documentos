@@ -143,7 +143,9 @@ public sealed class Document
     }
 
     /// <summary>
-    /// The PDF is valid: RECEIVED to IN_PROGRESS. In parallel every signer can act; in order, only the first one.
+    /// The PDF is valid: RECEIVED to IN_PROGRESS. In parallel every WAITING signer can act; in order, only the first
+    /// one. A signer replaced before the preparation is REPLACED, a final state, so it stays out and its replacement,
+    /// WAITING at the same position, is enabled instead (docs/estados.md, "Estados").
     /// </summary>
     public void Prepare(Actor actor, DateTimeOffset now)
     {
@@ -151,10 +153,16 @@ public sealed class Document
         RequireStatus(DocumentStatus.Received, "prepare");
 
         Status = DocumentStatus.InProgress;
-        var enabled = SigningOrder == SigningOrder.Parallel ? signers : signers.Where(signer => signer.Position == 1);
-        foreach (var signer in enabled)
+        if (SigningOrder == SigningOrder.Parallel)
         {
-            signer.Enable();
+            foreach (var signer in signers.Where(signer => signer.Status == SignerStatus.Waiting))
+            {
+                signer.Enable();
+            }
+        }
+        else
+        {
+            EnableNextInOrder();
         }
 
         Changed(new DocumentPrepared(Id, ClientId, actor, now));
@@ -313,7 +321,7 @@ public sealed class Document
         }
         else if (SigningOrder == SigningOrder.Sequential && Status == DocumentStatus.InProgress)
         {
-            signers.Where(next => next.Status == SignerStatus.Waiting).MinBy(next => next.Position)?.Enable();
+            EnableNextInOrder();
         }
     }
 
@@ -527,6 +535,10 @@ public sealed class Document
         UpdatedAt = change.OccurredAt;
         events.Add(change);
     }
+
+    // In a sequential flow the next signer is the WAITING one with the lowest position, which skips REPLACED signers.
+    private void EnableNextInOrder() =>
+        signers.Where(signer => signer.Status == SignerStatus.Waiting).MinBy(signer => signer.Position)?.Enable();
 
     private void RequireStatus(DocumentStatus expected, string operation)
     {

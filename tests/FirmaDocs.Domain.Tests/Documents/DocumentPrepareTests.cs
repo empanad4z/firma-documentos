@@ -48,6 +48,40 @@ public class DocumentPrepareTests
             document.Signers.OrderBy(signer => signer.Position).Select(signer => signer.Status));
     }
 
+    // REPLACED is final (docs/estados.md, "Estados"): preparing enables only WAITING signers, so the replaced one is
+    // left out and its replacement, at the same position, can act.
+    [Fact]
+    public void In_order_a_replaced_signer_stays_replaced_and_its_replacement_can_act()
+    {
+        var document = Receive(SigningOrder.Sequential);
+        var replaced = InOrder(document)[0];
+        var replacement = document.ReplaceSigner(replaced.Id, DocumentFactory.Signer("15.555.555-6", "Beatriz Soto"), Client, Now);
+
+        document.Prepare(Actor.System, Later);
+
+        Assert.Equal(SignerStatus.Replaced, replaced.Status);
+        Assert.Equal(SignerStatus.Pending, replacement.Status);
+        Assert.All(
+            document.Signers.Where(signer => signer.Position > 1),
+            signer => Assert.Equal(SignerStatus.Waiting, signer.Status));
+    }
+
+    [Fact]
+    public void In_parallel_a_replaced_signer_stays_replaced_and_every_other_signer_can_act()
+    {
+        var document = Receive(SigningOrder.Parallel);
+        var replaced = InOrder(document)[1];
+        var replacement = document.ReplaceSigner(replaced.Id, DocumentFactory.Signer("15.555.555-6", "Beatriz Soto"), Client, Now);
+
+        document.Prepare(Actor.System, Later);
+
+        Assert.Equal(SignerStatus.Replaced, replaced.Status);
+        Assert.All(
+            document.Signers.Where(signer => signer.Id != replaced.Id),
+            signer => Assert.Equal(SignerStatus.Pending, signer.Status));
+        Assert.Contains(replacement, document.Signers);
+    }
+
     [Fact]
     public void A_document_is_prepared_only_once()
     {
