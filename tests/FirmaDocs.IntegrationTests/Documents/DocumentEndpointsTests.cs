@@ -1,14 +1,14 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Housekeeping;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using static FirmaDocs.IntegrationTests.Documents.DocumentApi;
 
 namespace FirmaDocs.IntegrationTests.Documents;
 
@@ -21,6 +21,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     private string connectionString = string.Empty;
     private WebApplicationFactory<Program>? factory;
     private HttpClient client = null!;
+    private DocumentApi api = null!;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -34,6 +35,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
             .UseSetting("Storage:Root", storageRoot)
             .UseSetting("DemoMailbox:Enabled", "true"));
         client = factory.CreateClient();
+        api = new DocumentApi(client);
         return ValueTask.CompletedTask;
     }
 
@@ -51,7 +53,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task Receiving_answers_202_and_the_document_shows_its_signers_and_history()
     {
-        var response = await Send(keys.ClientA, DocumentJson());
+        var response = await api.Send(keys.ClientA, DocumentJson());
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var received = await Json(response);
@@ -60,7 +62,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal("RECEIVED", received["status"]!.GetValue<string>());
         Assert.Equal(["11111111-1", "12345678-5"], received["signers"]!.AsArray().Select(s => s!["rut"]!.GetValue<string>()));
 
-        var document = await Json(await Get($"/documents/{id}", keys.ClientA));
+        var document = await Json(await api.Get($"/documents/{id}", keys.ClientA));
         Assert.Equal("Contrato laboral", document["title"]!.GetValue<string>());
         Assert.Equal("SEQUENTIAL", document["signingOrder"]!.GetValue<string>());
         Assert.Equal("E-42", document["metadata"]!["employeeId"]!.GetValue<string>());
@@ -80,7 +82,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     {
         var json = DocumentJson(signers: """[{"rut":"12.345.678-5","name":"Segunda","email":"b@example.com","position":2},{"rut":"11.111.111-1","name":"Primera","email":"a@example.com","position":1}]""");
 
-        var received = await Json(await Send(keys.ClientA, json));
+        var received = await Json(await api.Send(keys.ClientA, json));
 
         Assert.Equal(["Primera", "Segunda"], received["signers"]!.AsArray().Select(s => s!["name"]!.GetValue<string>()));
     }
@@ -88,18 +90,18 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task Another_clients_document_is_not_found()
     {
-        var received = await Json(await Send(keys.ClientA, DocumentJson()));
+        var received = await Json(await api.Send(keys.ClientA, DocumentJson()));
         var id = received["id"]!.GetValue<Guid>();
         var signerId = received["signers"]![0]!["id"]!.GetValue<Guid>();
 
-        Assert.Equal(HttpStatusCode.NotFound, (await Get($"/documents/{id}", keys.ClientB)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Post($"/documents/{id}/signers/{signerId}/token", keys.ClientB)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Get($"/documents/{Guid.NewGuid()}", keys.ClientA)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Get($"/documents/{id}", keys.ClientB)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Post($"/documents/{id}/signers/{signerId}/token", keys.ClientB)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Get($"/documents/{Guid.NewGuid()}", keys.ClientA)).StatusCode);
     }
 
     [Fact]
     public async Task Support_keys_cannot_use_client_routes() =>
-        Assert.Equal(HttpStatusCode.Forbidden, (await Send(keys.Support1, DocumentJson())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Send(keys.Support1, DocumentJson())).StatusCode);
 
     public static TheoryData<string, string> InvalidDocuments => new()
     {
@@ -121,7 +123,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [MemberData(nameof(InvalidDocuments))]
     public async Task A_malformed_document_answers_400_naming_the_field(string json, string field)
     {
-        var response = await Send(keys.ClientA, json);
+        var response = await api.Send(keys.ClientA, json);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await Json(response))["errors"]!.AsObject().ContainsKey(field));
@@ -141,7 +143,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
             _ => [.. "%PDF-1.7\n"u8, .. new byte[10 * 1024 * 1024]],
         };
 
-        var response = await Send(keys.ClientA, DocumentJson(), file);
+        var response = await api.Send(keys.ClientA, DocumentJson(), file);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await Json(response))["errors"]!.AsObject().ContainsKey("file"));
@@ -153,9 +155,9 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     {
         var key = Guid.NewGuid().ToString();
 
-        var first = await Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
-        // Same data with other spacing and the expiration in another time zone (ADR 0015).
-        var second = await Send(keys.ClientA, DocumentJson(spaced: true), idempotencyKey: key);
+        var first = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+        // Same data with other spacing, field order and metadata key order, and the expiration in another time zone (ADR 0015).
+        var second = await api.Send(keys.ClientA, DocumentJson(spaced: true), idempotencyKey: key);
 
         Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
@@ -169,9 +171,9 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     public async Task The_same_idempotency_key_with_another_PDF_answers_422()
     {
         var key = Guid.NewGuid().ToString();
-        await Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+        await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
 
-        var response = await Send(keys.ClientA, DocumentJson(), [.. TestPdfs.Valid, .. "\n% other"u8], idempotencyKey: key);
+        var response = await api.Send(keys.ClientA, DocumentJson(), [.. TestPdfs.Valid, .. "\n% other"u8], idempotencyKey: key);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
     }
@@ -181,9 +183,9 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     {
         var key = Guid.NewGuid().ToString();
 
-        var invalid = await Send(keys.ClientA, DocumentJson(title: ""), idempotencyKey: key);
-        var corrected = await Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
-        var otherClient = await Send(keys.ClientB, DocumentJson(), idempotencyKey: key);
+        var invalid = await api.Send(keys.ClientA, DocumentJson(title: ""), idempotencyKey: key);
+        var corrected = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+        var otherClient = await api.Send(keys.ClientB, DocumentJson(), idempotencyKey: key);
 
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, corrected.StatusCode);
@@ -194,7 +196,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task An_idempotency_key_that_is_not_a_UUID_answers_400()
     {
-        var response = await Send(keys.ClientA, DocumentJson(), idempotencyKey: "retry-1");
+        var response = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: "retry-1");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await Json(response))["errors"]!.AsObject().ContainsKey("Idempotency-Key"));
@@ -203,11 +205,11 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task Issuing_a_signer_token_stores_only_its_hash_and_writes_the_mailbox_and_the_history()
     {
-        var received = await Json(await Send(keys.ClientA, DocumentJson()));
+        var received = await Json(await api.Send(keys.ClientA, DocumentJson()));
         var id = received["id"]!.GetValue<Guid>();
         var signerId = received["signers"]![0]!["id"]!.GetValue<Guid>();
 
-        var response = await Post($"/documents/{id}/signers/{signerId}/token", keys.ClientA);
+        var response = await api.Post($"/documents/{id}/signers/{signerId}/token", keys.ClientA);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
@@ -228,7 +230,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal(token, mail!["token"]!.GetValue<string>());
         Assert.Equal(signerId, mail["signerId"]!.GetValue<Guid>());
 
-        var history = (await Json(await Get($"/documents/{id}", keys.ClientA)))["history"]!.AsArray();
+        var history = (await Json(await api.Get($"/documents/{id}", keys.ClientA)))["history"]!.AsArray();
         var issuedEntry = history.Single(e => e!["event"]!.GetValue<string>() == "SIGNER_TOKEN_ISSUED");
         Assert.Equal(signerId, issuedEntry!["signerId"]!.GetValue<Guid>());
         Assert.Equal("CLIENT", issuedEntry["actorType"]!.GetValue<string>());
@@ -237,12 +239,12 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task A_new_signer_token_replaces_the_previous_one()
     {
-        var received = await Json(await Send(keys.ClientA, DocumentJson()));
+        var received = await Json(await api.Send(keys.ClientA, DocumentJson()));
         var path = $"/documents/{received["id"]}/signers/{received["signers"]![0]!["id"]}/token";
         var signerId = received["signers"]![0]!["id"]!.GetValue<Guid>();
 
-        var first = (await Json(await Post(path, keys.ClientA)))["token"]!.GetValue<string>();
-        var second = (await Json(await Post(path, keys.ClientA)))["token"]!.GetValue<string>();
+        var first = (await Json(await api.Post(path, keys.ClientA)))["token"]!.GetValue<string>();
+        var second = (await Json(await api.Post(path, keys.ClientA)))["token"]!.GetValue<string>();
 
         Assert.NotEqual(first, second);
         await using var db = TestDatabase.Open(connectionString, DemoData.ClientAId);
@@ -252,7 +254,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task A_failed_document_answers_409_to_a_signer_token()
     {
-        var received = await Json(await Send(keys.ClientA, DocumentJson()));
+        var received = await Json(await api.Send(keys.ClientA, DocumentJson()));
         var id = received["id"]!.GetValue<Guid>();
         await using (var db = TestDatabase.Open(connectionString, DemoData.ClientAId))
         {
@@ -261,7 +263,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
             await db.SaveChangesAsync(Cancellation);
         }
 
-        var response = await Post($"/documents/{id}/signers/{received["signers"]![0]!["id"]}/token", keys.ClientA);
+        var response = await api.Post($"/documents/{id}/signers/{received["signers"]![0]!["id"]}/token", keys.ClientA);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(DocumentErrorCodes.InvalidState, (await Json(response))["code"]!.GetValue<string>());
@@ -270,75 +272,38 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
     [Fact]
     public async Task An_unknown_signer_answers_404()
     {
-        var received = await Json(await Send(keys.ClientA, DocumentJson()));
+        var received = await Json(await api.Send(keys.ClientA, DocumentJson()));
 
-        var response = await Post($"/documents/{received["id"]}/signers/{Guid.NewGuid()}/token", keys.ClientA);
+        var response = await api.Post($"/documents/{received["id"]}/signers/{Guid.NewGuid()}/token", keys.ClientA);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private static string DocumentJson(
-        string title = "Contrato laboral",
-        string signingOrder = "SEQUENTIAL",
-        string expiresAt = "2099-12-31T23:59:00-03:00",
-        string metadata = """{"employeeId":"E-42","area":"Ventas"}""",
-        string? signers = null,
-        bool spaced = false)
+    [Fact]
+    public async Task An_expired_idempotency_key_answers_until_housekeeping_removes_it()
     {
-        signers ??= """[{"rut":"11.111.111-1","name":"Trabajador","email":"trabajador@example.com","position":1},{"rut":"12.345.678-5","name":"RR. HH.","email":"rrhh@example.com","position":2}]""";
-        if (spaced)
+        // ADR 0015: keys answer until the dispatcher removes them, so the guarantee is "at least 24 hours"; after
+        // that, the same key creates a new document.
+        var key = Guid.NewGuid().ToString();
+        var first = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+        await using (var db = TestDatabase.Open(connectionString, tenant: null))
         {
-            // The same document: other spacing and field order, and the same moment in UTC.
-            return $$"""
-                {
-                  "signers": {{signers}},
-                  "metadata": { "employeeId": "E-42",  "area": "Ventas" },
-                  "expiresAt": "2100-01-01T02:59:00Z",
-                  "signingOrder": "{{signingOrder}}",
-                  "documentType": "Contrato",
-                  "description": "Contrato a plazo fijo",
-                  "title": "{{title}}"
-                }
-                """;
+            await db.Database.ExecuteSqlAsync($"UPDATE idempotency_keys SET expires_at = now() - interval '1 minute'", Cancellation);
         }
 
-        return $$"""{"title":"{{title}}","description":"Contrato a plazo fijo","documentType":"Contrato","metadata":{{metadata}},"signingOrder":"{{signingOrder}}","expiresAt":"{{expiresAt}}","signers":{{signers}}}""";
-    }
-
-    private async Task<HttpResponseMessage> Send(string apiKey, string documentJson, byte[]? pdf = null, string? idempotencyKey = null)
-    {
-        var file = new ByteArrayContent(pdf ?? TestPdfs.Valid);
-        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        var form = new MultipartFormDataContent
+        var beforeHousekeeping = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+        await using (var scope = factory!.Services.CreateAsyncScope())
         {
-            { file, "file", "contrato.pdf" },
-            { new StringContent(documentJson), "document" },
-        };
-
-        var request = new HttpRequestMessage(HttpMethod.Post, "/documents") { Content = form };
-        request.Headers.Add("X-Api-Key", apiKey);
-        if (idempotencyKey is not null)
-        {
-            request.Headers.Add("Idempotency-Key", idempotencyKey);
+            var housekeeping = ActivatorUtilities.CreateInstance<RemoveExpiredRecords>(scope.ServiceProvider);
+            Assert.Equal(1, (await housekeeping.ExecuteAsync(Cancellation)).IdempotencyKeys);
         }
 
-        return await client.SendAsync(request, Cancellation);
+        var afterHousekeeping = await api.Send(keys.ClientA, DocumentJson(), idempotencyKey: key);
+
+        Assert.Equal(first.Headers.Location, beforeHousekeeping.Headers.Location);
+        Assert.Equal(HttpStatusCode.Accepted, afterHousekeeping.StatusCode);
+        Assert.NotEqual(first.Headers.Location, afterHousekeeping.Headers.Location);
     }
-
-    private Task<HttpResponseMessage> Get(string path, string apiKey) => SendWithKey(HttpMethod.Get, path, apiKey);
-
-    private Task<HttpResponseMessage> Post(string path, string apiKey) => SendWithKey(HttpMethod.Post, path, apiKey);
-
-    private Task<HttpResponseMessage> SendWithKey(HttpMethod method, string path, string apiKey)
-    {
-        var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("X-Api-Key", apiKey);
-        return client.SendAsync(request, Cancellation);
-    }
-
-    private static async Task<JsonNode> Json(HttpResponseMessage response) =>
-        JsonNode.Parse(await response.Content.ReadAsStringAsync(Cancellation))
-        ?? throw new InvalidOperationException("Empty response.");
 
     private async Task AssertNoDocuments()
     {

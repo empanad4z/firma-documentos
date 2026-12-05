@@ -9,8 +9,8 @@ using StackExchange.Redis;
 
 namespace FirmaDocs.IntegrationTests.Jobs;
 
-// ADR 0004: the dispatcher publishes the outbox in the queue and marks it sent.
-// ADR 0005: publishing the same job twice leaves a single entry in the stream.
+// ADR 0004: the dispatcher publishes the outbox in the queue and marks it sent, and two dispatchers never publish the
+// same job. ADR 0005: publishing the same job twice leaves a single entry in the stream.
 public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redis) : IClassFixture<RedisFixture>, IAsyncLifetime
 {
     private string connectionString = string.Empty;
@@ -63,6 +63,34 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
     }
 
     [Fact]
+    public async Task Two_dispatchers_at_once_publish_each_job_once()
+    {
+        // ADR 0004: with two dispatchers, each takes different rows (FOR UPDATE SKIP LOCKED). The recording queue
+        // keeps repeats, which Redis would hide.
+        var jobIds = new[] { await ReceiveDocument(), await ReceiveDocument(), await ReceiveDocument() };
+        var queue = new RecordingJobQueue();
+        await using var dispatchers = JobServices.Build(connectionString, configure: s => s
+            .AddSingleton<IJobQueue>(queue)
+            .AddScoped<PublishPendingJobs>());
+        var holding = new Checkpoint();
+        queue.BeforePublish.Pause = holding.PassAsync;
+
+        // Dispatcher A takes every due job and stops at its first publication, still holding the rows.
+        var first = Task.Run(() => Publish(dispatchers), Cancellation);
+        await holding.Reached;
+        var second = await Publish(dispatchers);
+        holding.Release();
+
+        Assert.Equal(0, second);
+        Assert.Equal(jobIds.Length, await first);
+        Assert.Equal(jobIds.Order(), queue.Published.Select(message => message.JobId).Order());
+        foreach (var jobId in jobIds)
+        {
+            Assert.Equal(OutboxStatus.Sent, (await LoadJob(jobId)).Status);
+        }
+    }
+
+    [Fact]
     public async Task The_queue_remembers_published_jobs_for_an_hour()
     {
         var info = await services.GetRequiredService<IConnectionMultiplexer>().GetDatabase().StreamInfoAsync(RedisQueue.Stream);
@@ -71,9 +99,11 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
         Assert.Equal(RedisQueue.IdempotenceMaxIds, info.IdmpMaxSize);
     }
 
-    private async Task<int> Publish()
+    private Task<int> Publish() => Publish(services);
+
+    private static async Task<int> Publish(IServiceProvider dispatcher)
     {
-        await using var scope = services.CreateAsyncScope();
+        await using var scope = dispatcher.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<PublishPendingJobs>().ExecuteAsync(Cancellation);
     }
 

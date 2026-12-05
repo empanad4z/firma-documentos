@@ -12,8 +12,9 @@ namespace FirmaDocs.Worker;
 /// scope with the message's client as the current one (ADR 0008), and is acknowledged once its result is saved.
 /// A message that fails stays pending: after 60 s without activity any worker claims it, and with more than three
 /// deliveries the job is given up and the document fails, so support can retry it.
+/// Public so the integration tests can run it against a real Redis and PostgreSQL.
 /// </summary>
-internal sealed partial class SigningJobConsumer(
+public sealed partial class SigningJobConsumer(
     IServiceScopeFactory scopes,
     IJobQueue queue,
     HealthCheckService health,
