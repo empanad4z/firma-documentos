@@ -10,6 +10,10 @@ internal static class DocumentFactory
 
     public static readonly Actor Client = new(ActorType.Client, Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
+    public static readonly Actor OtherClient = new(ActorType.Client, Guid.Parse("22222222-2222-2222-2222-222222222222"));
+
+    public static readonly Actor SupportPerson = new(ActorType.Support, Guid.Parse("33333333-3333-3333-3333-333333333333"));
+
     public static readonly DocumentFile File = new(Guid.CreateVersion7(), new string('a', DocumentFile.Sha256Length), 1024);
 
     public static NewSigner Signer(string rut, string name = "Ana Pérez") =>
@@ -33,6 +37,77 @@ internal static class DocumentFactory
     {
         var document = Receive(signingOrder, signers, expiresAt);
         document.Prepare(Actor.System, Now);
+        document.ClearEvents();
+        return document;
+    }
+
+    /// <summary>The signer at that position signs: PENDING to SIGNING.</summary>
+    public static Signer SignAt(Document document, int position, DateTimeOffset at)
+    {
+        var signer = InOrder(document)[position];
+        document.Sign(signer.Id, ActorOf(signer), at);
+        document.ClearEvents();
+        return signer;
+    }
+
+    /// <summary>The system applies the signer's signature, with the signed copy when it completes the document.</summary>
+    public static void Apply(Document document, Signer signer, DateTimeOffset at)
+    {
+        document.ApplySignature(signer.Id, Receipt(at), document.IsCompletedBy(signer.Id) ? SignedCopy : null, Actor.System, at);
+        document.ClearEvents();
+    }
+
+    /// <summary>A document in each final state, reached through its operations.</summary>
+    public static Document InFinalState(DocumentStatus status)
+    {
+        var at = Now.AddMinutes(1);
+        switch (status)
+        {
+            case DocumentStatus.Completed:
+                var completed = Prepared(SigningOrder.Parallel, signers: [Signer("11.111.111-1")]);
+                Apply(completed, SignAt(completed, 0, at), at);
+                return completed;
+            case DocumentStatus.Rejected:
+                var rejected = Prepared();
+                var signer = InOrder(rejected)[0];
+                rejected.Reject(signer.Id, "No corresponde.", ActorOf(signer), at);
+                rejected.ClearEvents();
+                return rejected;
+            case DocumentStatus.Cancelled:
+                var cancelled = Prepared();
+                cancelled.Cancel(Client, at);
+                cancelled.ClearEvents();
+                return cancelled;
+            case DocumentStatus.Expired:
+                var expired = Prepared(expiresAt: Now.AddHours(1));
+                expired.Expire(Actor.System, Now.AddHours(2));
+                expired.ClearEvents();
+                return expired;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(status), status, "Not a final state.");
+        }
+    }
+
+    /// <summary>A document whose preparation failed: FAILED with the reason, its signers WAITING.</summary>
+    public static Document PreparationFailed(FailureReason reason, DateTimeOffset? expiresAt = null)
+    {
+        var document = Receive(expiresAt: expiresAt);
+        document.FailPreparation(reason, Actor.System, Now);
+        document.ClearEvents();
+        return document;
+    }
+
+    /// <summary>
+    /// A parallel document whose first signature failed after its automatic attempts, while the second is still SIGNING:
+    /// FAILED with SIGNING_PROVIDER_UNAVAILABLE.
+    /// </summary>
+    public static Document SignatureFailed(DateTimeOffset? expiresAt = null)
+    {
+        var at = Now.AddMinutes(1);
+        var document = Prepared(SigningOrder.Parallel, expiresAt);
+        var failing = SignAt(document, 0, at);
+        SignAt(document, 1, at);
+        document.FailSignature(failing.Id, FailureReason.SigningProviderUnavailable, Actor.System, at);
         document.ClearEvents();
         return document;
     }

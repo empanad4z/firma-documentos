@@ -83,6 +83,12 @@ public sealed class Document
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>
+    /// Set when the client deletes the document: a soft delete, apart from the state. The client no longer sees it;
+    /// support still does (docs/estados.md, "Estados").
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>
     /// Concurrency token: it grows with every change to the document or to any signer, so two operations that read
     /// the same state cannot both be saved (ADR 0010).
     /// </summary>
@@ -113,10 +119,7 @@ public sealed class Document
         ArgumentNullException.ThrowIfNull(signers);
         ArgumentNullException.ThrowIfNull(originalFile);
         RequireActor(client, ActorType.Client);
-        ArgumentException.ThrowIfNullOrWhiteSpace(details.Title);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.Title.Length, TitleMaxLength, nameof(details));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.Description?.Length ?? 0, DescriptionMaxLength, nameof(details));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.DocumentType?.Length ?? 0, DocumentTypeMaxLength, nameof(details));
+        RequireValidDetails(details);
 
         if (signers.Count is 0 or > MaxSigners)
         {
@@ -175,12 +178,8 @@ public sealed class Document
     /// <param name="tokenHash">SHA-256 of the token; the token itself never reaches the aggregate.</param>
     public void IssueSignerToken(Guid signerId, byte[] tokenHash, DateTimeOffset tokenExpiresAt, Actor actor, DateTimeOffset now)
     {
-        RequireActor(actor, ActorType.Client);
+        RequireOwner(actor);
         ArgumentNullException.ThrowIfNull(tokenHash);
-        if (actor.Id != ClientId)
-        {
-            throw new ArgumentException("Only the document's client can issue its signers' tokens.", nameof(actor));
-        }
 
         if (tokenHash.Length != Signer.TokenHashLength)
         {
@@ -335,6 +334,189 @@ public sealed class Document
         Changed(new SignatureFailed(Id, ClientId, actor, now, signer.Id, from, reason));
     }
 
+    /// <summary>
+    /// The client cancels: the flow stops and the document is CANCELLED. Allowed in RECEIVED and FAILED, and in
+    /// IN_PROGRESS while some signer is still WAITING or PENDING; if everyone already signed, the document will be
+    /// COMPLETED. The signatures in progress are INTERRUPTED and never applied; FAILED signers stay FAILED. The
+    /// expiration date is not checked: cancelling starts nothing new (docs/estados.md, "Vencimiento").
+    /// </summary>
+    public void Cancel(Actor actor, DateTimeOffset now)
+    {
+        RequireOwner(actor);
+        var allowed = Status switch
+        {
+            DocumentStatus.Received or DocumentStatus.Failed => true,
+            DocumentStatus.InProgress => signers.Any(signer => signer.Status is SignerStatus.Waiting or SignerStatus.Pending),
+            _ => false,
+        };
+
+        if (!allowed)
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidState,
+                Status == DocumentStatus.InProgress
+                    ? "Cannot cancel: every signer already signed, so the document will be COMPLETED."
+                    : $"Cannot cancel a document in {Status}; it must be in {DocumentStatus.Received}, {DocumentStatus.InProgress} or {DocumentStatus.Failed}.");
+        }
+
+        var from = Status;
+        foreach (var inProgress in signers.Where(signer => signer.Status == SignerStatus.Signing))
+        {
+            inProgress.Interrupt();
+        }
+
+        Status = DocumentStatus.Cancelled;
+        FailureReason = null;
+        Changed(new DocumentCancelled(Id, ClientId, actor, now, from));
+    }
+
+    /// <summary>
+    /// The client deletes a finished document: a soft delete that keeps its state, history and PDFs. A document still in
+    /// progress is cancelled first, so no flow keeps running out of the client's sight (docs/estados.md, "Estados").
+    /// </summary>
+    public void Delete(Actor actor, DateTimeOffset now)
+    {
+        RequireOwner(actor);
+        if (DeletedAt is not null)
+        {
+            // The client cannot even find a deleted document (ADR 0008), so this is a programming error.
+            throw new InvalidOperationException("The document is already deleted.");
+        }
+
+        if (!IsFinal(Status))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidState,
+                $"Cannot delete a document in {Status}: only a finished document can be deleted; cancel it first.");
+        }
+
+        DeletedAt = now;
+        Changed(new DocumentDeleted(Id, ClientId, actor, now));
+    }
+
+    /// <summary>
+    /// The client changes the document's data: title, description, type and metadata. Not in a final state, because the
+    /// signed copy already shows the title. The PDF, the signers and the order define what is signed, so they do not
+    /// change here (docs/estados.md, note 7).
+    /// </summary>
+    public void Update(DocumentDetails details, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        RequireOwner(actor);
+        RequireValidDetails(details);
+        if (IsFinal(Status))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidState,
+                $"Cannot update a document in {Status}: a finished document keeps its data.");
+        }
+
+        Title = details.Title;
+        Description = details.Description;
+        DocumentType = details.DocumentType;
+        Metadata = details.Metadata;
+        Changed(new DocumentUpdated(Id, ClientId, actor, now));
+    }
+
+    /// <summary>
+    /// The client replaces a signer who has not signed yet, with the same rules as issuing a token: the signer in
+    /// WAITING or PENDING, the document in RECEIVED or IN_PROGRESS and before its expiration date. The new signer takes
+    /// the position and the state of the replaced one, which is REPLACED, so its token can no longer act (ADR 0016).
+    /// The new signer may have the replaced one's RUT, to fix the name or the email, but not another active signer's.
+    /// </summary>
+    /// <returns>The new signer.</returns>
+    public Signer ReplaceSigner(Guid signerId, NewSigner replacement, Actor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);
+        RequireOwner(actor);
+        var signer = FindSigner(signerId)
+            ?? throw new ArgumentException("The signer is not part of this document.", nameof(signerId));
+
+        if (Status is not (DocumentStatus.Received or DocumentStatus.InProgress))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidState,
+                $"Cannot replace a signer of a document in {Status}; it must be in {DocumentStatus.Received} or {DocumentStatus.InProgress}.");
+        }
+
+        if (signer.Status is not (SignerStatus.Waiting or SignerStatus.Pending))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidSignerState,
+                $"Cannot replace a signer in {signer.Status}; it must be in {SignerStatus.Waiting} or {SignerStatus.Pending}.");
+        }
+
+        RequireNotExpired(now, "replace a signer of");
+
+        if (signers.Any(other => other.Id != signer.Id && other.Status != SignerStatus.Replaced && other.Rut == replacement.Rut))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.DuplicateSigner,
+                "Another signer of this document has the same RUT.");
+        }
+
+        var newSigner = new Signer(Id, ClientId, replacement, signer.Position, now, signer.Status);
+        signer.Replace(newSigner.Id);
+        signers.Add(newSigner);
+        Changed(new SignerReplaced(Id, ClientId, actor, now, signer.Id, newSigner.Id));
+        return newSigner;
+    }
+
+    /// <summary>
+    /// True if the periodic check can expire the document now: RECEIVED or IN_PROGRESS, its expiration date passed and
+    /// no signature in progress, which must finish first (docs/estados.md, "Vencimiento"). FAILED documents stay FAILED.
+    /// </summary>
+    public bool CanExpire(DateTimeOffset now) =>
+        Status is DocumentStatus.Received or DocumentStatus.InProgress
+        && ExpiresAt is { } expiresAt
+        && now >= expiresAt
+        && signers.All(signer => signer.Status != SignerStatus.Signing);
+
+    /// <summary>The expiration date passed with signers still pending: RECEIVED or IN_PROGRESS to EXPIRED.</summary>
+    /// <exception cref="InvalidOperationException"><see cref="CanExpire"/> is false; the caller checks it first.</exception>
+    public void Expire(Actor actor, DateTimeOffset now)
+    {
+        RequireActor(actor, ActorType.System);
+        if (!CanExpire(now))
+        {
+            throw new InvalidOperationException(
+                "Only a RECEIVED or IN_PROGRESS document past its expiration date, with no signature in progress, expires.");
+        }
+
+        var from = Status;
+        Status = DocumentStatus.Expired;
+        Changed(new DocumentExpired(Id, ClientId, actor, now, from));
+    }
+
+    /// <summary>
+    /// Support retries a FAILED document whose cause is the platform's, before its expiration date. If signatures
+    /// failed, those signers are SIGNING again and the document IN_PROGRESS; otherwise the preparation failed and the
+    /// document is RECEIVED again. The event creates new jobs, each with its own automatic attempts (ADR 0005).
+    /// </summary>
+    public void Retry(Actor actor, DateTimeOffset now)
+    {
+        RequireActor(actor, ActorType.Support);
+        RequireStatus(DocumentStatus.Failed, "retry");
+        if (FailureReason is not (Documents.FailureReason.ProcessingError or Documents.FailureReason.SigningProviderUnavailable))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.NotRetryable,
+                $"Cannot retry a document that failed with {FailureReason}: retrying does not fix it.");
+        }
+
+        RequireNotExpired(now, "retry");
+
+        var failed = signers.Where(signer => signer.Status == SignerStatus.Failed).ToList();
+        foreach (var signer in failed)
+        {
+            signer.RetrySigning();
+        }
+
+        Status = failed.Count > 0 ? DocumentStatus.InProgress : DocumentStatus.Received;
+        FailureReason = null;
+        Changed(new DocumentRetried(Id, ClientId, actor, now, Status, [.. failed.Select(signer => signer.Id)]));
+    }
+
     public Signer? FindSigner(Guid signerId) => signers.SingleOrDefault(signer => signer.Id == signerId);
 
     public void ClearEvents() => events.Clear();
@@ -407,6 +589,28 @@ public sealed class Document
         }
 
         RequireSignerStatus(signer, SignerStatus.Signing, operation);
+    }
+
+    private static bool IsFinal(DocumentStatus status) =>
+        status is DocumentStatus.Completed or DocumentStatus.Rejected or DocumentStatus.Cancelled or DocumentStatus.Expired;
+
+    // The API validates the request's shape (ADR 0011), so a broken rule here is a programming error.
+    private static void RequireValidDetails(DocumentDetails details)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(details.Title);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.Title.Length, TitleMaxLength, nameof(details));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.Description?.Length ?? 0, DescriptionMaxLength, nameof(details));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(details.DocumentType?.Length ?? 0, DocumentTypeMaxLength, nameof(details));
+    }
+
+    // The tenant filter finds only the client's own documents (ADR 0008), so another client here is a programming error.
+    private void RequireOwner(Actor actor)
+    {
+        RequireActor(actor, ActorType.Client);
+        if (actor.Id != ClientId)
+        {
+            throw new ArgumentException("Only the document's client can do this.", nameof(actor));
+        }
     }
 
     private static void RequireActor(Actor actor, ActorType expected)

@@ -62,3 +62,42 @@ public sealed record SignatureFailed(
     DocumentStatus From,
     FailureReason Reason)
     : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The client cancelled the document: the flow stopped and the document is CANCELLED.</summary>
+public sealed record DocumentCancelled(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt, DocumentStatus From)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The client deleted a finished document. Its state does not change (docs/estados.md, "Estados").</summary>
+public sealed record DocumentDeleted(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The client changed the document's data. Its state does not change.</summary>
+public sealed record DocumentUpdated(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The client replaced a signer, who is now REPLACED, with a new one in the same position and state.</summary>
+public sealed record SignerReplaced(
+    Guid DocumentId,
+    Guid ClientId,
+    Actor Actor,
+    DateTimeOffset OccurredAt,
+    Guid SignerId,
+    Guid ReplacementId)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The expiration date passed with signers still pending: the document is EXPIRED.</summary>
+public sealed record DocumentExpired(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt, DocumentStatus From)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>
+/// Support retried a FAILED document: RECEIVED again if the preparation failed, or IN_PROGRESS with the given signers
+/// SIGNING again. Each needs a new job (ADR 0005).
+/// </summary>
+public sealed record DocumentRetried(
+    Guid DocumentId,
+    Guid ClientId,
+    Actor Actor,
+    DateTimeOffset OccurredAt,
+    DocumentStatus To,
+    IReadOnlyList<Guid> SignerIds)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
