@@ -239,7 +239,8 @@
                   "});",
                   "pm.test('Location points to the document', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/documents/${document.id}`));",
                   "pm.collectionVariables.set('documentId', document.id);",
-                  "pm.collectionVariables.set('signerId', document.signers[0].id);"
+                  "pm.collectionVariables.set('signerId', document.signers[0].id);",
+                  "pm.collectionVariables.set('secondSignerId', document.signers[1].id);"
                 ]
               }
             }
@@ -636,6 +637,839 @@
                 "documents",
                 "{{unreadableId}}"
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Signing in order",
+      "item": [
+        {
+          "name": "Signer sees the document and only their own data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const view = pm.response.json();",
+                  "pm.test('the signer is the token\\'s and can sign', () => {",
+                  "    pm.expect(view.documentId).to.eql(pm.collectionVariables.get('documentId'));",
+                  "    pm.expect(view.signer.id).to.eql(pm.collectionVariables.get('signerId'));",
+                  "    pm.expect(view.signer.status).to.eql('PENDING');",
+                  "});",
+                  "pm.test('the other signers are not shown', () => pm.expect(view).to.not.have.property('signers'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{signerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/document",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "document"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signer downloads the PDF to sign",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('it is a PDF', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "    pm.expect(pm.response.text().slice(0, 5)).to.eql('%PDF-');",
+                  "});",
+                  "pm.test('named after the document', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include(`${pm.collectionVariables.get('documentId')}.pdf`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{signerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/document/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "document",
+                "pdf"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signed copy is not ready yet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_DOCUMENT_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DOCUMENT_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}/signed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}",
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issue the second signer's token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('secondSignerToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}/signers/{{secondSignerId}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}",
+                "signers",
+                "{{secondSignerId}}",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Second signer waits for their turn",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_SIGNER_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_SIGNER_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{secondSignerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "First signer signs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "pm.test('the signature is in progress', () => pm.expect(pm.response.json().signer.status).to.eql('SIGNING'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{signerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signing twice is a conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_SIGNER_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_SIGNER_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{signerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Second signer's turn arrives",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('turnAttempts') || 0) + 1;",
+                  "if (!(document.signers[1].status === 'PENDING') && attempts < 60) {",
+                  "    pm.collectionVariables.set('turnAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('turnAttempts');",
+                  "    pm.test('the first signature is applied with its receipt', () => {",
+                  "        pm.expect(document.signers[0].status).to.eql('SIGNED');",
+                  "        pm.expect(document.signers[0].signatureReceipt).to.match(/^sim_/);",
+                  "    });",
+                  "    pm.test('the second signer can sign', () => pm.expect(document.signers[1].status).to.eql('PENDING'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Second signer signs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{secondSignerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Document is completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('completedAttempts') || 0) + 1;",
+                  "if (!(document.status === 'COMPLETED') && attempts < 60) {",
+                  "    pm.collectionVariables.set('completedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('completedAttempts');",
+                  "    pm.test('the document is COMPLETED', () => pm.expect(document.status).to.eql('COMPLETED'));",
+                  "    pm.test('history shows both signatures and the completion', () => {",
+                  "        const events = document.history.map(entry => entry.event);",
+                  "        pm.expect(events.filter(event => event === 'SIGNATURE_APPLIED')).to.have.lengthOf(2);",
+                  "        pm.expect(events).to.include('DOCUMENT_COMPLETED');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Client downloads the signed copy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('it is a PDF', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "    pm.expect(pm.response.text().slice(0, 5)).to.eql('%PDF-');",
+                  "});",
+                  "pm.test('named after the document', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include(`${pm.collectionVariables.get('documentId')}-signed.pdf`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}/signed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}",
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Client downloads the original",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('it is a PDF', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "    pm.expect(pm.response.text().slice(0, 5)).to.eql('%PDF-');",
+                  "});",
+                  "pm.test('named after the document', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include(`${pm.collectionVariables.get('documentId')}.pdf`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}/original",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}",
+                "original"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid signer token is unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "fds_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/document",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "document"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Client key on a signer route is forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/document",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "document"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejection",
+      "item": [
+        {
+          "name": "Receive a document signed in parallel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const document = pm.response.json();",
+                  "pm.collectionVariables.set('parallelId', document.id);",
+                  "pm.collectionVariables.set('parallelSignerId', document.signers[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Anexo de contrato\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"trabajador@example.com\"}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\"}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Parallel document is prepared",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('parallelAttempts') || 0) + 1;",
+                  "if (!(document.status !== 'RECEIVED') && attempts < 60) {",
+                  "    pm.collectionVariables.set('parallelAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('parallelAttempts');",
+                  "    pm.test('the flow is open', () => pm.expect(document.status).to.eql('IN_PROGRESS'));",
+                  "    pm.test('in parallel every signer can sign', () => pm.expect(document.signers.map(s => s.status)).to.eql(['PENDING', 'PENDING']));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{parallelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{parallelId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issue a token to reject",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('rejectToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{parallelId}}/signers/{{parallelSignerId}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{parallelId}}",
+                "signers",
+                "{{parallelSignerId}}",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rejecting without a reason is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('the reason is required', () => pm.expect(pm.response.json().errors).to.have.property('reason'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{rejectToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Signer rejects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the document is REJECTED at once', () => {",
+                  "    const view = pm.response.json();",
+                  "    pm.expect(view.status).to.eql('REJECTED');",
+                  "    pm.expect(view.signer.rejectionReason).to.eql('El sueldo no coincide con lo acordado.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{rejectToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"El sueldo no coincide con lo acordado.\"}"
+            }
+          }
+        },
+        {
+          "name": "Rejected document shows who and why",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const document = pm.response.json();",
+                  "pm.test('the document is REJECTED with the reason', () => {",
+                  "    pm.expect(document.status).to.eql('REJECTED');",
+                  "    pm.expect(document.signers[0].rejectionReason).to.eql('El sueldo no coincide con lo acordado.');",
+                  "    pm.expect(document.history.map(entry => entry.event)).to.include('DOCUMENT_REJECTED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{parallelId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{parallelId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rejected document cannot be rejected again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_DOCUMENT_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DOCUMENT_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{rejectToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Otra vez.\"}"
             }
           }
         }
