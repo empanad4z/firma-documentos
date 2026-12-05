@@ -1,4 +1,5 @@
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Documents;
 using FluentValidation;
 using Microsoft.Extensions.Options;
@@ -27,7 +28,10 @@ public static class DocumentEndpoints
 
     public static IEndpointRouteBuilder MapDocumentEndpoints(this IEndpointRouteBuilder routes)
     {
-        var documents = routes.MapGroup("/documents").RequireAuthorization(AuthorizationPolicies.Client);
+        // The filter validates the JSON bodies of every route in the group (ADR 0011); the multipart POST calls its validator directly.
+        var documents = routes.MapGroup("/documents")
+            .RequireAuthorization(AuthorizationPolicies.Client)
+            .WithRequestValidation();
 
         documents.MapPost("/", ReceiveAsync).WithName("ReceiveDocument");
         documents.MapGet("/{id:guid}", GetAsync).WithName("GetDocument");

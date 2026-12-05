@@ -8,6 +8,7 @@ using FirmaDocs.Api.Mailbox;
 using FirmaDocs.Api.Me;
 using FirmaDocs.Api.Signing;
 using FirmaDocs.Api.Support;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Infrastructure.Health;
 using FirmaDocs.Infrastructure.Persistence;
 using FirmaDocs.Infrastructure.Storage;
@@ -51,6 +52,7 @@ app.MapDocumentEndpoints();
 app.MapSignerEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
+    .WithRequestValidation()
     .MapClientEndpoints();
 app.MapDemoMailbox(app.Configuration);
 
