@@ -30,7 +30,10 @@ public sealed class ApplySignature(
     /// <summary>Automatic attempts before the signature is FAILED (ADR 0005).</summary>
     public const int MaxAttempts = 5;
 
-    /// <summary>Times the result is saved again after a concurrency conflict, before leaving it to the queue.</summary>
+    /// <summary>
+    /// Times the result is saved again after a concurrency conflict. After that the worker runs the whole job again and
+    /// calls the provider again, with the same request id so a real provider can discard the repeat (ADR 0017).
+    /// </summary>
     public const int MaxSaveAttempts = 3;
 
     /// <summary>Waits double after each failure: 30 s, 1, 2 and 4 min (ADR 0005).</summary>

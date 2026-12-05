@@ -19,8 +19,8 @@ Los estados se escriben como aparecen en la API.
 |---|---|---|
 | Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
-| Consultar | Cliente, soporte | Detalle del documento, sus firmantes y su historial. |
-| Descargar | Cliente, firmante | El cliente descarga el PDF original en cualquier estado y, desde `COMPLETED`, la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). El firmante descarga con su token el PDF original, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). |
+| Consultar | Cliente, soporte, firmante | Detalle del documento, sus firmantes y su historial. El firmante, con su token, ve el documento y solo sus propios datos. |
+| Descargar | Cliente, firmante | El cliente descarga el PDF original en cualquier estado y, desde `COMPLETED`, la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). El firmante descarga con su token el PDF original, mientras está en `PENDING`, con el documento en `IN_PROGRESS` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). |
 | Actualizar | Cliente | Pendiente: qué datos y en qué estados. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. |
 | Cancelar | Cliente | Detiene el flujo. |
@@ -46,7 +46,7 @@ Los estados se escriben como aparecen en la API.
 | `EXPIRED` | Pasó la fecha de vencimiento con firmantes pendientes. | Sí |
 | `FAILED` | Falló la preparación o una firma. | No, mientras soporte pueda reintentar |
 
-- **`FAILED`** es el estado que la ADR 0005 y el README llaman "Error". El documento guarda el motivo de la falla, para distinguir un PDF ilegible (`PDF_UNREADABLE`, no se reintenta) de una falla de la plataforma (`PROCESSING_ERROR`) o del proveedor de firma tras agotar sus intentos (`SIGNING_PROVIDER_UNAVAILABLE`, [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), que sí se reintentan.
+- **`FAILED`** es el estado que la ADR 0005 llama "Error". El documento guarda el motivo de la falla, para distinguir un PDF ilegible (`PDF_UNREADABLE`, no se reintenta) de una falla de la plataforma (`PROCESSING_ERROR`) o del proveedor de firma tras agotar sus intentos (`SIGNING_PROVIDER_UNAVAILABLE`, [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), que sí se reintentan.
 - **Un flujo cancelado no pasa a `FAILED`.** La ADR 0005 lo cuenta entre las fallas permanentes, pero lo que falla es el trabajo, que se descarta; el documento sigue en `CANCELLED`.
 - **Eliminar no cambia el estado.** El documento conserva su estado y recibe una marca de eliminación: deja de aparecer para el cliente y soporte lo sigue viendo.
 - **Los firmantes que no actuaron conservan su estado** cuando el documento termina; el estado del documento explica por qué no firmaron. La excepción son las firmas en curso (ver "Firmante").
@@ -210,7 +210,8 @@ _Pendiente._ Falta definir:
 | Vencer con una firma en curso | La firma se aplica. Si era la última, `COMPLETED`; si no, `EXPIRED` cuando terminen las firmas en curso. |
 | Rechazar en paralelo mientras otra firma está en curso | `REJECTED`; la firma en curso pasa a `INTERRUPTED`. No puede ser la última firma, porque quien rechaza aún no ha firmado. |
 | Reemplazar a un firmante con su firma en curso | No se permite (409): solo se reemplaza desde `WAITING` o `PENDING`. |
-| Dos firmantes en paralelo firman a la vez | Ambas firmas se aplican. Como las dos firman el PDF original, la que guarda después solo repite el guardado, sin volver a llamar al proveedor ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED` y genera la copia firmada. |
+| Dos firmantes en paralelo firman en el mismo instante | Solo una se confirma; la otra falla por concurrencia y responde 409 (`CONCURRENCY_CONFLICT`). Ese firmante sigue en `PENDING` y puede volver a firmar. |
+| Se aplican a la vez las firmas de dos firmantes en paralelo | Ambas firmas se aplican. Como las dos firman el PDF original, la que guarda después solo repite el guardado, sin volver a llamar al proveedor ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED` y genera la copia firmada. |
 | Firmar después de la fecha de vencimiento, antes de que el sistema marque el documento como vencido | No se permite (409): se compara con la fecha, no con el estado. |
 | El firmante envía su firma dos veces | La segunda responde 409: el firmante ya no está en `PENDING`. |
 | El proveedor falla en todos los reintentos | El firmante y el documento pasan a `FAILED`, con aviso al cliente. |
@@ -222,5 +223,7 @@ _Pendiente._ Falta definir:
 
 - [ADR 0004](adr/0004-usar-tabla-outbox-para-cola-y-avisos.md): los cambios de estado y los avisos se guardan en la misma transacción.
 - [ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md): trabajos `document.prepare` y `signature.apply`, reintentos automáticos y fallas.
+- [ADR 0010](adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md): el agregado `Document` aplica estas reglas, con un método por operación y la columna `Version` como control de concurrencia.
 - [ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md): las firmas se aplican sobre el PDF original y la copia firmada se genera al completar el documento.
 - [ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md): el cliente emite el token de cada firmante, que vence en un día.
+- [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md): el motivo `SIGNING_PROVIDER_UNAVAILABLE` cuando se agotan los intentos del proveedor.

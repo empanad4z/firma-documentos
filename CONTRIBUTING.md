@@ -33,7 +33,7 @@ Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un
 
 ## Compilar y probar
 
-Con el SDK de .NET 10 y Docker, que las pruebas de integración usan para levantar PostgreSQL con Testcontainers:
+Con el SDK de .NET 10 y Docker, que las pruebas de integración usan para levantar PostgreSQL y Redis con Testcontainers:
 
 ```sh
 dotnet build

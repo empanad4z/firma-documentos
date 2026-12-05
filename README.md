@@ -36,7 +36,7 @@ La carga inicial crea dos clientes y dos personas de soporte con estas claves, q
 
 Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están el puerto de la API, las credenciales de PostgreSQL y Redis, la demora y la tasa de fallas del proveedor de firma simulado ([ADR 0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), la activación de la carga inicial y del buzón simulado, y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
 
-Los procesos leen además estas variables, que el compose no fija porque su valor por omisión sirve para la demo:
+Los procesos leen además estas variables, con un valor por omisión en el código:
 
 | Variable | Proceso | Por omisión | Qué define |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Los procesos leen además estas variables, que el compose no fija porque su valo
 ### Salud y logs
 
 - **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. La API no usa Redis, así que sigue recibiendo documentos aunque Redis esté caído: los trabajos esperan en la outbox ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). El worker y el dispatcher no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md)): mientras llegan a PostgreSQL y a Redis, renuevan un archivo de latido que Docker revisa.
-- **Logs.** En JSON por la salida estándar (`docker compose logs`). Las líneas que se escriben durante una solicitud llevan su `TraceId` y, si está autenticada, el actor. Las respuestas de error ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) incluyen el mismo `traceId`, para buscarlo en los logs. Ninguna clave aparece en ellos.
+- **Logs.** En JSON por la salida estándar (`docker compose logs`). Las líneas que se escriben durante una solicitud llevan su `TraceId` y, si está autenticada, el actor. Las respuestas de error ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) incluyen el mismo `traceId`, para buscarlo en los logs. Ninguna clave ni token aparece en ellos.
 - **Primer arranque.** En una base nueva, `migrations` registra un error al consultar `__EFMigrationsHistory`, porque el proveedor de PostgreSQL consulta esa tabla antes de crearla. Es esperado: el proceso aplica las migraciones y termina con código 0.
 
 ### Detener
@@ -142,7 +142,7 @@ Los errores responden con [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) e i
 | `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`). |
 | `401` / `403` | Sin clave ni token, con una clave inválida o revocada, con un token reemplazado o vencido (`detail` dice si venció), o sin el rol: por ejemplo, un token de firmante en `/documents`. |
 | `404` | El documento o el firmante no existe, o es de otro cliente ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)). |
-| `409` | El estado actual no permite la operación; `code` dice por qué (`INVALID_DOCUMENT_STATE`, `INVALID_SIGNER_STATE` o `DOCUMENT_EXPIRED`). |
+| `409` | El estado actual no permite la operación; `code` dice por qué (`INVALID_DOCUMENT_STATE`, `INVALID_SIGNER_STATE` o `DOCUMENT_EXPIRED`). Con `CONCURRENCY_CONFLICT`, otra operación cambió el documento al mismo tiempo: se puede consultar y reintentar ([ADR 0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)). |
 | `422` | La `Idempotency-Key` ya se usó con otra solicitud. |
 
 ## Arquitectura
@@ -188,7 +188,7 @@ Las decisiones de arquitectura se registran como ADRs en [`docs/adr/`](docs/adr/
 Puntos que el enunciado no especifica, con el valor que se asumió:
 
 - **Hora punta de firmas: 1 firma por segundo.** El enunciado da el pico de documentos recibidos (cientos en pocos minutos), pero no el de firmas. Con ese ritmo y 5,5 s de promedio por operación hacen falta unas 6 firmas simultáneas; dos réplicas del worker cubren 8 ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
-- **Tolerancia a una caída del proveedor de firma: 7,5 minutos.** Una falla transitoria se reintenta 5 veces, con esperas de 30 s, 1, 2 y 4 min. Si el proveedor sigue caído, el documento pasa a Error y soporte puede reintentarlo ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
+- **Tolerancia a una caída del proveedor de firma: 7,5 minutos.** Una falla transitoria se intenta hasta 5 veces, con esperas de 30 s, 1, 2 y 4 min, más hasta un 20 % al azar. Si el proveedor sigue caído, el documento pasa a `FAILED` y soporte puede reintentarlo ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
 - **Soporte es el equipo de la plataforma.** El enunciado no dice de quién es el equipo de soporte. Se asume que es el de la plataforma: ve los documentos de todos los clientes y puede reintentar los que fallaron por una causa de la plataforma, pero no los que tienen un PDF ilegible. La restricción de que un cliente no vea documentos de otro aplica a los clientes, no a soporte ([estados](docs/estados.md#actores)).
 - **La fecha de vencimiento la define el cliente y es opcional.** El enunciado dice que un flujo "puede tener" fecha de vencimiento, pero no quién la define. Se asume que el cliente la envía junto con el documento ([estados](docs/estados.md#vencimiento)).
 - **Para el vencimiento cuenta el momento en que el firmante firma.** El enunciado dice que, pasada la fecha, los firmantes pendientes ya no pueden firmar, pero no qué pasa con una firma hecha a tiempo que el proveedor todavía está aplicando. Se asume que después de la fecha no empieza nada nuevo (firmar, rechazar ni reintentar), pero lo que estaba en curso termina ([estados](docs/estados.md#vencimiento)).
