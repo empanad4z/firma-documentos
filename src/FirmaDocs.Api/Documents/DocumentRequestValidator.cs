@@ -1,7 +1,6 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Domain.Documents;
 using FluentValidation;
 
@@ -12,7 +11,7 @@ namespace FirmaDocs.Api.Documents;
 /// email use the domain's own rules, so each rule exists once. Whether the PDF is readable is checked later, by the
 /// worker (ADR 0014).
 /// </summary>
-public sealed partial class DocumentRequestValidator : AbstractValidator<DocumentRequest>
+public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest>
 {
     /// <summary>The client's free data. Larger data belongs in its own system, referenced from here.</summary>
     public const int MetadataMaxBytes = 4096;
@@ -72,13 +71,7 @@ public sealed partial class DocumentRequestValidator : AbstractValidator<Documen
     }
 
     /// <summary>Accepts only dates with an explicit offset or "Z": without one, the moment would depend on the server.</summary>
-    public static bool TryParseExpiration(string? value, out DateTimeOffset expiresAt)
-    {
-        expiresAt = default;
-        return value is not null
-            && ExplicitOffset().IsMatch(value)
-            && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out expiresAt);
-    }
+    public static bool TryParseExpiration(string? value, out DateTimeOffset expiresAt) => DateTimeInput.TryParse(value, out expiresAt);
 
     private static bool HaveDistinctRuts(IReadOnlyList<SignerRequest>? signers)
     {
@@ -100,7 +93,4 @@ public sealed partial class DocumentRequestValidator : AbstractValidator<Documen
         return given == signers.Count
             && signers.Select(signer => signer.Position!.Value).Order().SequenceEqual(Enumerable.Range(1, signers.Count));
     }
-
-    [GeneratedRegex(@"(Z|[+-]\d{2}:\d{2})$", RegexOptions.IgnoreCase)]
-    private static partial Regex ExplicitOffset();
 }

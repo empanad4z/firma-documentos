@@ -20,7 +20,14 @@ public static class DocumentEndpoints
         services.AddScoped<ReceiveDocument>();
         services.AddScoped<IssueSignerToken>();
         services.AddScoped<DownloadDocument>();
+        services.AddScoped<CancelDocument>();
+        services.AddScoped<DeleteDocument>();
+        services.AddScoped<UpdateDocument>();
+        services.AddScoped<ReplaceSigner>();
         services.AddSingleton<IValidator<DocumentRequest>, DocumentRequestValidator>();
+        services.AddSingleton<IValidator<DocumentListRequest>, DocumentListRequestValidator>();
+        services.AddSingleton<IValidator<DocumentPatchRequest>, DocumentPatchRequestValidator>();
+        services.AddSingleton<IValidator<ReplaceSignerRequest>, ReplaceSignerRequestValidator>();
         services.AddSingleton(new SignerTokenSettings(
             configuration.GetValue<TimeSpan?>("SignerTokens:Lifetime") ?? SignerTokenSettings.DefaultLifetime));
         return services;
@@ -34,7 +41,12 @@ public static class DocumentEndpoints
             .WithRequestValidation();
 
         documents.MapPost("/", ReceiveAsync).WithName("ReceiveDocument");
+        documents.MapGet("/", ListAsync).WithName("ListDocuments");
         documents.MapGet("/{id:guid}", GetAsync).WithName("GetDocument");
+        documents.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateDocument");
+        documents.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteDocument");
+        documents.MapPost("/{id:guid}/cancel", CancelAsync).WithName("CancelDocument");
+        documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/replace", ReplaceSignerAsync).WithName("ReplaceSigner");
         documents.MapGet("/{id:guid}/original", DownloadOriginalAsync).WithName("DownloadOriginal");
         documents.MapGet("/{id:guid}/signed", DownloadSignedCopyAsync).WithName("DownloadSignedCopy");
         documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/token", IssueSignerTokenAsync).WithName("IssueSignerToken");
@@ -82,6 +94,52 @@ public static class DocumentEndpoints
         return TypedResults.Accepted($"/documents/{document.Id}", document);
     }
 
+    /// <summary>
+    /// GET /documents: the client's documents, newest first, with filters by state, creation date and signer, paged by
+    /// cursor (ADR 0019). Deleted documents are not listed.
+    /// </summary>
+    private static async Task<IResult> ListAsync(
+        [AsParameters] DocumentListRequest request, IDocumentQueries queries, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await queries.ListAsync(request.ToQuery(), cancellationToken));
+
+    /// <summary>
+    /// PATCH /documents/{id}: changes the document's data, as in JSON Merge Patch (RFC 7396), while it is not finished
+    /// (409 once it is). Answers the updated document.
+    /// </summary>
+    private static async Task<IResult> UpdateAsync(
+        Guid id, DocumentPatchRequest request, UpdateDocument update, IDocumentQueries queries, CancellationToken cancellationToken) =>
+        await update.ExecuteAsync(id, request.ToChanges(), cancellationToken)
+            ? TypedResults.Ok(await queries.GetAsync(id, cancellationToken))
+            : DocumentNotFound();
+
+    /// <summary>
+    /// DELETE /documents/{id}: a soft delete of a finished document (409 while it is in progress). After it, the document
+    /// answers 404 to the client; support still sees it.
+    /// </summary>
+    private static async Task<IResult> DeleteAsync(Guid id, DeleteDocument delete, CancellationToken cancellationToken) =>
+        await delete.ExecuteAsync(id, cancellationToken) ? TypedResults.NoContent() : DocumentNotFound();
+
+    /// <summary>POST /documents/{id}/cancel: stops the flow (docs/estados.md). Answers the cancelled document.</summary>
+    private static async Task<IResult> CancelAsync(
+        Guid id, CancelDocument cancel, IDocumentQueries queries, CancellationToken cancellationToken) =>
+        await cancel.ExecuteAsync(id, cancellationToken)
+            ? TypedResults.Ok(await queries.GetAsync(id, cancellationToken))
+            : DocumentNotFound();
+
+    /// <summary>
+    /// POST /documents/{documentId}/signers/{signerId}/replace: a new signer in the replaced one's position and state
+    /// (docs/estados.md, note 2). Answers the new signer, who then needs a token (ADR 0016).
+    /// </summary>
+    private static async Task<IResult> ReplaceSignerAsync(
+        Guid documentId,
+        Guid signerId,
+        ReplaceSignerRequest request,
+        ReplaceSigner replace,
+        CancellationToken cancellationToken) =>
+        await replace.ExecuteAsync(documentId, signerId, request.ToNewSigner(), cancellationToken) is { } signer
+            ? TypedResults.Ok(signer)
+            : SignerNotFound();
+
     /// <summary>GET /documents/{id}: the document with its signers and history.</summary>
     private static async Task<IResult> GetAsync(Guid id, IDocumentQueries queries, CancellationToken cancellationToken) =>
         await queries.GetAsync(id, cancellationToken) is { } document ? TypedResults.Ok(document) : DocumentNotFound();
@@ -112,10 +170,7 @@ public static class DocumentEndpoints
         var token = await issueSignerToken.ExecuteAsync(documentId, signerId, cancellationToken);
         if (token is null)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Signer not found",
-                detail: "The document does not exist or the signer is not part of it.");
+            return SignerNotFound();
         }
 
         // A secret: no cache may keep it.
@@ -142,4 +197,10 @@ public static class DocumentEndpoints
 
     private static IResult DocumentNotFound() =>
         TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Document not found");
+
+    private static IResult SignerNotFound() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Signer not found",
+            detail: "The document does not exist or the signer is not part of it.");
 }
