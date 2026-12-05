@@ -33,7 +33,7 @@ dotnet test --project tests/FirmaDocs.IntegrationTests --filter-class "*SeedTest
 Sistema completo y pruebas end-to-end, solo con Docker:
 
 ```sh
-docker compose up --build --wait    # db, redis, migrations, api (localhost:8080), worker y dispatcher
+docker compose up --build --wait    # db, redis, migrations, api (localhost:8080), worker (2 réplicas) y dispatcher
 docker compose down -v              # borra también los volúmenes
 scripts/e2e.sh                      # proyecto aparte firmadocs-e2e (API en :18080), Newman sobre postman/ y down -v
 ```
@@ -55,7 +55,7 @@ Un `Dockerfile` con un target por ejecutable: `migrations`, `api`, `worker` y `d
 
 - `migrations`: bundle de EF Core de un solo uso. Aplica el esquema y la carga inicial, y termina; los demás procesos arrancan después (`service_completed_successfully`).
 - `FirmaDocs.Api`: Minimal APIs, sin estado entre solicitudes.
-- `FirmaDocs.Worker` (N réplicas): `SigningJobConsumer` consume el stream `signing:jobs` con el grupo `workers`, hasta 4 trabajos a la vez, y ejecuta `ProcessJob` en un scope por mensaje con el cliente del mensaje (ADR 0005).
+- `FirmaDocs.Worker` (2 réplicas en el compose, `--scale worker=N` para cambiarlo): `SigningJobConsumer` consume el stream `signing:jobs` con el grupo `workers`, hasta 4 trabajos a la vez, y ejecuta `ProcessJob` en un scope por mensaje con el cliente del mensaje (ADR 0005).
 - `FirmaDocs.Dispatcher`: `OutboxRelay` publica la outbox en Redis y `Housekeeping` borra la outbox completada y las claves de idempotencia vencidas (ADR 0004). Enviará los avisos y detectará los vencimientos.
 - Los procesos no se llaman entre sí: solo comparten PostgreSQL y Redis. El worker y el dispatcher no exponen HTTP; su salud es el archivo `/tmp/healthy`, que `HeartbeatFilePublisher` renueva mientras los chequeos pasan y Docker revisa.
 

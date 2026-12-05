@@ -12,7 +12,7 @@ Requisito: Docker con Docker Compose v2. No hace falta el SDK de .NET, porque to
 docker compose up --build --wait
 ```
 
-Levanta PostgreSQL, Redis, las migraciones con la carga inicial, la API, el worker y el dispatcher. Con `--wait`, el comando termina cuando todos los servicios están sanos; sin `--wait`, queda mostrando los logs. La API queda en `http://localhost:8080`.
+Levanta PostgreSQL, Redis, las migraciones con la carga inicial, la API, dos réplicas del worker y el dispatcher. Con `--wait`, el comando termina cuando todos los servicios están sanos; sin `--wait`, queda mostrando los logs. La API queda en `http://localhost:8080`.
 
 Para comprobar que funciona:
 
