@@ -21,10 +21,11 @@ internal sealed class DemoMailbox(FirmaDocsDbContext dbContext, IOptions<DemoMai
 
     public async Task<IReadOnlyList<MailboxMessage>> ListAsync(string email, CancellationToken cancellationToken)
     {
+        // Signer emails are stored in lowercase (Email), so only the query needs it.
         var address = email.Trim().ToLowerInvariant();
         return await dbContext.MailboxMessages
             .AsNoTracking()
-            .Where(message => message.To.ToLower() == address)
+            .Where(message => message.To == address)
             .OrderByDescending(message => message.SentAt)
             .ToListAsync(cancellationToken);
     }

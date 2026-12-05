@@ -14,7 +14,7 @@ namespace FirmaDocs.Api.Documents;
 /// <param name="CreatedFrom">Created at or after this moment, ISO 8601 with a time zone.</param>
 /// <param name="CreatedTo">Created before this moment, ISO 8601 with a time zone.</param>
 /// <param name="SignerRut">Has an active signer with this RUT, with or without dots.</param>
-/// <param name="SignerEmail">Has an active signer with exactly this email.</param>
+/// <param name="SignerEmail">Has an active signer with this email, whatever its case (emails are stored in lowercase).</param>
 /// <param name="Limit">From 1 to 100; 20 by default.</param>
 /// <param name="Cursor">The previous page's nextCursor, with the same filters (ADR 0019).</param>
 /// <param name="IncludeTotal">true to also count the documents that match.</param>

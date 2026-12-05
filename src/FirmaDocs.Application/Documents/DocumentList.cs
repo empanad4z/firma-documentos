@@ -14,7 +14,7 @@ namespace FirmaDocs.Application.Documents;
 /// <param name="CreatedFrom">Created at or after this moment.</param>
 /// <param name="CreatedTo">Created before this moment.</param>
 /// <param name="SignerRut">Has an active signer (not REPLACED) with this RUT.</param>
-/// <param name="SignerEmail">Has an active signer with exactly this email.</param>
+/// <param name="SignerEmail">Has an active signer with this email, whatever its case (emails are stored in lowercase).</param>
 /// <param name="After">The last document of the previous page; null for the first page.</param>
 /// <param name="IncludeTotal">Also count the documents that match the filters, with one more query.</param>
 public sealed record DocumentListQuery(

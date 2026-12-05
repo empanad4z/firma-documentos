@@ -74,13 +74,16 @@ public sealed class DocumentListTests(PostgresFixture postgres) : IAsyncLifetime
             DocumentJson(signers: """[{"rut":"15.555.555-6","name":"Otra","email":"otra@example.com","position":1}]"""));
         system.Clock.Advance(TimeSpan.FromHours(1));
         var (replaced, signers) = await system.ReceiveAsync(Keys.ClientA);
-        var replacement = new { rut = "16.666.666-K", name = "Reemplazo", email = "reemplazo@example.com" };
+        var replacement = new { rut = "16.666.666-K", name = "Reemplazo", email = "Reemplazo@Example.com" };
         Assert.Equal(HttpStatusCode.OK, (await Api.Post($"/documents/{replaced}/signers/{signers[0]}/replace", Keys.ClientA, replacement)).StatusCode);
 
         Assert.Equal([cancelled], Ids(await ListAsync("/documents?status=CANCELLED")));
         Assert.Equal([replaced, other], Ids(await ListAsync("/documents?status=RECEIVED")));
         Assert.Equal([replaced, other, cancelled], Ids(await ListAsync("/documents?status=received,cancelled")));
-        Assert.Equal([replaced, cancelled], Ids(await ListAsync("/documents?status=RECEIVED&status=CANCELLED&signerEmail=rrhh@example.com")));
+
+        // Emails are stored in lowercase, so the filter finds them however either side wrote them.
+        Assert.Equal([replaced, cancelled], Ids(await ListAsync("/documents?status=RECEIVED&status=CANCELLED&signerEmail=RRHH@Example.com")));
+        Assert.Equal([replaced], Ids(await ListAsync("/documents?signerEmail=reemplazo@example.com")));
 
         var from = Uri.EscapeDataString(start.AddMinutes(30).ToString("O"));
         var to = Uri.EscapeDataString(start.AddMinutes(90).ToString("O"));
