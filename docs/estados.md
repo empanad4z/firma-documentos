@@ -138,7 +138,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> WAITING : se recibe el documento
+    [*] --> WAITING : se recibe el documento o reemplaza a un firmante en WAITING
     [*] --> PENDING : reemplaza a un firmante en PENDING
     WAITING --> PENDING : se abre el flujo o llega su turno
     WAITING --> REPLACED : reemplazar
@@ -159,7 +159,8 @@ stateDiagram-v2
 
 | Desde | Hacia | Disparador | Quién |
 |---|---|---|---|
-| — | `WAITING` | Se recibe el documento | Cliente |
+| — | `WAITING` | Se recibe el documento o reemplaza a un firmante en `WAITING` | Cliente |
+| — | `PENDING` | Reemplaza a un firmante en `PENDING` | Cliente |
 | `WAITING` | `PENDING` | El documento pasa a `IN_PROGRESS` (en paralelo, todos; en orden, el primero) o, en orden, se aplica la firma del anterior | Sistema |
 | `WAITING`, `PENDING` | `REPLACED` | Reemplazar, con el documento en `RECEIVED` o `IN_PROGRESS` y antes de la fecha. El nuevo firmante toma su posición y su estado | Cliente |
 | `PENDING` | `SIGNING` | Firmar, antes de la fecha de vencimiento | Firmante |
