@@ -8,6 +8,9 @@ public sealed class Signer
 {
     public const int NameMaxLength = 200;
 
+    /// <summary>Length of a SHA-256 hash, the only form in which a signer token is stored (ADR 0007).</summary>
+    public const int TokenHashLength = 32;
+
     // Used by EF Core when reading from the database.
     private Signer()
     {
@@ -50,6 +53,19 @@ public sealed class Signer
 
     public SignerStatus Status { get; private set; }
 
+    /// <summary>SHA-256 of the signer's current token, or null if none was issued. Only one token is active (ADR 0016).</summary>
+    public byte[]? TokenHash { get; private set; }
+
+    /// <summary>When the current token stops working, one day after it was issued by default (ADR 0016).</summary>
+    public DateTimeOffset? TokenExpiresAt { get; private set; }
+
     /// <summary>WAITING to PENDING: the flow opened or, in a sequential flow, the previous signature was applied.</summary>
     internal void Enable() => Status = SignerStatus.Pending;
+
+    /// <summary>Replaces the stored hash, so the previous token stops working at once.</summary>
+    internal void IssueToken(byte[] tokenHash, DateTimeOffset expiresAt)
+    {
+        TokenHash = tokenHash;
+        TokenExpiresAt = expiresAt;
+    }
 }

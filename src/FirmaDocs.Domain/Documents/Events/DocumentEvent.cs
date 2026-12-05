@@ -16,6 +16,16 @@ public sealed record DocumentReceived(Guid DocumentId, Guid ClientId, Actor Acto
 public sealed record DocumentPrepared(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)
     : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
 
+/// <summary>The client issued a new token for a signer, replacing the previous one. No state changes (ADR 0016).</summary>
+public sealed record SignerTokenIssued(
+    Guid DocumentId,
+    Guid ClientId,
+    Actor Actor,
+    DateTimeOffset OccurredAt,
+    Guid SignerId,
+    DateTimeOffset TokenExpiresAt)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
 /// <summary>Preparing the document or applying a signature failed: the document is now FAILED.</summary>
 public sealed record DocumentFailed(
     Guid DocumentId,

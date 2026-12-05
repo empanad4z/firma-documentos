@@ -165,6 +165,52 @@ public sealed class Document
         Changed(new DocumentFailed(Id, ClientId, actor, now, DocumentStatus.Received, reason));
     }
 
+    /// <summary>
+    /// The client issues a token for a signer who can still act: the signer in WAITING or PENDING, the document in
+    /// RECEIVED or IN_PROGRESS and before its expiration date. The new hash replaces the previous one (ADR 0016).
+    /// </summary>
+    /// <param name="tokenHash">SHA-256 of the token; the token itself never reaches the aggregate.</param>
+    public void IssueSignerToken(Guid signerId, byte[] tokenHash, DateTimeOffset tokenExpiresAt, Actor actor, DateTimeOffset now)
+    {
+        RequireActor(actor, ActorType.Client);
+        ArgumentNullException.ThrowIfNull(tokenHash);
+        if (actor.Id != ClientId)
+        {
+            throw new ArgumentException("Only the document's client can issue its signers' tokens.", nameof(actor));
+        }
+
+        if (tokenHash.Length != Signer.TokenHashLength)
+        {
+            throw new ArgumentException("A token hash is a SHA-256.", nameof(tokenHash));
+        }
+
+        var signer = FindSigner(signerId)
+            ?? throw new ArgumentException("The signer is not part of this document.", nameof(signerId));
+
+        // When a document ends, the signers who did not act keep their state, so the document is checked too
+        // (docs/estados.md, "Estados").
+        if (Status is not (DocumentStatus.Received or DocumentStatus.InProgress))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidState,
+                $"Cannot issue a signer token for a document in {Status}; it must be in {DocumentStatus.Received} or {DocumentStatus.InProgress}.");
+        }
+
+        if (signer.Status is not (SignerStatus.Waiting or SignerStatus.Pending))
+        {
+            throw new DomainException(
+                DocumentErrorCodes.InvalidSignerState,
+                $"Cannot issue a token for a signer in {signer.Status}; it must be in {SignerStatus.Waiting} or {SignerStatus.Pending}.");
+        }
+
+        RequireNotExpired(now, "issue a signer token for");
+
+        signer.IssueToken(tokenHash, tokenExpiresAt);
+        Changed(new SignerTokenIssued(Id, ClientId, actor, now, signer.Id, tokenExpiresAt));
+    }
+
+    public Signer? FindSigner(Guid signerId) => signers.SingleOrDefault(signer => signer.Id == signerId);
+
     public void ClearEvents() => events.Clear();
 
     private void Changed(DocumentEvent change)
@@ -181,6 +227,18 @@ public sealed class Document
             throw new DomainException(
                 DocumentErrorCodes.InvalidState,
                 $"Cannot {operation} a document in {Status}; it must be in {expected}.");
+        }
+    }
+
+    // Operations compare with the date, not with the state: until the periodic check marks the document EXPIRED,
+    // it is still RECEIVED or IN_PROGRESS but accepts nothing new (docs/estados.md, "Vencimiento").
+    private void RequireNotExpired(DateTimeOffset now, string operation)
+    {
+        if (ExpiresAt is { } expiresAt && now >= expiresAt)
+        {
+            throw new DomainException(
+                DocumentErrorCodes.DocumentExpired,
+                $"Cannot {operation} a document whose expiration date ({expiresAt:O}) has passed.");
         }
     }
 
