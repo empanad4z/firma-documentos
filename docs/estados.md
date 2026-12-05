@@ -20,13 +20,14 @@ Los estados se escriben como aparecen en la API.
 | Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
 | Consultar | Cliente, soporte | Detalle del documento, sus firmantes y su historial. |
-| Descargar | Cliente, firmante | El firmante descarga con su token el PDF por firmar, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). Pendiente para el cliente: qué versión del PDF y en qué estados. |
+| Descargar | Cliente, firmante | El firmante descarga con su token el PDF original, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). La copia firmada existe desde `COMPLETED` ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Pendiente para el cliente: qué PDF descarga y en qué estados. |
 | Actualizar | Cliente | Pendiente: qué datos y en qué estados. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. |
 | Cancelar | Cliente | Detiene el flujo. |
 | Reemplazar firmante | Cliente | Cambia a un firmante que aún no ha firmado. |
+| Emitir token | Cliente | Genera el token de un firmante y anula el anterior. Vence en un día y queda en el historial, sin aviso ([ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)). |
 | Firmar | Firmante | Pide aplicar su firma. |
-| Aplicar firma (`signature.apply`) | Sistema | Llama al proveedor y guarda la nueva versión del PDF. |
+| Aplicar firma (`signature.apply`) | Sistema | Llama al proveedor con el SHA-256 del PDF original y guarda su comprobante. La firma que completa el documento genera la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). |
 | Rechazar | Firmante | Rechaza indicando un motivo y detiene el flujo. |
 | Vencer | Sistema | Revisión periódica del dispatcher. |
 | Reintentar | Soporte | Repite lo que falló, solo si la causa es de la plataforma. |
@@ -97,20 +98,21 @@ stateDiagram-v2
 
 ✓ = permitida; — = no permitida; ? = pendiente de definir. Si la operación no está permitida en el estado actual, la API responde 409 Conflict.
 
-| Estado | Consultar | Descargar | Actualizar | Eliminar | Cancelar | Reemplazar firmante | Firmar / Rechazar | Reintentar |
-|---|---|---|---|---|---|---|---|---|
-| `RECEIVED` | ✓ | ? | ? | ? | ✓ | ✓ ² | — | — |
-| `IN_PROGRESS` | ✓ | ? | ? | ? | ✓ ¹ | ✓ ² | ✓ ³ | — |
-| `COMPLETED` | ✓ | ? | ? | ? | — | — | — | — |
-| `REJECTED` | ✓ | ? | ? | ? | — | — | — | — |
-| `CANCELLED` | ✓ | ? | ? | ? | — | — | — | — |
-| `EXPIRED` | ✓ | ? | ? | ? | — | — | — | — |
-| `FAILED` | ✓ | ? | ? | ? | ✓ | ? | — | ✓ ⁴ |
+| Estado | Consultar | Descargar | Actualizar | Eliminar | Cancelar | Reemplazar firmante | Emitir token | Firmar / Rechazar | Reintentar |
+|---|---|---|---|---|---|---|---|---|---|
+| `RECEIVED` | ✓ | ? | ? | ? | ✓ | ✓ ² | ✓ ⁵ | — | — |
+| `IN_PROGRESS` | ✓ | ? | ? | ? | ✓ ¹ | ✓ ² | ✓ ⁵ | ✓ ³ | — |
+| `COMPLETED` | ✓ | ? | ? | ? | — | — | — | — | — |
+| `REJECTED` | ✓ | ? | ? | ? | — | — | — | — | — |
+| `CANCELLED` | ✓ | ? | ? | ? | — | — | — | — | — |
+| `EXPIRED` | ✓ | ? | ? | ? | — | — | — | — | — |
+| `FAILED` | ✓ | ? | ? | ? | ✓ | ? | — | — | ✓ ⁴ |
 
 1. Solo si queda algún firmante en `WAITING` o `PENDING`. Si todos firmaron, el documento terminará en `COMPLETED`.
 2. Solo firmantes en `WAITING` o `PENDING`.
 3. Solo el firmante en `PENDING` y antes de la fecha de vencimiento.
 4. Solo soporte, si la causa es de la plataforma y antes de la fecha de vencimiento.
+5. Solo firmantes en `WAITING` o `PENDING` y antes de la fecha de vencimiento.
 
 ## Firmante
 
@@ -168,10 +170,10 @@ Pendiente: si los cambios del firmante también se avisan al cliente.
 
 ### Cuándo puede actuar
 
-Un firmante puede firmar o rechazar si está en `PENDING`, el documento está en `IN_PROGRESS` y no pasó la fecha de vencimiento.
+Un firmante puede firmar o rechazar si está en `PENDING`, el documento está en `IN_PROGRESS`, no pasó la fecha de vencimiento y su token no venció ([ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)).
 
 - **En paralelo**, todos los firmantes pasan a `PENDING` cuando se abre el flujo.
-- **En orden**, pasa a `PENDING` el primero, y cada siguiente cuando la firma del anterior queda aplicada (`SIGNED`). Así cada firmante firma el PDF con las firmas anteriores.
+- **En orden**, pasa a `PENDING` el primero, y cada siguiente cuando la firma del anterior queda aplicada (`SIGNED`). Todos firman el PDF original; la copia firmada se genera al completar el documento ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
 
 ## Vencimiento
 
@@ -207,7 +209,7 @@ _Pendiente._ Falta definir:
 | Vencer con una firma en curso | La firma se aplica. Si era la última, `COMPLETED`; si no, `EXPIRED` cuando terminen las firmas en curso. |
 | Rechazar en paralelo mientras otra firma está en curso | `REJECTED`; la firma en curso pasa a `INTERRUPTED`. No puede ser la última firma, porque quien rechaza aún no ha firmado. |
 | Reemplazar a un firmante con su firma en curso | No se permite (409): solo se reemplaza desde `WAITING` o `PENDING`. |
-| Dos firmantes en paralelo firman a la vez | Ambas firmas se aplican. Si otra guardó antes una versión del PDF, el worker repite la suya sobre la nueva ([ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED`. |
+| Dos firmantes en paralelo firman a la vez | Ambas firmas se aplican. Como las dos firman el PDF original, la que guarda después solo repite el guardado, sin volver a llamar al proveedor ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED` y genera la copia firmada. |
 | Firmar después de la fecha de vencimiento, antes de que el sistema marque el documento como vencido | No se permite (409): se compara con la fecha, no con el estado. |
 | El firmante envía su firma dos veces | La segunda responde 409: el firmante ya no está en `PENDING`. |
 | El proveedor falla en todos los reintentos | El firmante y el documento pasan a `FAILED`, con aviso al cliente. |
@@ -219,3 +221,5 @@ _Pendiente._ Falta definir:
 
 - [ADR 0004](adr/0004-usar-tabla-outbox-para-cola-y-avisos.md): los cambios de estado y los avisos se guardan en la misma transacción.
 - [ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md): trabajos `document.prepare` y `signature.apply`, reintentos automáticos y fallas.
+- [ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md): las firmas se aplican sobre el PDF original y la copia firmada se genera al completar el documento.
+- [ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md): el cliente emite el token de cada firmante, que vence en un día.
