@@ -20,7 +20,7 @@ Los estados se escriben como aparecen en la API.
 | Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
 | Consultar | Cliente, soporte | Detalle del documento, sus firmantes y su historial. |
-| Descargar | Cliente, firmante | El firmante descarga con su token el PDF original, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). La copia firmada existe desde `COMPLETED` ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Pendiente para el cliente: qué PDF descarga y en qué estados. |
+| Descargar | Cliente, firmante | El cliente descarga el PDF original en cualquier estado y, desde `COMPLETED`, la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). El firmante descarga con su token el PDF original, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). |
 | Actualizar | Cliente | Pendiente: qué datos y en qué estados. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. |
 | Cancelar | Cliente | Detiene el flujo. |
@@ -46,7 +46,7 @@ Los estados se escriben como aparecen en la API.
 | `EXPIRED` | Pasó la fecha de vencimiento con firmantes pendientes. | Sí |
 | `FAILED` | Falló la preparación o una firma. | No, mientras soporte pueda reintentar |
 
-- **`FAILED`** es el estado que la ADR 0005 y el README llaman "Error". El documento guarda el motivo de la falla, para distinguir un PDF ilegible (no se reintenta) de una falla de la plataforma (sí se reintenta).
+- **`FAILED`** es el estado que la ADR 0005 y el README llaman "Error". El documento guarda el motivo de la falla, para distinguir un PDF ilegible (`PDF_UNREADABLE`, no se reintenta) de una falla de la plataforma (`PROCESSING_ERROR`) o del proveedor de firma tras agotar sus intentos (`SIGNING_PROVIDER_UNAVAILABLE`, [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), que sí se reintentan.
 - **Un flujo cancelado no pasa a `FAILED`.** La ADR 0005 lo cuenta entre las fallas permanentes, pero lo que falla es el trabajo, que se descarta; el documento sigue en `CANCELLED`.
 - **Eliminar no cambia el estado.** El documento conserva su estado y recibe una marca de eliminación: deja de aparecer para el cliente y soporte lo sigue viendo.
 - **Los firmantes que no actuaron conservan su estado** cuando el documento termina; el estado del documento explica por qué no firmaron. La excepción son las firmas en curso (ver "Firmante").
@@ -100,19 +100,20 @@ stateDiagram-v2
 
 | Estado | Consultar | Descargar | Actualizar | Eliminar | Cancelar | Reemplazar firmante | Emitir token | Firmar / Rechazar | Reintentar |
 |---|---|---|---|---|---|---|---|---|---|
-| `RECEIVED` | ✓ | ? | ? | ? | ✓ | ✓ ² | ✓ ⁵ | — | — |
-| `IN_PROGRESS` | ✓ | ? | ? | ? | ✓ ¹ | ✓ ² | ✓ ⁵ | ✓ ³ | — |
-| `COMPLETED` | ✓ | ? | ? | ? | — | — | — | — | — |
-| `REJECTED` | ✓ | ? | ? | ? | — | — | — | — | — |
-| `CANCELLED` | ✓ | ? | ? | ? | — | — | — | — | — |
-| `EXPIRED` | ✓ | ? | ? | ? | — | — | — | — | — |
-| `FAILED` | ✓ | ? | ? | ? | ✓ | ? | — | — | ✓ ⁴ |
+| `RECEIVED` | ✓ | ✓ ⁶ | ? | ? | ✓ | ✓ ² | ✓ ⁵ | — | — |
+| `IN_PROGRESS` | ✓ | ✓ ⁶ | ? | ? | ✓ ¹ | ✓ ² | ✓ ⁵ | ✓ ³ | — |
+| `COMPLETED` | ✓ | ✓ ⁶ | ? | ? | — | — | — | — | — |
+| `REJECTED` | ✓ | ✓ ⁶ | ? | ? | — | — | — | — | — |
+| `CANCELLED` | ✓ | ✓ ⁶ | ? | ? | — | — | — | — | — |
+| `EXPIRED` | ✓ | ✓ ⁶ | ? | ? | — | — | — | — | — |
+| `FAILED` | ✓ | ✓ ⁶ | ? | ? | ✓ | ? | — | — | ✓ ⁴ |
 
 1. Solo si queda algún firmante en `WAITING` o `PENDING`. Si todos firmaron, el documento terminará en `COMPLETED`.
 2. Solo firmantes en `WAITING` o `PENDING`.
 3. Solo el firmante en `PENDING` y antes de la fecha de vencimiento.
 4. Solo soporte, si la causa es de la plataforma y antes de la fecha de vencimiento.
 5. Solo firmantes en `WAITING` o `PENDING` y antes de la fecha de vencimiento.
+6. El cliente descarga el original en cualquier estado y la copia firmada solo en `COMPLETED` (409 en los demás). El firmante descarga el original solo en `PENDING`, con el documento en `IN_PROGRESS` y antes de la fecha de vencimiento.
 
 ## Firmante
 
