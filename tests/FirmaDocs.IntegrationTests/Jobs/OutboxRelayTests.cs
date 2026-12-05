@@ -22,7 +22,7 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
     {
         connectionString = postgres.NewConnectionString("relay");
         DemoKeys.New().MigrateAndSeed(connectionString);
-        services = JobServices.Build(connectionString, redis.ConnectionString, s => s.AddScoped<PublishPendingJobs>());
+        services = JobServices.Build(connectionString, redis.ConnectionString, configure: s => s.AddScoped<PublishPendingJobs>());
         var queue = services.GetRequiredService<IJobQueue>();
         await queue.EnsureCreatedAsync(Cancellation);
         await queue.ConfigureDeduplicationAsync(Cancellation);
