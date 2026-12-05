@@ -29,3 +29,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 |
 | [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 |
 | [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 |
+| [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 |
