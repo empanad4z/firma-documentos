@@ -31,3 +31,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 |
 | [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 |
 | [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 |
+| [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 |
