@@ -99,6 +99,8 @@ stateDiagram-v2
 
 ✓ = permitida; — = no permitida. Si la operación no está permitida en el estado actual, la API responde 409 Conflict.
 
+La prueba de dominio `DocumentOperationsByStateTests` lee esta tabla y comprueba cada celda en el agregado `Document`, así que cada celda debe empezar con ✓ o —.
+
 | Estado | Consultar | Descargar | Actualizar | Eliminar | Cancelar | Reemplazar firmante | Emitir token | Firmar / Rechazar | Reintentar |
 |---|---|---|---|---|---|---|---|---|---|
 | `RECEIVED` | ✓ | ✓ ⁶ | ✓ ⁷ | — | ✓ | ✓ ² | ✓ ⁵ | — | — |

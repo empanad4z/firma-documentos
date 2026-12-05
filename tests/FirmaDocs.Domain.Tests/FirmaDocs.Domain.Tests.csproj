@@ -17,4 +17,9 @@
     <ProjectReference Include="..\..\src\FirmaDocs.Domain\FirmaDocs.Domain.csproj" />
   </ItemGroup>
 
+  <!-- DocumentOperationsByStateTests reads the table of operations by state from the document itself. -->
+  <ItemGroup>
+    <None Include="..\..\docs\estados.md" Link="estados.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

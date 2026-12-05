@@ -74,6 +74,19 @@ public class DocumentIssueSignerTokenTests
         Assert.Null(FirstSigner(document).TokenHash);
     }
 
+    // ADR 0016, "Cómo se verifica": a signer who already signed gets no token, nor one whose signature is in progress.
+    [Fact]
+    public void A_signer_who_signed_gets_no_token()
+    {
+        var document = Prepared(signers: [DocumentFactory.Signer("11.111.111-1"), DocumentFactory.Signer("12.345.678-5")]);
+        var signer = SignAt(document, 0, Later);
+
+        AssertNoToken(document, signer, SignerStatus.Signing);
+        Apply(document, signer, Later);
+        AssertNoToken(document, signer, SignerStatus.Signed);
+        Assert.Equal(DocumentStatus.InProgress, document.Status);
+    }
+
     [Fact]
     public void No_token_is_issued_after_the_expiration_date()
     {
@@ -102,6 +115,19 @@ public class DocumentIssueSignerTokenTests
     public void The_signer_must_belong_to_the_document() =>
         Assert.Throws<ArgumentException>(
             () => Receive().IssueSignerToken(Guid.NewGuid(), NewHash(), TokenExpiresAt, Client, Later));
+
+    private static void AssertNoToken(Document document, Signer signer, SignerStatus status)
+    {
+        Assert.Equal(status, signer.Status);
+        var version = document.Version;
+
+        var error = Assert.Throws<DomainException>(
+            () => document.IssueSignerToken(signer.Id, NewHash(), TokenExpiresAt, Client, Later));
+
+        Assert.Equal(DocumentErrorCodes.InvalidSignerState, error.Code);
+        Assert.Null(signer.TokenHash);
+        Assert.Equal(version, document.Version);
+    }
 
     private static Signer FirstSigner(Document document) => document.Signers.Single(signer => signer.Position == 1);
 
