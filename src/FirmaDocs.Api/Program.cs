@@ -27,6 +27,7 @@ builder.Services.AddActorAuthentication();
 builder.Services.AddHealthChecks().AddDatabaseCheck();
 builder.Services.AddDocumentEndpoints(builder.Configuration);
 builder.Services.AddSignerEndpoints();
+builder.Services.AddSupportEndpoints();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
@@ -55,7 +56,8 @@ app.MapSignerEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()
-    .MapClientEndpoints();
+    .MapClientEndpoints()
+    .MapSupportDocumentEndpoints();
 app.MapDemoMailbox();
 
 app.Run();
