@@ -19,6 +19,8 @@ export API_PORT="${E2E_API_PORT:-18080}"
 export SIGNING_PROVIDER_MIN_DELAY=00:00:00.100
 export SIGNING_PROVIDER_MAX_DELAY=00:00:00.500
 export SIGNING_PROVIDER_FAILURE_RATE=0
+# The expiration check runs every second, so a document turns EXPIRED right after its date.
+export EXPIRATION_INTERVAL=00:00:01
 
 compose() {
     docker compose --project-name "$project" --env-file .env.example "$@"

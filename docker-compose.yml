@@ -137,6 +137,8 @@ services:
       target: dispatcher
     environment:
       <<: [*database-connection, *redis-connection]
+      # How often the dispatcher expires documents past their date (docs/estados.md, "Vencimiento").
+      Expiration__Interval: ${EXPIRATION_INTERVAL:-00:01:00}
     depends_on:
       <<: *after-migrations
       redis:
