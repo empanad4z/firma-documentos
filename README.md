@@ -2,11 +2,52 @@
 
 Servicio backend que recibe documentos PDF para firma, los procesa de forma asíncrona mediante una cola en Redis y permite administrarlos.
 
-**Estado:** en diseño.
+**Estado:** en desarrollo. El sistema se levanta completo y autentica a clientes y soporte; la recepción y la firma de documentos llegan en los próximos cambios.
 
 ## Cómo levantar
 
-_Pendiente._
+Requisito: Docker con Docker Compose v2. No hace falta el SDK de .NET, porque todo se compila dentro de Docker.
+
+```sh
+docker compose up --build --wait
+```
+
+Levanta PostgreSQL, Redis, las migraciones con la carga inicial, la API, el worker y el dispatcher. Con `--wait`, el comando termina cuando todos los servicios están sanos; sin `--wait`, queda mostrando los logs. La API queda en `http://localhost:8080`.
+
+Para comprobar que funciona:
+
+```sh
+curl http://localhost:8080/health/ready
+curl -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" http://localhost:8080/me
+```
+
+### Claves de demo
+
+La carga inicial crea dos clientes y dos personas de soporte con estas claves, que viajan en el header `X-Api-Key` ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)). Son solo para la demo y la base guarda únicamente su hash.
+
+| Actor | ID | Clave |
+|---|---|---|
+| Empresa Demo A (cliente) | `11111111-1111-1111-1111-111111111111` | `fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4` |
+| Empresa Demo B (cliente) | `22222222-2222-2222-2222-222222222222` | `fdk_cWAXvtrGc08G-vvdfIFTJPs3tmmBj7b9dMfRaz1_Dc0` |
+| Soporte Demo 1 | `33333333-3333-3333-3333-333333333333` | `fdk_NZPPewgOVeY2zz3p8bjp7zagQtyeim9ny5zOjeWtlfQ` |
+| Soporte Demo 2 | `44444444-4444-4444-4444-444444444444` | `fdk_KpDhNRU9ENRMJlNaiAaVdDzF5k5fKdXjVtsnQtFHNtA` |
+
+### Configuración
+
+Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están el puerto de la API, las credenciales de PostgreSQL y Redis, la activación de la carga inicial y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
+
+### Salud y logs
+
+- **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. El worker y el dispatcher no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md)): mientras sus chequeos pasan, renuevan un archivo de latido que Docker revisa.
+- **Logs.** En JSON por la salida estándar (`docker compose logs`). Las líneas que se escriben durante una solicitud llevan su `TraceId` y, si está autenticada, el actor. Las respuestas de error ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) incluyen el mismo `traceId`, para buscarlo en los logs. Ninguna clave aparece en ellos.
+- **Primer arranque.** En una base nueva, `migrations` registra un error al consultar `__EFMigrationsHistory`, porque el proveedor de PostgreSQL consulta esa tabla antes de crearla. Es esperado: el proceso aplica las migraciones y termina con código 0.
+
+### Detener
+
+```sh
+docker compose down      # conserva los datos
+docker compose down -v   # borra también los volúmenes: base de datos, cola y PDFs
+```
 
 ## Cómo usar
 
@@ -37,7 +78,11 @@ src/
   FirmaDocs.Worker/          ejecutable: consume la cola y firma
   FirmaDocs.Dispatcher/      ejecutable: publica trabajos, envía avisos y detecta vencimientos
 tests/
-  FirmaDocs.Domain.Tests/    pruebas del dominio, sin Docker
+  FirmaDocs.Domain.Tests/        pruebas del dominio, sin Docker
+  FirmaDocs.IntegrationTests/    pruebas contra PostgreSQL real, con Testcontainers
+postman/                         colección de Postman para las pruebas end-to-end
+scripts/
+  e2e.sh                         levanta el sistema, ejecuta la colección con Newman y lo baja
 ```
 
 Las dependencias apuntan hacia el dominio: Domain no depende de nada, Application depende de Domain e Infrastructure implementa los puertos de Application ([ADR 0009](docs/adr/0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md)).
@@ -61,11 +106,20 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 - **Recibir un documento no genera aviso.** El enunciado pide avisar al cliente cuando uno de sus documentos cambia de estado. Se asume que recibirlo no cuenta como un cambio, porque la respuesta a la solicitud ya informa que se recibió. Los avisos empiezan con el siguiente cambio de estado ([estados](docs/estados.md#transiciones)).
 - **Eliminar es un borrado lógico.** El enunciado pide eliminar documentos y también ver su historial. Se asume que eliminar oculta el documento al cliente sin borrar su estado, su historial ni sus PDFs, y que soporte lo sigue viendo ([estados](docs/estados.md#estados)).
 - **El firmante se identifica con un token que le entrega el cliente.** El enunciado permite que la acción del firmante sea un endpoint, sin correos reales, pero no dice cómo se identifica al firmante. Se asume que, al recibir el documento o reemplazar a un firmante, la API devuelve al cliente un token por firmante y el cliente se lo hace llegar; además, un buzón simulado muestra la invitación que recibiría por correo. Quien tiene el token puede firmar, así que identificar al firmante queda a cargo del cliente ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
+- **"Un solo comando" significa sin pasos previos.** El enunciado pide levantar todo el sistema con un solo comando. Se asume que ese comando no puede exigir que antes se cree un `.env`: `docker-compose.yml` trae un valor de demo para cada variable, incluidas las claves, y `.env.example` documenta cómo cambiarlos. En producción, los secretos vendrían de un gestor de secretos.
 - **Los clientes se crean con una carga inicial.** El enunciado pide atender a varias empresas, pero no dice cómo se dan de alta. Se asume que no hace falta un alta por API: una carga inicial crea dos clientes y dos personas de soporte con claves de demo ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
 
 ## Pruebas
 
-_Pendiente._
+| Nivel | Qué cubre | Cómo se ejecuta |
+|---|---|---|
+| Dominio (`FirmaDocs.Domain.Tests`) | Las reglas de [estados](docs/estados.md) completas: cada transición y cada caso límite, a medida que llegan al agregado `Document`. Hoy comprueba que el dominio no dependa de otras capas. Sin base de datos. | `dotnet test` |
+| Integración (`FirmaDocs.IntegrationTests`) | Solo lo que las ADRs prometen verificar, contra PostgreSQL real con Testcontainers: 401 y 403 ([0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)) y carga inicial idempotente ([0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)); con las funcionalidades que las necesitan, aislamiento entre clientes ([0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)), 409 por concurrencia ([0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)) y atomicidad de la outbox ([0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). | `dotnet test` (necesita Docker) |
+| End-to-end ([`postman`](postman)) | Colección de Postman ejecutada con Newman contra el sistema levantado con `docker compose`: health checks, 401, 403 y casos exitosos. Lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija. | `scripts/e2e.sh` (solo Docker) |
+
+`scripts/e2e.sh` levanta el sistema desde cero en un proyecto de Compose aparte (`firmadocs-e2e`, API en el puerto 18080) con los valores de `.env.example`, ejecuta la colección y lo baja con sus volúmenes, así que no toca el entorno de desarrollo. Para usar la colección en Postman, importar también `postman/local.postman_environment.json`.
+
+El CI ejecuta los tres niveles en cada pull request: `dotnet test` en el job `build-and-test` y `scripts/e2e.sh` en el job `e2e`. Las pruebas de carga, las de caos y un umbral de cobertura quedan en "Qué haría con más tiempo".
 
 ## Cómo contribuir
 
@@ -73,7 +127,7 @@ Ramas cortas sobre `main`, commits convencionales y CI en cada pull request: ver
 
 ## Uso de IA
 
-Se usó un asistente de IA (Claude Code) en la implementación del código, para avanzar más rápido en .NET. El foco del trabajo está en el diseño del sistema, en las decisiones y su justificación (ver [`docs/adr/`](docs/adr/README.md)) y en verificar que el sistema funcione como se espera.
+Se usó un asistente de IA (Claude Code) en la implementación del código, para avanzar más rápido en .NET. El foco del trabajo está en el diseño del sistema, en las decisiones y su justificación (ver [`docs/adr/`](docs/adr/README.md)) y en verificar que el sistema funcione como se espera. Las reglas que el asistente sigue en este repositorio están en [CLAUDE.md](CLAUDE.md).
 
 ## Qué haría con más tiempo
 
@@ -88,4 +142,7 @@ Se usó un asistente de IA (Claude Code) en la implementación del código, para
 - **OAuth 2.0 client credentials para los clientes.** Las API keys no vencen solas: una clave filtrada sirve hasta que se revoca. Tokens de corta duración, emitidos por un proveedor de identidad, acotarían ese daño ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
 - **SSO con MFA para soporte.** Hoy cada persona de soporte usa una API key. En producción, las personas deberían entrar con su cuenta y un segundo factor.
 - **Invitación por correo a cada firmante en su turno.** Hoy el cliente recibe el token del firmante y un buzón simulado muestra la invitación, enviada al recibir el documento. Enviar el correo cuando le toca firmar, a través de la outbox, y que el cliente elija por firmante entre firma integrada y correo, para que sea la plataforma y no el cliente quien identifique al firmante.
+- **Trazas distribuidas con OpenTelemetry.** Hoy cada proceso escribe logs en JSON con su `TraceId`, pero no hay una vista que siga una solicitud desde la API al dispatcher y al worker. Exportar trazas y logs por OTLP a un Jaeger en el compose, o al colector de la plataforma.
+- **Pruebas de carga y de caos, y umbral de cobertura.** Carga: reproducir el pico de fin de mes (cientos de documentos en pocos minutos) contra el compose, con k6 o NBomber, y medir el atraso de la cola. Caos: detener workers, Redis y PostgreSQL a mitad de un lote, como describen las secciones "Cómo se verifica" de las ADRs 0004 a 0006. Cobertura: medirla en el CI y fijar un umbral mínimo.
+- **Imágenes sin shell.** Las imágenes de ejecución parten de `aspnet:10.0` (Ubuntu), con shell, y la de la API suma curl para su health check. Las variantes *chiseled* de Microsoft no traen shell ni gestor de paquetes; con un orquestador que haga las sondas HTTP desde fuera (por ejemplo, Kubernetes), no hacen falta.
 - **Administración de clientes y claves.** Hoy los clientes y las personas de soporte se crean con una carga inicial. Agregar endpoints de soporte para crear clientes y emitir, rotar y revocar claves.

@@ -35,3 +35,14 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release
+
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Builds the images, starts docker compose, runs the Postman collection with Newman and tears it down.
+      - name: Run end-to-end tests
+        run: scripts/e2e.sh
