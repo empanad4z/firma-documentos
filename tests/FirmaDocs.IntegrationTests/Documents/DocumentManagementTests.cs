@@ -60,6 +60,7 @@ public sealed class DocumentManagementTests(PostgresFixture postgres) : IAsyncLi
         Assert.Equal("Contrato indefinido", document["title"]!.GetValue<string>());
         Assert.Null(document["description"]);
         Assert.Equal("Contrato", document["documentType"]!.GetValue<string>());
+        // metadata is replaced whole, not merged: the original keys (employeeId, area, contract) are gone.
         Assert.Equal("""{"a":{"b":3,"c":2},"z":1}""", document["metadata"]!.ToJsonString());
         Assert.Equal(["DOCUMENT_RECEIVED", "DOCUMENT_UPDATED"], HistoryEvents(document));
     }

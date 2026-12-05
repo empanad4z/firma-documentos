@@ -6,7 +6,7 @@ namespace FirmaDocs.Application.Documents;
 
 /// <summary>
 /// The client changes the document's data while it is not finished (docs/estados.md, note 7). Only the fields the
-/// request carries change, as in JSON Merge Patch (RFC 7396).
+/// request carries change, as in JSON Merge Patch (RFC 7396), except that metadata is replaced whole.
 /// </summary>
 public sealed class UpdateDocument(IDocumentRepository documents, IUnitOfWork unitOfWork, ICurrentActor currentActor, TimeProvider time)
 {

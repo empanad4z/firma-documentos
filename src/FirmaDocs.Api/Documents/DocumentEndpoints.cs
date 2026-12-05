@@ -103,8 +103,8 @@ public static class DocumentEndpoints
         TypedResults.Ok(await queries.ListAsync(request.ToQuery(), cancellationToken));
 
     /// <summary>
-    /// PATCH /documents/{id}: changes the document's data, as in JSON Merge Patch (RFC 7396), while it is not finished
-    /// (409 once it is). Answers the updated document.
+    /// PATCH /documents/{id}: changes the document's data, as in JSON Merge Patch (RFC 7396) but with metadata replaced
+    /// whole, while it is not finished (409 once it is). Answers the updated document.
     /// </summary>
     private static async Task<IResult> UpdateAsync(
         Guid id, DocumentPatchRequest request, UpdateDocument update, IDocumentQueries queries, CancellationToken cancellationToken) =>

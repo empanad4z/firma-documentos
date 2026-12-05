@@ -9,8 +9,10 @@ namespace FirmaDocs.Api.Documents;
 
 /// <summary>
 /// Body of PATCH /documents/{id}, as in JSON Merge Patch (RFC 7396): a field left out keeps its value and a field sent
-/// as null clears it. Only the document's data can change (docs/estados.md, note 7). It is read by hand because a
-/// typed body cannot tell a field left out from one sent as null.
+/// as null clears it. The exception is metadata, which is replaced whole instead of merged key by key: the API does not
+/// interpret the client's metadata, and so its 4 KB limit is checked on what arrives, without reading the document.
+/// Only the document's data can change (docs/estados.md, note 7). It is read by hand because a typed body cannot tell
+/// a field left out from one sent as null.
 /// </summary>
 public sealed class DocumentPatchRequest
 {
