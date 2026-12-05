@@ -38,6 +38,16 @@ public sealed class SupportEndpointsTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal(HttpStatusCode.Forbidden, (await Api.Get($"/documents/{id}", Keys.Support1)).StatusCode);
     }
 
+    // ADR 0011: a malformed query answers 400 naming each parameter, clientId included, as in the client's listing.
+    [Fact]
+    public async Task An_invalid_client_id_answers_400_naming_it()
+    {
+        var response = await Api.Get("/support/documents?clientId=abc&limit=0", Keys.Support1);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["clientId", "limit"], (await Json(response))["errors"]!.AsObject().Select(error => error.Key).Order());
+    }
+
     [Fact]
     public async Task Support_shows_any_clients_document_with_its_client()
     {

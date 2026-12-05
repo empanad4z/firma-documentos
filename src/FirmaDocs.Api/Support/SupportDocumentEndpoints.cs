@@ -1,5 +1,5 @@
-using FirmaDocs.Api.Documents;
 using FirmaDocs.Application.Support;
+using FluentValidation;
 
 namespace FirmaDocs.Api.Support;
 
@@ -10,7 +10,9 @@ namespace FirmaDocs.Api.Support;
 public static class SupportDocumentEndpoints
 {
     public static IServiceCollection AddSupportEndpoints(this IServiceCollection services) =>
-        services.AddScoped<RetryDocument>();
+        services
+            .AddScoped<RetryDocument>()
+            .AddSingleton<IValidator<SupportDocumentListRequest>, SupportDocumentListRequestValidator>();
 
     public static RouteGroupBuilder MapSupportDocumentEndpoints(this RouteGroupBuilder support)
     {
@@ -25,11 +27,10 @@ public static class SupportDocumentEndpoints
     /// as the client's listing (ADR 0019). Each one shows its active signers, to see who is still missing.
     /// </summary>
     private static async Task<IResult> ListAsync(
-        [AsParameters] DocumentListRequest request,
-        Guid? clientId,
+        [AsParameters] SupportDocumentListRequest request,
         ISupportDocumentQueries queries,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await queries.ListAsync(request.ToQuery(), clientId, cancellationToken));
+        TypedResults.Ok(await queries.ListAsync(request.ToQuery(), request.ToClientId(), cancellationToken));
 
     /// <summary>GET /support/documents/{id}: the detail of any client's document, with its client and deletion mark.</summary>
     private static async Task<IResult> GetAsync(Guid id, ISupportDocumentQueries queries, CancellationToken cancellationToken) =>

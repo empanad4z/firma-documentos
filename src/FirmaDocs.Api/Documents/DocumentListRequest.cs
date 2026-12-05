@@ -7,8 +7,8 @@ using FluentValidation;
 namespace FirmaDocs.Api.Documents;
 
 /// <summary>
-/// Query string of GET /documents and GET /support/documents (requirement "5. Gestión de documentos"). Every value is
-/// read as sent, so the validator can answer each wrong one by name (ADR 0011).
+/// Query string of GET /documents, which GET /support/documents extends with clientId (requirement "5. Gestión de
+/// documentos"). Every value is read as sent, so the validator can answer each wrong one by name (ADR 0011).
 /// </summary>
 /// <param name="Status">One or more states, repeated (status=FAILED&amp;status=EXPIRED) or comma-separated.</param>
 /// <param name="CreatedFrom">Created at or after this moment, ISO 8601 with a time zone.</param>
@@ -18,7 +18,7 @@ namespace FirmaDocs.Api.Documents;
 /// <param name="Limit">From 1 to 100; 20 by default.</param>
 /// <param name="Cursor">The previous page's nextCursor, with the same filters (ADR 0019).</param>
 /// <param name="IncludeTotal">true to also count the documents that match.</param>
-public sealed record DocumentListRequest(
+public record DocumentListRequest(
     string[]? Status,
     string? CreatedFrom,
     string? CreatedTo,
