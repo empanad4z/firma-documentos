@@ -38,3 +38,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) | Emitir el token del firmante a pedido del cliente, con vencimiento | 2026-12-05 | |
 | [0017](0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md) | Simular el proveedor de firma como un adaptador del worker | 2026-12-05 | |
 | [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) | Procesar un mensaje de la cola mientras su trabajo no esté completado | 2026-12-05 | |
+| [0019](0019-paginar-los-listados-por-cursor.md) | Paginar los listados por cursor, con el total a pedido | 2026-12-05 | |
