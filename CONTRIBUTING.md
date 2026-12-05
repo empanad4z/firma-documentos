@@ -33,15 +33,32 @@ Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un
 
 ## Compilar y probar
 
-Con el SDK de .NET 10:
+Con el SDK de .NET 10 y Docker, que las pruebas de integración usan para levantar PostgreSQL con Testcontainers:
 
 ```sh
 dotnet build
 dotnet test
 ```
 
-Sin el SDK, con Docker:
+Sin el SDK, con Docker, se compila y se ejecutan las pruebas de dominio:
 
 ```sh
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet build && dotnet test"
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet build && dotnet test --project tests/FirmaDocs.Domain.Tests"
 ```
+
+Pruebas end-to-end, solo con Docker:
+
+```sh
+scripts/e2e.sh
+```
+
+## Migraciones
+
+Las migraciones viven en `src/FirmaDocs.Infrastructure/Persistence/Migrations` y la herramienta `dotnet-ef` está fijada en `dotnet-tools.json`. Para crear una:
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Nombre> --project src/FirmaDocs.Infrastructure --startup-project src/FirmaDocs.Infrastructure --output-dir Persistence/Migrations
+```
+
+El servicio `migrations` del compose las aplica al levantar el sistema.
