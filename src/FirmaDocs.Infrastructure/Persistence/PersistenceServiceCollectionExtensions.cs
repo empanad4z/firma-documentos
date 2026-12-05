@@ -1,5 +1,16 @@
 using FirmaDocs.Application.Clients;
+using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Idempotency;
+using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Mailbox;
+using FirmaDocs.Application.Persistence;
+using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Infrastructure.Clients;
+using FirmaDocs.Infrastructure.Documents;
+using FirmaDocs.Infrastructure.Idempotency;
+using FirmaDocs.Infrastructure.Jobs;
+using FirmaDocs.Infrastructure.Mailbox;
+using FirmaDocs.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,7 +32,17 @@ public static class PersistenceServiceCollectionExtensions
             FirmaDocsDbContext.Configure(options, provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.Postgres));
 
         services.TryAddSingleton(TimeProvider.System);
+
+        // Closed by default: each process that reads client data registers how it knows the current client.
+        services.TryAddScoped<ICurrentTenant>(_ => NoTenant.Instance);
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IClientQueries, ClientQueries>();
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IDocumentQueries, DocumentQueries>();
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddScoped<IOutbox, Outbox>();
+        services.AddScoped<IDemoMailbox, DemoMailbox>();
 
         return services;
     }

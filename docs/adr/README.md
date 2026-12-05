@@ -32,3 +32,7 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 |
 | [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 |
 | [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 |
+| [0013](0013-guardar-los-pdfs-en-un-volumen-local.md) | Guardar los PDFs en un volumen local y generar la copia firmada al completar el documento | 2026-12-05 |
+| [0014](0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md) | Usar PdfPig para validar los PDFs y generar la copia firmada | 2026-12-05 |
+| [0015](0015-usar-idempotency-key-en-las-operaciones-que-crean.md) | Usar el header Idempotency-Key en las operaciones que crean | 2026-12-05 |
+| [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) | Emitir el token del firmante a pedido del cliente, con vencimiento | 2026-12-05 |

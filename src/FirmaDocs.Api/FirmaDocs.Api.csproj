@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FirmaDocs.Application\FirmaDocs.Application.csproj" />
     <ProjectReference Include="..\FirmaDocs.Infrastructure\FirmaDocs.Infrastructure.csproj" />
   </ItemGroup>

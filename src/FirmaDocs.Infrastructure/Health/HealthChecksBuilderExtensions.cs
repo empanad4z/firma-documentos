@@ -10,9 +10,11 @@ public static class HealthChecksBuilderExtensions
     /// <summary>Tag of the checks that decide whether a process can serve traffic.</summary>
     public const string ReadyTag = "ready";
 
+    public const string DatabaseCheck = "database";
+
     /// <summary>Checks that PostgreSQL accepts connections. Requires <c>AddPersistence</c>.</summary>
     public static IHealthChecksBuilder AddDatabaseCheck(this IHealthChecksBuilder builder) =>
-        builder.AddDbContextCheck<FirmaDocsDbContext>("database", tags: [ReadyTag]);
+        builder.AddDbContextCheck<FirmaDocsDbContext>(DatabaseCheck, tags: [ReadyTag]);
 
     /// <summary>Runs the checks every 10 seconds and keeps a heartbeat file while they pass.</summary>
     public static IHealthChecksBuilder AddHeartbeatFile(this IHealthChecksBuilder builder, string path = "/tmp/healthy")

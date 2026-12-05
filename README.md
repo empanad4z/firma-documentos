@@ -2,7 +2,7 @@
 
 Servicio backend que recibe documentos PDF para firma, los procesa de forma asíncrona mediante una cola en Redis y permite administrarlos.
 
-**Estado:** en desarrollo. El sistema se levanta completo y autentica a clientes y soporte; la recepción y la firma de documentos llegan en los próximos cambios.
+**Estado:** en desarrollo. El sistema se levanta completo, autentica a clientes y soporte, recibe documentos, los prepara de forma asíncrona a través de la cola en Redis y emite el token de cada firmante. La firma, la gestión de documentos, los avisos, los lotes y las plantillas llegan en los próximos cambios.
 
 ## Cómo levantar
 
@@ -34,11 +34,19 @@ La carga inicial crea dos clientes y dos personas de soporte con estas claves, q
 
 ### Configuración
 
-Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están el puerto de la API, las credenciales de PostgreSQL y Redis, la activación de la carga inicial y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
+Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están el puerto de la API, las credenciales de PostgreSQL y Redis, la activación de la carga inicial y del buzón simulado, y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
+
+Los procesos leen además estas variables, que el compose no fija porque su valor por omisión sirve para la demo:
+
+| Variable | Proceso | Por omisión | Qué define |
+|---|---|---|---|
+| `Storage__Root` | API y worker | `/data/documents` | Carpeta de los PDFs, en el volumen `documents` ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)) |
+| `SignerTokens__Lifetime` | API | `1.00:00:00` (un día) | Cuánto dura un token de firmante ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)) |
+| `DemoMailbox__Enabled` | API | `false` (el compose lo activa) | Si existe `GET /demo/mailbox`, que muestra los tokens en claro |
 
 ### Salud y logs
 
-- **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. El worker y el dispatcher no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md)): mientras sus chequeos pasan, renuevan un archivo de latido que Docker revisa.
+- **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. La API no usa Redis, así que sigue recibiendo documentos aunque Redis esté caído: los trabajos esperan en la outbox ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). El worker y el dispatcher no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md)): mientras llegan a PostgreSQL y a Redis, renuevan un archivo de latido que Docker revisa.
 - **Logs.** En JSON por la salida estándar (`docker compose logs`). Las líneas que se escriben durante una solicitud llevan su `TraceId` y, si está autenticada, el actor. Las respuestas de error ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) incluyen el mismo `traceId`, para buscarlo en los logs. Ninguna clave aparece en ellos.
 - **Primer arranque.** En una base nueva, `migrations` registra un error al consultar `__EFMigrationsHistory`, porque el proveedor de PostgreSQL consulta esa tabla antes de crearla. Es esperado: el proceso aplica las migraciones y termina con código 0.
 
@@ -51,7 +59,71 @@ docker compose down -v   # borra también los volúmenes: base de datos, cola y 
 
 ## Cómo usar
 
-_Pendiente._
+Los ejemplos usan la clave de Empresa Demo A. La colección [`postman/`](postman) tiene las mismas solicitudes, listas para importar en Postman.
+
+**1. Recibir un documento.** Un multipart con el PDF en `file` y sus datos en `document`, como JSON. La API responde `202` de inmediato, con el documento en `RECEIVED` y su dirección en `Location`; el worker lo prepara después.
+
+```sh
+curl -i http://localhost:8080/documents \
+  -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -F "file=@contrato.pdf;type=application/pdf" \
+  -F 'document={
+        "title": "Contrato laboral",
+        "description": "Contrato a plazo fijo",
+        "documentType": "Contrato",
+        "metadata": { "employeeId": "E-42" },
+        "signingOrder": "SEQUENTIAL",
+        "expiresAt": "2027-12-31T23:59:00-03:00",
+        "signers": [
+          { "rut": "11.111.111-1", "name": "Ana Pérez", "email": "ana@example.com", "position": 1 },
+          { "rut": "12.345.678-5", "name": "Recursos Humanos", "email": "rrhh@example.com", "position": 2 }
+        ]
+      }'
+```
+
+| Campo | Regla |
+|---|---|
+| `title` | Obligatorio, hasta 200 caracteres. |
+| `description`, `documentType` | Opcionales, texto libre de hasta 2.000 y 100 caracteres. |
+| `metadata` | Opcional, un objeto JSON de hasta 4 KB con los datos propios del cliente. |
+| `signingOrder` | `SEQUENTIAL` (en orden) o `PARALLEL`. |
+| `expiresAt` | Opcional, fecha futura en ISO 8601 con zona horaria (`Z` o `-03:00`). |
+| `signers` | De 1 a 10, con RUT válido y sin repetir (con o sin puntos), nombre y correo. En `SEQUENTIAL`, `position` es obligatoria y va de 1 a n; en `PARALLEL`, se indica en todos o en ninguno. |
+
+El PDF no puede estar vacío, pesa hasta 10 MB y debe empezar con `%PDF-`. Que se pueda leer lo revisa el worker: si no, el documento pasa a `FAILED` con `failureReason` `PDF_UNREADABLE` ([ADR 0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)).
+
+El header `Idempotency-Key` es opcional pero recomendado: un UUID por documento. Si la respuesta se pierde, repetir la solicitud con la misma clave devuelve el mismo documento en vez de crear otro ([ADR 0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)).
+
+**2. Consultar el documento**, con sus firmantes y su historial. Pasa de `RECEIVED` a `IN_PROGRESS` cuando el worker lo prepara.
+
+```sh
+curl http://localhost:8080/documents/<id> -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
+```
+
+**3. Emitir el token de un firmante** cuando se le va a hacer llegar. Vence en un día, y pedir uno nuevo anula el anterior ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)).
+
+```sh
+curl -X POST http://localhost:8080/documents/<id>/signers/<signerId>/token \
+  -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
+# {"token":"fds_…","expiresAt":"…"}
+```
+
+**4. Ver el buzón simulado del firmante**, con la invitación que recibiría por correo. No pide clave, porque representa la casilla del firmante.
+
+```sh
+curl "http://localhost:8080/demo/mailbox?email=ana@example.com"
+```
+
+Los errores responden con [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) e incluyen el `traceId`:
+
+| Código | Cuándo |
+|---|---|
+| `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`). |
+| `401` / `403` | Sin clave, con una clave inválida o revocada, o con una clave sin el rol. |
+| `404` | El documento o el firmante no existe, o es de otro cliente ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)). |
+| `409` | El estado actual no permite la operación; `code` dice por qué (por ejemplo, `INVALID_DOCUMENT_STATE`). |
+| `422` | La `Idempotency-Key` ya se usó con otra solicitud. |
 
 ## Arquitectura
 
@@ -79,8 +151,8 @@ src/
   FirmaDocs.Dispatcher/      ejecutable: publica trabajos, envía avisos y detecta vencimientos
 tests/
   FirmaDocs.Domain.Tests/        pruebas del dominio, sin Docker
-  FirmaDocs.IntegrationTests/    pruebas contra PostgreSQL real, con Testcontainers
-postman/                         colección de Postman para las pruebas end-to-end
+  FirmaDocs.IntegrationTests/    pruebas contra PostgreSQL y Redis reales, con Testcontainers
+postman/                         colección de Postman y PDFs para las pruebas end-to-end
 scripts/
   e2e.sh                         levanta el sistema, ejecuta la colección con Newman y lo baja
 ```
@@ -100,12 +172,16 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 - **Soporte es el equipo de la plataforma.** El enunciado no dice de quién es el equipo de soporte. Se asume que es el de la plataforma: ve los documentos de todos los clientes y puede reintentar los que fallaron por una causa de la plataforma, pero no los que tienen un PDF ilegible. La restricción de que un cliente no vea documentos de otro aplica a los clientes, no a soporte ([estados](docs/estados.md#actores)).
 - **La fecha de vencimiento la define el cliente y es opcional.** El enunciado dice que un flujo "puede tener" fecha de vencimiento, pero no quién la define. Se asume que el cliente la envía junto con el documento ([estados](docs/estados.md#vencimiento)).
 - **Para el vencimiento cuenta el momento en que el firmante firma.** El enunciado dice que, pasada la fecha, los firmantes pendientes ya no pueden firmar, pero no qué pasa con una firma hecha a tiempo que el proveedor todavía está aplicando. Se asume que después de la fecha no empieza nada nuevo (firmar, rechazar ni reintentar), pero lo que estaba en curso termina ([estados](docs/estados.md#vencimiento)).
-- **En un flujo en orden, el siguiente firmante se habilita cuando la firma del anterior queda aplicada.** Así cada firmante firma el PDF con las firmas anteriores ([estados](docs/estados.md#cuándo-puede-actuar)).
+- **En un flujo en orden, el siguiente firmante se habilita cuando la firma del anterior queda aplicada** ([estados](docs/estados.md#cuándo-puede-actuar)).
+- **Las firmas se aplican sobre el PDF original, y la copia firmada se genera al completar el documento.** El enunciado pide que el documento firmado se pueda descargar, pero no dice si también a medio firmar, y aclara que no hace falta una firma criptográfica real. En una firma real, cada firma se agrega sobre la anterior. Aquí, el proveedor simulado firma el SHA-256 del original, y la firma que completa el documento genera una copia con una hoja de firmas. Antes de eso no hay un documento firmado a medias que descargar ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
+- **Los datos del documento son un título, una descripción, un tipo y metadatos libres.** El enunciado dice que el PDF llega "junto con sus datos", pero no dice cuáles. Se asume un título obligatorio, una descripción y un tipo de documento en texto libre, y un objeto JSON de hasta 4 KB para los datos propios del cliente, como el identificador del trabajador. Las reglas de cada campo están en [Cómo usar](#cómo-usar).
+- **Un documento tiene hasta 10 firmantes.** El enunciado dice "uno o más", sin máximo. Se asume que 10 cubre los contratos y anexos habituales, y acota el trabajo de cada documento.
+- **Un PDF pesa hasta 10 MB.** El enunciado no fija un tamaño máximo. Se asume que 10 MB alcanza para contratos, anexos y finiquitos; un archivo más grande responde 400 ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
 - **Se puede cancelar un documento recién recibido.** El enunciado permite cancelar "un flujo en curso", sin decir si eso incluye un documento que todavía no se prepara. Se asume que sí: un documento en `RECEIVED` se puede cancelar, porque ningún firmante ha actuado ([estados](docs/estados.md#operaciones-permitidas-por-estado)).
 - **La cola en Redis es para procesar documentos, no para los avisos.** El enunciado exige que el procesamiento ocurra a través de una cola en Redis, pero no dice si eso incluye los avisos al cliente. Se asume que se refiere a preparar y firmar documentos; los avisos los envía el dispatcher leyéndolos directamente de la tabla outbox en PostgreSQL ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)).
 - **Recibir un documento no genera aviso.** El enunciado pide avisar al cliente cuando uno de sus documentos cambia de estado. Se asume que recibirlo no cuenta como un cambio, porque la respuesta a la solicitud ya informa que se recibió. Los avisos empiezan con el siguiente cambio de estado ([estados](docs/estados.md#transiciones)).
 - **Eliminar es un borrado lógico.** El enunciado pide eliminar documentos y también ver su historial. Se asume que eliminar oculta el documento al cliente sin borrar su estado, su historial ni sus PDFs, y que soporte lo sigue viendo ([estados](docs/estados.md#estados)).
-- **El firmante se identifica con un token que le entrega el cliente.** El enunciado permite que la acción del firmante sea un endpoint, sin correos reales, pero no dice cómo se identifica al firmante. Se asume que, al recibir el documento o reemplazar a un firmante, la API devuelve al cliente un token por firmante y el cliente se lo hace llegar; además, un buzón simulado muestra la invitación que recibiría por correo. Quien tiene el token puede firmar, así que identificar al firmante queda a cargo del cliente ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
+- **El firmante se identifica con un token que el cliente pide y le hace llegar.** El enunciado permite que la acción del firmante sea un endpoint, sin correos reales, pero no dice cómo se identifica al firmante. Se asume que el cliente pide el token de cada firmante con un endpoint cuando se lo va a entregar, que el token vence en un día y que pedir uno nuevo anula el anterior. Además, un buzón simulado muestra la invitación que el firmante recibiría por correo. Quien tiene el token puede firmar, así que identificar al firmante queda a cargo del cliente ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md) y [ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)).
 - **"Un solo comando" significa sin pasos previos.** El enunciado pide levantar todo el sistema con un solo comando. Se asume que ese comando no puede exigir que antes se cree un `.env`: `docker-compose.yml` trae un valor de demo para cada variable, incluidas las claves, y `.env.example` documenta cómo cambiarlos. En producción, los secretos vendrían de un gestor de secretos.
 - **Los clientes se crean con una carga inicial.** El enunciado pide atender a varias empresas, pero no dice cómo se dan de alta. Se asume que no hace falta un alta por API: una carga inicial crea dos clientes y dos personas de soporte con claves de demo ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
 
@@ -113,9 +189,9 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 
 | Nivel | Qué cubre | Cómo se ejecuta |
 |---|---|---|
-| Dominio (`FirmaDocs.Domain.Tests`) | Las reglas de [estados](docs/estados.md) completas: cada transición y cada caso límite, a medida que llegan al agregado `Document`. Hoy comprueba que el dominio no dependa de otras capas. Sin base de datos. | `dotnet test` |
-| Integración (`FirmaDocs.IntegrationTests`) | Solo lo que las ADRs prometen verificar, contra PostgreSQL real con Testcontainers: 401 y 403 ([0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)) y carga inicial idempotente ([0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)); con las funcionalidades que las necesitan, aislamiento entre clientes ([0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)), 409 por concurrencia ([0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)) y atomicidad de la outbox ([0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). | `dotnet test` (necesita Docker) |
-| End-to-end ([`postman`](postman)) | Colección de Postman ejecutada con Newman contra el sistema levantado con `docker compose`: health checks, 401, 403 y casos exitosos. Lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija. | `scripts/e2e.sh` (solo Docker) |
+| Dominio (`FirmaDocs.Domain.Tests`) | Las reglas de [estados](docs/estados.md) completas: cada transición y cada caso límite, a medida que llegan al agregado `Document`. Hoy cubre recibir, preparar y fallar un documento, emitir el token del firmante, el RUT y el correo, y que el dominio no dependa de otras capas. Sin base de datos. | `dotnet test` |
+| Integración (`FirmaDocs.IntegrationTests`) | Solo lo que las ADRs prometen verificar, contra PostgreSQL y Redis reales con Testcontainers: 401 y 403 ([0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)), carga inicial idempotente ([0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)), aislamiento entre clientes ([0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)), 409 por concurrencia ([0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)), atomicidad de la outbox, dos dispatchers a la vez y limpieza de los trabajos completados ([0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)), publicación sin duplicados, reclamo de mensajes, el mensaje leído antes del commit del dispatcher, dos workers con el mismo mensaje y el worker que al arrancar reclama lo que dejó uno caído y lo abandona tras 3 entregas ([0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)), almacenamiento de PDFs ([0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)), PDFs ilegibles ([0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)), `Idempotency-Key`, también con envíos simultáneos y claves vencidas ([0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)), y tokens de firmante, también emitidos a la vez o mientras el worker prepara el documento ([0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)). Las carreras se fuerzan en el mismo orden en cada ejecución, sin esperas fijas. | `dotnet test` (necesita Docker) |
+| End-to-end ([`postman`](postman)) | Colección de Postman ejecutada con Newman contra el sistema levantado con `docker compose`: health checks, 401 y 403; recibir un documento y consultarlo hasta verlo en `IN_PROGRESS`, un PDF ilegible hasta verlo en `FAILED`, la misma `Idempotency-Key`, 400, 404 entre clientes, el token y el buzón. Lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija. | `scripts/e2e.sh` (solo Docker) |
 
 `scripts/e2e.sh` levanta el sistema desde cero en un proyecto de Compose aparte (`firmadocs-e2e`, API en el puerto 18080) con los valores de `.env.example`, ejecuta la colección y lo baja con sus volúmenes, así que no toca el entorno de desarrollo. Para usar la colección en Postman, importar también `postman/local.postman_environment.json`.
 
@@ -134,14 +210,16 @@ Se usó un asistente de IA (Claude Code) en la implementación del código, para
 - **Respaldos y réplica de PostgreSQL.** Hoy hay una sola instancia sin respaldos: si se pierde su volumen, se pierden los datos. Agregar respaldos periódicos con recuperación a un punto en el tiempo y una réplica para alta disponibilidad.
 - **Réplica de Redis con Sentinel.** Redis corre en una sola instancia: si se cae el nodo, la cola se detiene hasta que vuelve. Una réplica con Sentinel permite seguir operando; como la replicación es asíncrona, un cambio de nodo puede perder las últimas escrituras.
 - **Reconciliador de trabajos.** Si se pierden los datos de Redis sin perder los de PostgreSQL (por ejemplo, al borrar su volumen o al restaurar PostgreSQL desde un respaldo), los documentos cuyos trabajos ya se publicaron quedan detenidos. Una tarea periódica que vuelva a publicar los trabajos sin avance por más de cierto tiempo los recuperaría; la idempotencia del worker hace seguro publicarlos de nuevo.
-- **Almacenamiento de PDFs tipo S3, con respaldos.** Los PDFs están en un volumen local: se pierden si se pierde el volumen y no sirven si los procesos corren en varias máquinas.
+- **Almacenamiento de PDFs tipo S3, con respaldos.** Los PDFs están en un volumen local: se pierden si se pierde el volumen y no sirven si los procesos corren en varias máquinas ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
+- **Una versión del PDF por firma.** Hoy todas las firmas se aplican sobre el original y la copia firmada se genera al completar el documento, así que no se puede descargar un documento firmado a medias. Guardar una versión por firma, cada una sobre la anterior como en una firma real, o generar el documento firmado a medias al descargarlo ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
+- **Limpieza de PDFs huérfanos.** Si el guardado en la base falla después de escribir el PDF, el archivo queda en el volumen sin ningún documento que lo referencie: nadie lo ve, pero ocupa espacio. Una tarea periódica del dispatcher que borre los archivos sin documento y con cierta antigüedad recuperaría ese espacio ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
 - **Circuit breaker para el proveedor de firma.** Si el proveedor está caído por mucho tiempo, cada documento agota sus reintentos y termina en error. Un circuit breaker pausaría el consumo mientras el proveedor no responde, sin gastar intentos.
 - **Límite de solicitudes en un balanceador.** Hoy no hay límite: un cliente puede saturar la API. Poner nginx delante de las réplicas de la API, con `limit_req` por clave y por IP y respuesta 429. El limitador integrado de ASP.NET Core cuenta en la memoria de cada réplica, así que con varias réplicas el límite real se multiplica.
 - **Un usuario de base de datos para la aplicación.** Hoy todos los procesos usan el dueño del esquema, así que un error en la aplicación podría modificarlo. Separar un usuario solo con permisos sobre los datos, y dejar el dueño para las migraciones. Es también el rol aparte que necesita Row-Level Security ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
 - **Row-Level Security en PostgreSQL.** El aislamiento entre clientes lo aplica la aplicación con un filtro de EF Core: un error en una consulta escrita a mano podría saltárselo. Con RLS, la base lo aplicaría como segunda barrera ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)).
 - **OAuth 2.0 client credentials para los clientes.** Las API keys no vencen solas: una clave filtrada sirve hasta que se revoca. Tokens de corta duración, emitidos por un proveedor de identidad, acotarían ese daño ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
 - **SSO con MFA para soporte.** Hoy cada persona de soporte usa una API key. En producción, las personas deberían entrar con su cuenta y un segundo factor.
-- **Invitación por correo a cada firmante en su turno.** Hoy el cliente recibe el token del firmante y un buzón simulado muestra la invitación, enviada al recibir el documento. Enviar el correo cuando le toca firmar, a través de la outbox, y que el cliente elija por firmante entre firma integrada y correo, para que sea la plataforma y no el cliente quien identifique al firmante.
+- **Invitación por correo a cada firmante en su turno.** Hoy el cliente pide el token de cada firmante y se lo hace llegar, y un buzón simulado muestra la invitación. Enviar el correo cuando le toca firmar, a través de la outbox, y que el cliente elija por firmante entre firma integrada y correo, para que sea la plataforma y no el cliente quien identifique al firmante.
 - **Trazas distribuidas con OpenTelemetry.** Hoy cada proceso escribe logs en JSON con su `TraceId`, pero no hay una vista que siga una solicitud desde la API al dispatcher y al worker. Exportar trazas y logs por OTLP a un Jaeger en el compose, o al colector de la plataforma.
 - **Pruebas de carga y de caos, y umbral de cobertura.** Carga: reproducir el pico de fin de mes (cientos de documentos en pocos minutos) contra el compose, con k6 o NBomber, y medir el atraso de la cola. Caos: detener workers, Redis y PostgreSQL a mitad de un lote, como describen las secciones "Cómo se verifica" de las ADRs 0004 a 0006. Cobertura: medirla en el CI y fijar un umbral mínimo.
 - **Imágenes sin shell.** Las imágenes de ejecución parten de `aspnet:10.0` (Ubuntu), con shell, y la de la API suma curl para su health check. Las variantes *chiseled* de Microsoft no traen shell ni gestor de paquetes; con un orquestador que haga las sondas HTTP desde fuera (por ejemplo, Kubernetes), no hacen falta.

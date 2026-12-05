@@ -4,7 +4,7 @@ Guía para Claude Code al trabajar con el código de este repositorio.
 
 ## Proyecto
 
-API de firma de documentos PDF en .NET 10, con procesamiento asíncrono a través de una cola en Redis. Se construye por cortes verticales: hoy existen el compose completo, las migraciones con carga inicial, la autenticación por API key y los health checks. La recepción, la firma, la gestión, los avisos, los lotes y las plantillas están decididos en las ADRs, pero aún no implementados.
+API de firma de documentos PDF en .NET 10, con procesamiento asíncrono a través de una cola en Redis. Se construye por cortes verticales: hoy existen el compose completo, las migraciones con carga inicial, la autenticación por API key, los health checks, la recepción de documentos (con `Idempotency-Key`), su preparación asíncrona (outbox → dispatcher → Redis → worker) y la emisión del token del firmante con el buzón simulado. La firma, la gestión, los avisos, los lotes y las plantillas están decididos en las ADRs, pero aún no implementados.
 
 Fuentes de verdad del diseño, que conviene leer antes de implementar una funcionalidad:
 
@@ -55,8 +55,8 @@ Un `Dockerfile` con un target por ejecutable: `migrations`, `api`, `worker` y `d
 
 - `migrations`: bundle de EF Core de un solo uso. Aplica el esquema y la carga inicial, y termina; los demás procesos arrancan después (`service_completed_successfully`).
 - `FirmaDocs.Api`: Minimal APIs, sin estado entre solicitudes.
-- `FirmaDocs.Worker` (N réplicas): consumirá el stream `signing:jobs` con el grupo `workers` (ADR 0005).
-- `FirmaDocs.Dispatcher`: publicará la outbox en Redis, enviará los avisos y detectará los vencimientos (ADR 0004).
+- `FirmaDocs.Worker` (N réplicas): `SigningJobConsumer` consume el stream `signing:jobs` con el grupo `workers`, hasta 4 trabajos a la vez, y ejecuta `ProcessJob` en un scope por mensaje con el cliente del mensaje (ADR 0005).
+- `FirmaDocs.Dispatcher`: `OutboxRelay` publica la outbox en Redis y `Housekeeping` borra la outbox completada y las claves de idempotencia vencidas (ADR 0004). Enviará los avisos y detectará los vencimientos.
 - Los procesos no se llaman entre sí: solo comparten PostgreSQL y Redis. El worker y el dispatcher no exponen HTTP; su salud es el archivo `/tmp/healthy`, que `HeartbeatFilePublisher` renueva mientras los chequeos pasan y Docker revisa.
 
 ### Capas (ADR 0009)
@@ -65,8 +65,8 @@ Domain ← Application ← Infrastructure ← ejecutables.
 
 - `FirmaDocs.Domain` solo referencia la biblioteca base de .NET; `LayerDependencyTests` lo comprueba.
 - Application define los puertos (`ICurrentActor`, `IApiKeyAuthenticator`, `IClientQueries`…) e Infrastructure los implementa como clases `internal sealed`.
-- Cada ejecutable registra solo los adaptadores que usa, con un método de extensión por adaptador (`AddPersistence`, `AddApiKeyStore`, `AddDatabaseCheck`, `AddHeartbeatFile`).
-- Carpetas por funcionalidad, no por tipo técnico (`Clients/`, `Support/`, `Authentication/`, `Actors/`); `Infrastructure/Persistence/` solo guarda lo transversal (DbContext, fábrica de diseño, migraciones y carga inicial). Un caso de uso por clase, inyectado directamente, sin mediador.
+- Cada ejecutable registra solo los adaptadores que usa, con un método de extensión por adaptador (`AddPersistence`, `AddApiKeyStore`, `AddActorTenant` o `AddJobTenant`, `AddLocalFileStorage`, `AddPdfInspector`, `AddJobQueue`, `AddDatabaseCheck`, `AddRedisCheck`, `AddHeartbeatFile`). El tenant se registra antes de `AddPersistence`, que deja por omisión uno sin cliente. Los casos de uso los registra cada ejecutable, porque Application no tiene paquetes.
+- Carpetas por funcionalidad, no por tipo técnico (`Clients/`, `Documents/`, `Jobs/`, `Queue/`, `Storage/`, `Pdf/`, `Mailbox/`, `Tenancy/`…); `Infrastructure/Persistence/` solo guarda lo transversal (DbContext, fábrica de diseño, migraciones y carga inicial). Un caso de uso por clase, inyectado directamente, sin mediador.
 - Las escrituras pasan por el agregado; los listados y el detalle se leen con proyecciones detrás de un puerto de consulta (`ClientQueries` es el ejemplo).
 
 ### Autenticación y autorización (ADR 0007)
@@ -84,25 +84,31 @@ Domain ← Application ← Infrastructure ← ejecutables.
 - Configuración por variables de entorno (`ConnectionStrings__Postgres`, `Seed__Enabled`, `Seed__ApiKeys__*`). `docker-compose.yml` trae un valor por omisión para cada una (`${VAR:-demo}`), así que no hace falta un `.env`.
 - En una base nueva, el bundle registra un error al consultar `__EFMigrationsHistory` antes de crearla. Es esperado: termina con código 0.
 
-### Reglas decididas para lo que falta implementar
+### Reglas decididas
+
+Las que ya tienen código se aplican igual a lo que falta implementar.
 
 - **Agregado `Document`** (ADR 0010): un método por operación de `docs/estados.md`, que recibe el actor y la hora (`TimeProvider` en el caso de uso). Una operación no permitida lanza una excepción de dominio con código, que un solo manejador de la API traduce a 409. La columna `Version` es el token de concurrencia (no `xmin`). Cada cambio registra un evento, y una sola pieza de Application los traduce a historial y outbox en la misma transacción.
 - **Outbox** (ADR 0004): tabla en PostgreSQL para trabajos y avisos, tomada con `FOR UPDATE SKIP LOCKED`. Los avisos no pasan por Redis.
-- **Cola** (ADRs 0005 y 0006): Redis Streams con `XADD … IDMP` y `XACKDEL`; los reintentos se programan en la outbox. Redis corre con AOF, `appendfsync always` y `noeviction`.
+- **Cola** (ADRs 0005 y 0006): Redis Streams con `XADD … IDMP` y `XACKDEL`. Los reintentos con espera por fallas del proveedor de firma se programarán en la outbox (aún no existen); hoy, si un trabajo falla por la plataforma, el mensaje queda pendiente, otro worker lo reclama tras 60 s sin actividad y, con más de 3 entregas, el documento pasa a `FAILED` con `PROCESSING_ERROR`. Redis corre con AOF, `appendfsync always` y `noeviction`. Solo el dispatcher configura la ventana de `IDMP` (configurarla la vacía). El worker procesa un mensaje si su trabajo no está `Completed` y el intento coincide, es decir, en `Pending` o `Sent`: el dispatcher marca `Sent` en la misma transacción que publica, así que un worker rápido puede ver todavía `Pending` (comentario en `ProcessJob` y prueba en `ProcessJobTests`).
 - **Aislamiento** (ADR 0008): filtro global de EF Core con nombre `Tenant`, cerrado por defecto. El cliente sale siempre de la clave, nunca del cuerpo ni de la ruta. Un documento de otro cliente responde 404. Se omite con `IgnoreQueryFilters(["Tenant"])` solo en los tres casos de la ADR; el SQL escrito a mano filtra por cliente explícitamente.
-- **Validación** (ADR 0011): forma de la solicitud con FluentValidation (400), mediante un filtro de endpoint en el grupo; operación permitida en el dominio (409); PDF legible en el worker (`FAILED`).
-- **Firmante** (ADR 0007): token `fds_` en el header `X-Signer-Token`, guardado como SHA-256.
+- **Validación** (ADRs 0011 y 0014): forma de la solicitud con FluentValidation (400), con un filtro de endpoint en el grupo para los cuerpos JSON e invocando el validador directamente en un multipart; operación permitida en el dominio (409); PDF legible en el worker (`FAILED` con `PDF_UNREADABLE`, que no se reintenta). La API solo revisa que el archivo no esté vacío, no supere los 10 MB y empiece con `%PDF-`; nunca interpreta el PDF.
+- **Almacenamiento** (ADR 0013): volumen local detrás de `IDocumentStorage`, en `{clientId}/{documentId}/{fileId}.pdf`, con archivos inmutables (temporal y luego renombrado). Primero el archivo y después la base; un huérfano se acepta. Las firmas se aplican sobre el PDF original y la firma que completa el documento genera una copia con hoja de firmas.
+- **PDFs** (ADR 0014): PdfPig valida en el worker (abre, no cifrado, al menos una página y cada página legible). La copia firmada, aún no implementada, usará PdfPig y la fuente Liberation Sans, que se agregará al repositorio con su licencia.
+- **Idempotencia** (ADR 0015): header `Idempotency-Key` opcional en las operaciones que crean; UUID por cliente (400 si no lo es). La huella es el SHA-256 del PDF y de los datos ya interpretados (`metadata` compacta y con las claves ordenadas, vencimiento en UTC); otra huella con la misma clave responde 422. Se guarda en la misma transacción que lo creado y se retiene 24 h.
+- **Firmante** (ADRs 0007 y 0016): token `fds_` en el header `X-Signer-Token`, guardado como SHA-256. Lo emite el cliente con `POST /documents/{id}/signers/{signerId}/token` (firmante en `WAITING` o `PENDING`, documento en `RECEIVED` o `IN_PROGRESS` y antes del vencimiento); vence en un día (`SignerTokens__Lifetime`), uno nuevo anula el anterior, se escribe en el buzón simulado y queda en el historial como `SIGNER_TOKEN_ISSUED`, sin aviso.
 
 ### Convenciones de la API
 
 - Enums en JSON como `SNAKE_CASE_UPPER` (`IN_PROGRESS`, `CLIENT`), igual que en `docs/estados.md`.
-- Errores como ProblemDetails (RFC 9457), con el `traceId` de la solicitud.
+- Errores como ProblemDetails (RFC 9457), con el `traceId` de la solicitud. Los 409 salen solo de `ConflictExceptionHandler`, con `code`. Los errores de validación nombran los campos como el JSON (`signers[0].rut`).
 - Logs en JSON con scopes: `TraceId` y el actor (`UseActorLogScope`). En Development, formato simple de una línea.
 
 ## Pruebas
 
 - **Dominio** (`FirmaDocs.Domain.Tests`): las reglas completas de `docs/estados.md`, sin base de datos.
-- **Integración** (`FirmaDocs.IntegrationTests`): solo lo que las ADRs prometen verificar (401 y 403, carga inicial idempotente, aislamiento entre clientes, 409 por concurrencia, atomicidad de la outbox). Un contenedor PostgreSQL 18 por ejecución (`PostgresFixture`, fixture de ensamblado) y una base nueva por prueba (`postgres.NewConnectionString("<prefijo>")`). La API se levanta con `WebApplicationFactory<Program>` y `UseSetting("ConnectionStrings:Postgres", …)`. `DemoKeys.New()` genera claves aleatorias y `MigrateAndSeed` pasa por la misma fábrica que el bundle, así que ninguna prueba depende de `.env.example`.
+- **Integración** (`FirmaDocs.IntegrationTests`): solo lo que las ADRs prometen verificar (401 y 403, carga inicial idempotente, aislamiento entre clientes, 409 por concurrencia, atomicidad de la outbox, cola, almacenamiento, PDFs, idempotencia, tokens, limpieza del dispatcher y condiciones de carrera). Un contenedor PostgreSQL 18 por ejecución (`PostgresFixture`, fixture de ensamblado) y una base nueva por prueba (`postgres.NewConnectionString("<prefijo>")`); un Redis 8.6.8 por clase que lo pida (`IClassFixture<RedisFixture>`). La API se levanta con `WebApplicationFactory<Program>` y `UseSetting("ConnectionStrings:Postgres", …)` (más `Storage:Root` temporal); los servicios del worker y del dispatcher, con `JobServices.Build`. `TestDatabase.Open(connectionString, tenant)` abre un contexto como lo ve un cliente, o sin cliente con `null`. Los PDFs de prueba están en `Fixtures/` (`TestPdfs`). `DemoKeys.New()` genera claves aleatorias y `MigrateAndSeed` pasa por la misma fábrica que el bundle, así que ninguna prueba depende de `.env.example`.
+- **Condiciones de carrera** (integración): se fuerzan en el mismo orden en cada ejecución, nunca con esperas fijas. `Races.Decorate<T>` envuelve un servicio con un decorador de `PausingServices.cs` (o `RecordingJobQueue`), que llama a un `Hook` en el punto donde se decide la carrera; la prueba lo arma con un `Checkpoint` (detenerse ahí hasta que la prueba lo libere) o un `Rendezvous(n)` (esperar a que lleguen todos), con un límite de 10 s. `TestDatabase.WaitForLockWaitAsync` espera a que una operación quede bloqueada por una fila de otra transacción. El worker se prueba con `SigningJobConsumer` real, que es `public` para eso; un mensaje de un worker caído se simula con `XCLAIM … IDLE … RETRYCOUNT … JUSTID`.
 - **End-to-end** (`postman/`): lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija.
 
 ## Convenciones del repositorio

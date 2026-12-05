@@ -1,0 +1,71 @@
+namespace FirmaDocs.Domain.Documents;
+
+/// <summary>
+/// A person who must sign a document. Part of the <see cref="Document"/> aggregate: its state changes only
+/// through the document's methods, which keep a single concurrency version for both (ADR 0010).
+/// </summary>
+public sealed class Signer
+{
+    public const int NameMaxLength = 200;
+
+    /// <summary>Length of a SHA-256 hash, the only form in which a signer token is stored (ADR 0007).</summary>
+    public const int TokenHashLength = 32;
+
+    // Used by EF Core when reading from the database.
+    private Signer()
+    {
+        Rut = null!;
+        Name = string.Empty;
+        Email = null!;
+    }
+
+    internal Signer(Guid documentId, Guid clientId, NewSigner signer, int position, DateTimeOffset createdAt)
+    {
+        ArgumentNullException.ThrowIfNull(signer.Rut);
+        ArgumentNullException.ThrowIfNull(signer.Email);
+        ArgumentException.ThrowIfNullOrWhiteSpace(signer.Name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(signer.Name.Length, NameMaxLength, nameof(signer));
+
+        Id = Guid.CreateVersion7(createdAt);
+        DocumentId = documentId;
+        ClientId = clientId;
+        Rut = signer.Rut;
+        Name = signer.Name;
+        Email = signer.Email;
+        Position = position;
+        Status = SignerStatus.Waiting;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid DocumentId { get; private set; }
+
+    public Guid ClientId { get; private set; }
+
+    public Rut Rut { get; private set; }
+
+    public string Name { get; private set; }
+
+    public Email Email { get; private set; }
+
+    /// <summary>1 for the first signer. In a sequential flow it is the signing order; in parallel, only the listing order.</summary>
+    public int Position { get; private set; }
+
+    public SignerStatus Status { get; private set; }
+
+    /// <summary>SHA-256 of the signer's current token, or null if none was issued. Only one token is active (ADR 0016).</summary>
+    public byte[]? TokenHash { get; private set; }
+
+    /// <summary>When the current token stops working, one day after it was issued by default (ADR 0016).</summary>
+    public DateTimeOffset? TokenExpiresAt { get; private set; }
+
+    /// <summary>WAITING to PENDING: the flow opened or, in a sequential flow, the previous signature was applied.</summary>
+    internal void Enable() => Status = SignerStatus.Pending;
+
+    /// <summary>Replaces the stored hash, so the previous token stops working at once.</summary>
+    internal void IssueToken(byte[] tokenHash, DateTimeOffset expiresAt)
+    {
+        TokenHash = tokenHash;
+        TokenExpiresAt = expiresAt;
+    }
+}

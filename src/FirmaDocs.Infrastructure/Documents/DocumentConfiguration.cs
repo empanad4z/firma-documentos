@@ -1,0 +1,46 @@
+using FirmaDocs.Domain.Clients;
+using FirmaDocs.Domain.Documents;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FirmaDocs.Infrastructure.Documents;
+
+internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
+{
+    public void Configure(EntityTypeBuilder<Document> builder)
+    {
+        builder.HasKey(document => document.Id);
+        builder.Property(document => document.Id).ValueGeneratedNever();
+
+        builder.Property(document => document.Title).HasMaxLength(Document.TitleMaxLength);
+        builder.Property(document => document.Description).HasMaxLength(Document.DescriptionMaxLength);
+        builder.Property(document => document.DocumentType).HasMaxLength(Document.DocumentTypeMaxLength);
+        builder.Property(document => document.Metadata).HasColumnType("jsonb");
+
+        // ADR 0010: the version grows with every change to the document or its signers. xmin would not do,
+        // because it does not change when only a signer's row changes.
+        builder.Property(document => document.Version).IsConcurrencyToken();
+
+        // Read-only properties are mapped only when named, so EF Core can pass them to the record's constructor.
+        builder.ComplexProperty(document => document.OriginalFile, file =>
+        {
+            file.Property(f => f.Id);
+            file.Property(f => f.Sha256).HasMaxLength(DocumentFile.Sha256Length).IsFixedLength();
+            file.Property(f => f.Length);
+        });
+
+        builder.Ignore(document => document.Events);
+
+        builder.HasMany(document => document.Signers)
+            .WithOne()
+            .HasForeignKey(signer => signer.DocumentId);
+
+        builder.HasOne<Client>()
+            .WithMany()
+            .HasForeignKey(document => document.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Listings always start by client (ADR 0008).
+        builder.HasIndex(document => new { document.ClientId, document.CreatedAt });
+    }
+}

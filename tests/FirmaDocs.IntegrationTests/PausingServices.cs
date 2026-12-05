@@ -1,0 +1,56 @@
+using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Mailbox;
+using FirmaDocs.Domain.Documents;
+
+namespace FirmaDocs.IntegrationTests;
+
+// Decorators that call a Hook at the point where a race is decided; see Races.cs.
+
+/// <summary>
+/// Pauses after the PDF is saved: in POST /documents that comes after looking up the idempotency key and before
+/// saving the document, so two requests that pause here have both seen no previous answer.
+/// </summary>
+internal sealed class PausingDocumentStorage(IDocumentStorage inner, Hook afterSave) : IDocumentStorage
+{
+    public async Task<DocumentFile> SaveAsync(Guid clientId, Guid documentId, Stream content, CancellationToken cancellationToken)
+    {
+        var file = await inner.SaveAsync(clientId, documentId, content, cancellationToken);
+        await afterSave.WaitAsync();
+        return file;
+    }
+
+    public Task<Stream> OpenReadAsync(Guid clientId, Guid documentId, Guid fileId, CancellationToken cancellationToken) =>
+        inner.OpenReadAsync(clientId, documentId, fileId, cancellationToken);
+
+    public Task DeleteAsync(Guid clientId, Guid documentId, Guid fileId, CancellationToken cancellationToken) =>
+        inner.DeleteAsync(clientId, documentId, fileId, cancellationToken);
+}
+
+/// <summary>
+/// Pauses before writing the invitation: in the token endpoint that comes after the document was read and changed,
+/// and before it is saved.
+/// </summary>
+internal sealed class PausingDemoMailbox(IDemoMailbox inner, Hook beforeAdd) : IDemoMailbox
+{
+    public void Add(MailboxMessage message)
+    {
+        beforeAdd.Wait();
+        inner.Add(message);
+    }
+
+    public Task<IReadOnlyList<MailboxMessage>> ListAsync(string email, CancellationToken cancellationToken) =>
+        inner.ListAsync(email, cancellationToken);
+}
+
+/// <summary>
+/// Pauses before checking the PDF: in the "document.prepare" job that comes after the document was read and before
+/// it is changed and saved.
+/// </summary>
+internal sealed class PausingPdfInspector(IPdfInspector inner, Hook beforeCheck) : IPdfInspector
+{
+    public bool IsReadable(Stream pdf)
+    {
+        beforeCheck.Wait();
+        return inner.IsReadable(pdf);
+    }
+}
