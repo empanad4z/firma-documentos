@@ -1,0 +1,115 @@
+# CLAUDE.md
+
+Guía para Claude Code al trabajar con el código de este repositorio.
+
+## Proyecto
+
+API de firma de documentos PDF en .NET 10, con procesamiento asíncrono a través de una cola en Redis. Se construye por cortes verticales: hoy existen el compose completo, las migraciones con carga inicial, la autenticación por API key y los health checks. La recepción, la firma, la gestión, los avisos, los lotes y las plantillas están decididos en las ADRs, pero aún no implementados.
+
+Fuentes de verdad del diseño, que conviene leer antes de implementar una funcionalidad:
+
+- `docs/adr/`: una ADR por decisión. El código cita en comentarios la ADR que aplica, por ejemplo `(ADR 0007)`.
+- `docs/estados.md`: estados del documento, del firmante y del lote, transiciones, quién ejecuta cada operación y qué operaciones permite cada estado (si no la permite, 409).
+- `README.md`, sección "Supuestos": interpretaciones del enunciado ya fijadas.
+
+## Comandos
+
+Si el SDK de .NET 10 se instaló por usuario en `~/.dotnet` (con `dotnet-install.sh`) y el PATH está en `~/.bashrc`, los shells no interactivos no lo cargan. En ese caso, anteponer a cada comando `dotnet`:
+
+```sh
+export DOTNET_ROOT="$HOME/.dotnet" PATH="$PATH:$HOME/.dotnet:$HOME/.dotnet/tools"
+```
+
+```sh
+dotnet build                                      # los warnings son errores (TreatWarningsAsErrors)
+dotnet test                                       # todo; las pruebas de integración necesitan Docker
+dotnet test --project tests/FirmaDocs.Domain.Tests                                     # solo dominio, sin Docker
+dotnet test --project tests/FirmaDocs.IntegrationTests --filter-method "*Revoked*"     # una prueba
+dotnet test --project tests/FirmaDocs.IntegrationTests --filter-class "*SeedTests"     # una clase
+```
+
+`global.json` fija Microsoft.Testing.Platform como runner y las pruebas usan xUnit v3: se usa `--project` y `--filter-method`, `--filter-class` o `--filter-query`, no el `--filter` de VSTest.
+
+Sistema completo y pruebas end-to-end, solo con Docker:
+
+```sh
+docker compose up --build --wait    # db, redis, migrations, api (localhost:8080), worker y dispatcher
+docker compose down -v              # borra también los volúmenes
+scripts/e2e.sh                      # proyecto aparte firmadocs-e2e (API en :18080), Newman sobre postman/ y down -v
+```
+
+Migraciones (la fábrica de diseño vive en Infrastructure, que es proyecto y startup a la vez):
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Nombre> --project src/FirmaDocs.Infrastructure --startup-project src/FirmaDocs.Infrastructure --output-dir Persistence/Migrations
+```
+
+El CI (`.github/workflows/ci.yml`) ejecuta en cada pull request `build-and-test` (Release) y `e2e` (`scripts/e2e.sh`).
+
+## Arquitectura
+
+### Procesos (ADR 0002)
+
+Un `Dockerfile` con un target por ejecutable: `migrations`, `api`, `worker` y `dispatcher`.
+
+- `migrations`: bundle de EF Core de un solo uso. Aplica el esquema y la carga inicial, y termina; los demás procesos arrancan después (`service_completed_successfully`).
+- `FirmaDocs.Api`: Minimal APIs, sin estado entre solicitudes.
+- `FirmaDocs.Worker` (N réplicas): consumirá el stream `signing:jobs` con el grupo `workers` (ADR 0005).
+- `FirmaDocs.Dispatcher`: publicará la outbox en Redis, enviará los avisos y detectará los vencimientos (ADR 0004).
+- Los procesos no se llaman entre sí: solo comparten PostgreSQL y Redis. El worker y el dispatcher no exponen HTTP; su salud es el archivo `/tmp/healthy`, que `HeartbeatFilePublisher` renueva mientras los chequeos pasan y Docker revisa.
+
+### Capas (ADR 0009)
+
+Domain ← Application ← Infrastructure ← ejecutables.
+
+- `FirmaDocs.Domain` solo referencia la biblioteca base de .NET; `LayerDependencyTests` lo comprueba.
+- Application define los puertos (`ICurrentActor`, `IApiKeyAuthenticator`, `IClientQueries`…) e Infrastructure los implementa como clases `internal sealed`.
+- Cada ejecutable registra solo los adaptadores que usa, con un método de extensión por adaptador (`AddPersistence`, `AddApiKeyStore`, `AddDatabaseCheck`, `AddHeartbeatFile`).
+- Carpetas por funcionalidad, no por tipo técnico (`Clients/`, `Support/`, `Authentication/`, `Actors/`); `Infrastructure/Persistence/` solo guarda lo transversal (DbContext, fábrica de diseño, migraciones y carga inicial). Un caso de uso por clase, inyectado directamente, sin mediador.
+- Las escrituras pasan por el agregado; los listados y el detalle se leen con proyecciones detrás de un puerto de consulta (`ClientQueries` es el ejemplo).
+
+### Autenticación y autorización (ADR 0007)
+
+`X-Api-Key` → `ApiKeyAuthenticationHandler` → `IApiKeyAuthenticator` (busca el SHA-256 en cada solicitud, sin caché, para que una revocación aplique de inmediato) → claims (`ActorClaims`) → `ICurrentActor`, que es lo único que lee el resto del sistema.
+
+- La política de respaldo exige autenticación: un endpoint nuevo queda cerrado por defecto y uno público necesita `.AllowAnonymous()`.
+- Un grupo de rutas por actor, con su política (`/support` → `AuthorizationPolicies.Support`). Sin clave, o con una inválida o revocada: 401; con una clave sin el rol: 403.
+- Formato de clave: `fdk_` más 43 caracteres base64url (`ApiKeyFormat`). Las claves y los tokens nunca van a los logs ni a los mensajes de error.
+
+### Persistencia (ADRs 0003 y 0012)
+
+- `FirmaDocsDbContext.Configure` es la única configuración del proveedor (Npgsql y nombres en snake_case). La usan los procesos, la fábrica de diseño y las pruebas, para que todos vean el mismo modelo. Cada entidad se configura con `IEntityTypeConfiguration` en la carpeta de su funcionalidad (por ejemplo, `Infrastructure/Clients/ClientConfiguration.cs`).
+- La carga inicial (`DemoDataSeeder`) corre solo con `UseSeeding` en `DesignTimeDbContextFactory`, es decir, dentro del bundle de migraciones; la API, el worker y el dispatcher nunca la ejecutan. Es idempotente y, si una clave de demo cambia en el entorno, agrega la nueva y revoca la anterior.
+- Configuración por variables de entorno (`ConnectionStrings__Postgres`, `Seed__Enabled`, `Seed__ApiKeys__*`). `docker-compose.yml` trae un valor por omisión para cada una (`${VAR:-demo}`), así que no hace falta un `.env`.
+- En una base nueva, el bundle registra un error al consultar `__EFMigrationsHistory` antes de crearla. Es esperado: termina con código 0.
+
+### Reglas decididas para lo que falta implementar
+
+- **Agregado `Document`** (ADR 0010): un método por operación de `docs/estados.md`, que recibe el actor y la hora (`TimeProvider` en el caso de uso). Una operación no permitida lanza una excepción de dominio con código, que un solo manejador de la API traduce a 409. La columna `Version` es el token de concurrencia (no `xmin`). Cada cambio registra un evento, y una sola pieza de Application los traduce a historial y outbox en la misma transacción.
+- **Outbox** (ADR 0004): tabla en PostgreSQL para trabajos y avisos, tomada con `FOR UPDATE SKIP LOCKED`. Los avisos no pasan por Redis.
+- **Cola** (ADRs 0005 y 0006): Redis Streams con `XADD … IDMP` y `XACKDEL`; los reintentos se programan en la outbox. Redis corre con AOF, `appendfsync always` y `noeviction`.
+- **Aislamiento** (ADR 0008): filtro global de EF Core con nombre `Tenant`, cerrado por defecto. El cliente sale siempre de la clave, nunca del cuerpo ni de la ruta. Un documento de otro cliente responde 404. Se omite con `IgnoreQueryFilters(["Tenant"])` solo en los tres casos de la ADR; el SQL escrito a mano filtra por cliente explícitamente.
+- **Validación** (ADR 0011): forma de la solicitud con FluentValidation (400), mediante un filtro de endpoint en el grupo; operación permitida en el dominio (409); PDF legible en el worker (`FAILED`).
+- **Firmante** (ADR 0007): token `fds_` en el header `X-Signer-Token`, guardado como SHA-256.
+
+### Convenciones de la API
+
+- Enums en JSON como `SNAKE_CASE_UPPER` (`IN_PROGRESS`, `CLIENT`), igual que en `docs/estados.md`.
+- Errores como ProblemDetails (RFC 9457), con el `traceId` de la solicitud.
+- Logs en JSON con scopes: `TraceId` y el actor (`UseActorLogScope`). En Development, formato simple de una línea.
+
+## Pruebas
+
+- **Dominio** (`FirmaDocs.Domain.Tests`): las reglas completas de `docs/estados.md`, sin base de datos.
+- **Integración** (`FirmaDocs.IntegrationTests`): solo lo que las ADRs prometen verificar (401 y 403, carga inicial idempotente, aislamiento entre clientes, 409 por concurrencia, atomicidad de la outbox). Un contenedor PostgreSQL 18 por ejecución (`PostgresFixture`, fixture de ensamblado) y una base nueva por prueba (`postgres.NewConnectionString("<prefijo>")`). La API se levanta con `WebApplicationFactory<Program>` y `UseSetting("ConnectionStrings:Postgres", …)`. `DemoKeys.New()` genera claves aleatorias y `MigrateAndSeed` pasa por la misma fábrica que el bundle, así que ninguna prueba depende de `.env.example`.
+- **End-to-end** (`postman/`): lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija.
+
+## Convenciones del repositorio
+
+- Documentación en español, en forma impersonal (decisiones en infinitivo: "Usar X"). Código, identificadores, comentarios y commits en inglés.
+- Conventional Commits; las ADRs con `docs(adr): NNNN <título en inglés>`. Cada commit deja el repositorio compilando, porque los PRs se fusionan con merge commit, sin squash.
+- Ramas cortas `<tipo>/<descripción>` sobre `main`, una por corte vertical. PR con título convencional en inglés y descripción en español según `.github/pull_request_template.md`.
+- Una ADR decidida no se edita: se escribe otra que la reemplaza. Las nuevas parten de `docs/adr/plantilla.md` y se agregan al índice de `docs/adr/README.md`.
+- Las versiones de paquetes están solo en `Directory.Packages.props`; los `.csproj` los referencian sin versión. La versión de .NET aparece en `Directory.Build.props`, `global.json` y el `Dockerfile`.
+- Un proyecto nuevo se agrega también a `FirmaDocs.slnx` y, si lo usa un ejecutable, al paso de restore del `Dockerfile`, que copia cada `.csproj` antes del código.
