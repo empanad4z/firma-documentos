@@ -182,7 +182,7 @@ Los errores responden con [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) e i
 
 | Código | Cuándo |
 |---|---|
-| `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`). |
+| `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`), o `body` si el cuerpo no es JSON, falta o trae un campo de otro tipo. |
 | `401` / `403` | Sin clave ni token, con una clave inválida o revocada, con un token anulado por uno más nuevo o vencido (`detail` dice si venció), o sin el rol: por ejemplo, un token de firmante en `/documents`. |
 | `404` | El documento o el firmante no existe, es de otro cliente ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)) o el cliente lo eliminó. |
 | `409` | El estado actual no permite la operación; `code` dice por qué: `INVALID_DOCUMENT_STATE`, `INVALID_SIGNER_STATE`, `DOCUMENT_EXPIRED`, `DUPLICATE_SIGNER` (el reemplazo repite el RUT de otro firmante) o `NOT_RETRYABLE` (el documento falló por su PDF, que no cambia al reintentar). Con `CONCURRENCY_CONFLICT`, otra operación cambió el documento al mismo tiempo: se puede consultar y reintentar ([ADR 0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)). |
