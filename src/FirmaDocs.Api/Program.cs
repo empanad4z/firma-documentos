@@ -1,14 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.Health;
 using FirmaDocs.Api.Me;
 using FirmaDocs.Api.Support;
+using FirmaDocs.Infrastructure.Health;
 using FirmaDocs.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddPersistence();
 builder.Services.AddApiKeyAuthentication();
+builder.Services.AddHealthChecks().AddDatabaseCheck();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId.
 builder.Services.AddProblemDetails();
@@ -25,6 +28,7 @@ app.UseAuthentication();
 app.UseActorLogScope();
 app.UseAuthorization();
 
+app.MapHealthEndpoints();
 app.MapMeEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
