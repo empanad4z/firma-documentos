@@ -3,8 +3,9 @@ using FluentValidation;
 namespace FirmaDocs.Api.Validation;
 
 /// <summary>
-/// Validates every JSON body of a group's endpoints that has a FluentValidation validator, and answers 400 with the
-/// fields named as in the JSON before the endpoint runs (ADR 0011). A multipart body calls its validator directly.
+/// Validates every argument of a group's endpoints that has a FluentValidation validator, a JSON body or a listing's
+/// query string, and answers 400 with the fields named as in the JSON before the endpoint runs (ADR 0011). A multipart
+/// body calls its validator directly.
 /// </summary>
 internal sealed class RequestValidationFilter : IEndpointFilter
 {
