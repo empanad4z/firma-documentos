@@ -14,5 +14,10 @@ public interface IDocumentRepository
     /// <summary>The current client's document that has this signer, or null.</summary>
     Task<Document?> FindBySignerAsync(Guid signerId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A document of any client, deleted or not, for support's routes (ADR 0008, first case for skipping the filter).
+    /// </summary>
+    Task<Document?> FindForSupportAsync(Guid id, CancellationToken cancellationToken);
+
     void Add(Document document);
 }

@@ -26,7 +26,14 @@ internal sealed class SignerConfiguration : IEntityTypeConfiguration<Signer>
         builder.Property(signer => signer.SignatureReceipt).HasMaxLength(SignatureReceipt.IdMaxLength);
         builder.Property(signer => signer.RejectionReason).HasMaxLength(Signer.RejectionReasonMaxLength);
 
-        builder.HasIndex(signer => new { signer.DocumentId, signer.Position }).IsUnique();
+        // A replaced signer keeps its row and its position, which its replacement takes (docs/estados.md).
+        builder.HasIndex(signer => new { signer.DocumentId, signer.Position })
+            .IsUnique()
+            .HasFilter("status <> 'Replaced'");
+
+        // Listings filter by signer (requirement "5. Gestión de documentos").
+        builder.HasIndex(signer => signer.Rut);
+        builder.HasIndex(signer => signer.Email);
 
         // A signer is found by the hash of its token (ADR 0007); only the current one is stored (ADR 0016).
         builder.Property(signer => signer.TokenHash).HasMaxLength(Signer.TokenHashLength);

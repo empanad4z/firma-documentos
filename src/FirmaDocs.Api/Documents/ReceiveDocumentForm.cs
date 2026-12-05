@@ -164,7 +164,7 @@ internal static class ReceiveDocumentForm
     /// Compact JSON with the keys of every object sorted, nested ones included; arrays keep their order. The metadata
     /// is stored as jsonb, which does not keep the key order either, so the client reads back the same content.
     /// </summary>
-    private static string CanonicalJson(JsonElement value)
+    internal static string CanonicalJson(JsonElement value)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))

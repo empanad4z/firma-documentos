@@ -22,6 +22,7 @@ namespace FirmaDocs.IntegrationTests.Documents;
 // ADR 0015: requests with the same Idempotency-Key at the same time never create a duplicate.
 // ADR 0010: two operations that read the same document save only the first; the other answers 409, or the worker
 // runs the job again. ADR 0016: the token, its email in the mailbox and its history entry are saved together.
+// docs/estados.md, "Concurrencia": cancelling and signing at once keep only the first.
 public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
@@ -31,6 +32,7 @@ public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncL
     private readonly Hook afterPdfSaved = new();
     private readonly Hook beforeMailboxAdd = new();
     private readonly Hook beforePdfCheck = new();
+    private readonly Hook afterDocumentRead = new();
     private string connectionString = string.Empty;
     private WebApplicationFactory<Program>? factory;
     private HttpClient client = null!;
@@ -50,7 +52,8 @@ public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncL
             .UseSetting("DemoMailbox:Enabled", "true")
             .ConfigureTestServices(services => services
                 .Decorate<IDocumentStorage>(inner => new PausingDocumentStorage(inner, afterPdfSaved))
-                .Decorate<IDemoMailbox>(inner => new PausingDemoMailbox(inner, beforeMailboxAdd))));
+                .Decorate<IDemoMailbox>(inner => new PausingDemoMailbox(inner, beforeMailboxAdd))
+                .Decorate<IDocumentRepository>(inner => new PausingDocumentRepository(inner, afterDocumentRead))));
         client = factory.CreateClient();
         api = new DocumentApi(client);
 
@@ -247,6 +250,37 @@ public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncL
         Assert.Equal(DocumentStatus.InProgress, status);
         Assert.Equal(SignerStatus.Pending, signer.Status);
         Assert.Equal(SignerToken.Hash((await Json(retry))["token"]!.GetValue<string>()), signer.TokenHash);
+    }
+
+    [Fact]
+    public async Task Cancelling_and_signing_at_once_keep_only_the_first_and_the_other_answers_409()
+    {
+        var (documentId, signerIds) = await ReceiveDocument();
+        Assert.Equal(JobOutcome.Completed, await worker.ProcessAsync(JobMessage.From(await JobServices.JobOfAsync(connectionString, documentId))));
+        var token = (await Json(await api.Post(TokenPath(documentId, signerIds[0]), keys.ClientA)))["token"]!.GetValue<string>();
+        var signing = new HttpRequestMessage(HttpMethod.Post, "/signer/sign");
+        signing.Headers.Add("X-Signer-Token", token);
+        var bothRead = new Rendezvous(2);
+        afterDocumentRead.Pause = bothRead.ArriveAsync;
+
+        var responses = await Task.WhenAll(
+            Task.Run(() => client.SendAsync(signing, Cancellation), Cancellation),
+            Task.Run(() => api.Post($"/documents/{documentId}/cancel", keys.ClientA), Cancellation));
+        afterDocumentRead.Pause = null;
+
+        var loser = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal(ConcurrencyConflict, (await Json(loser))["code"]!.GetValue<string>());
+        var (status, signer) = await LoadDocumentAndSigner(documentId, signerIds[0]);
+        if (loser == responses[0])
+        {
+            Assert.Equal(HttpStatusCode.OK, responses[1].StatusCode);
+            Assert.Equal((DocumentStatus.Cancelled, SignerStatus.Pending), (status, signer.Status));
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.Accepted, responses[0].StatusCode);
+            Assert.Equal((DocumentStatus.InProgress, SignerStatus.Signing), (status, signer.Status));
+        }
     }
 
     private static string TokenPath(Guid documentId, Guid signerId) => $"/documents/{documentId}/signers/{signerId}/token";

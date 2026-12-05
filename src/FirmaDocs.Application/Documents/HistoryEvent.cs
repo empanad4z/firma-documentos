@@ -12,4 +12,10 @@ public enum HistoryEvent
     SignatureFailed,
     DocumentCompleted,
     DocumentRejected,
+    DocumentCancelled,
+    DocumentDeleted,
+    DocumentUpdated,
+    SignerReplaced,
+    DocumentExpired,
+    DocumentRetried,
 }

@@ -54,3 +54,33 @@ internal sealed class PausingPdfInspector(IPdfInspector inner, Hook beforeCheck)
         return inner.IsReadable(pdf);
     }
 }
+
+/// <summary>
+/// Pauses after a document is read for a change: two operations that pause here change the same version, and only the
+/// first to save succeeds (ADR 0010).
+/// </summary>
+internal sealed class PausingDocumentRepository(IDocumentRepository inner, Hook afterRead) : IDocumentRepository
+{
+    public async Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var document = await inner.FindAsync(id, cancellationToken);
+        await afterRead.WaitAsync();
+        return document;
+    }
+
+    public async Task<Document?> FindBySignerAsync(Guid signerId, CancellationToken cancellationToken)
+    {
+        var document = await inner.FindBySignerAsync(signerId, cancellationToken);
+        await afterRead.WaitAsync();
+        return document;
+    }
+
+    public async Task<Document?> FindForSupportAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var document = await inner.FindForSupportAsync(id, cancellationToken);
+        await afterRead.WaitAsync();
+        return document;
+    }
+
+    public void Add(Document document) => inner.Add(document);
+}

@@ -27,10 +27,16 @@ builder.Services.AddActorAuthentication();
 builder.Services.AddHealthChecks().AddDatabaseCheck();
 builder.Services.AddDocumentEndpoints(builder.Configuration);
 builder.Services.AddSignerEndpoints();
+builder.Services.AddSupportEndpoints();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
+
+// A body that cannot be bound throws in every environment, not only in Development, so that one handler answers it
+// as a 400 naming the body; otherwise production would answer an empty 400 (ADR 0011).
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 
 // Enums travel as in docs/estados.md: IN_PROGRESS, CLIENT, SUPPORT.
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -55,7 +61,8 @@ app.MapSignerEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()
-    .MapClientEndpoints();
+    .MapClientEndpoints()
+    .MapSupportDocumentEndpoints();
 app.MapDemoMailbox();
 
 app.Run();

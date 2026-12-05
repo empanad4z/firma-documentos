@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FirmaDocs.Api\FirmaDocs.Api.csproj" />
+    <ProjectReference Include="..\..\src\FirmaDocs.Dispatcher\FirmaDocs.Dispatcher.csproj" />
     <ProjectReference Include="..\..\src\FirmaDocs.Infrastructure\FirmaDocs.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\FirmaDocs.Worker\FirmaDocs.Worker.csproj" />
   </ItemGroup>

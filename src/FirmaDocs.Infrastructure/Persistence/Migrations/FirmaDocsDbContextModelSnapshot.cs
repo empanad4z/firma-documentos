@@ -296,6 +296,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -387,8 +391,15 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_documents");
 
-                    b.HasIndex("ClientId", "CreatedAt")
-                        .HasDatabaseName("ix_documents_client_id_created_at");
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_documents_expires_at")
+                        .HasFilter("status IN ('Received', 'InProgress') AND expires_at IS NOT NULL");
+
+                    b.HasIndex("CreatedAt", "Id")
+                        .HasDatabaseName("ix_documents_created_at_id");
+
+                    b.HasIndex("ClientId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_documents_client_id_created_at_id");
 
                     b.ToTable("documents", (string)null);
                 });
@@ -428,6 +439,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("rejection_reason");
 
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaced_by_id");
+
                     b.Property<string>("Rut")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -465,13 +480,20 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_signers");
 
+                    b.HasIndex("Email")
+                        .HasDatabaseName("ix_signers_email");
+
+                    b.HasIndex("Rut")
+                        .HasDatabaseName("ix_signers_rut");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ix_signers_token_hash");
 
                     b.HasIndex("DocumentId", "Position")
                         .IsUnique()
-                        .HasDatabaseName("ix_signers_document_id_position");
+                        .HasDatabaseName("ix_signers_document_id_position")
+                        .HasFilter("status <> 'Replaced'");
 
                     b.ToTable("signers", (string)null);
                 });

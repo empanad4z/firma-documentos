@@ -21,7 +21,14 @@ public sealed class Signer
         Email = null!;
     }
 
-    internal Signer(Guid documentId, Guid clientId, NewSigner signer, int position, DateTimeOffset createdAt)
+    /// <param name="status">WAITING when the document is received; a replacement takes the replaced signer's state.</param>
+    internal Signer(
+        Guid documentId,
+        Guid clientId,
+        NewSigner signer,
+        int position,
+        DateTimeOffset createdAt,
+        SignerStatus status = SignerStatus.Waiting)
     {
         ArgumentNullException.ThrowIfNull(signer.Rut);
         ArgumentNullException.ThrowIfNull(signer.Email);
@@ -35,7 +42,7 @@ public sealed class Signer
         Name = signer.Name;
         Email = signer.Email;
         Position = position;
-        Status = SignerStatus.Waiting;
+        Status = status;
     }
 
     public Guid Id { get; private set; }
@@ -72,6 +79,9 @@ public sealed class Signer
 
     /// <summary>Why the signer rejected the document.</summary>
     public string? RejectionReason { get; private set; }
+
+    /// <summary>The signer who took this one's place, once it is REPLACED.</summary>
+    public Guid? ReplacedById { get; private set; }
 
     /// <summary>WAITING to PENDING: the flow opened or, in a sequential flow, the previous signature was applied.</summary>
     internal void Enable() => Status = SignerStatus.Pending;
@@ -110,4 +120,17 @@ public sealed class Signer
 
     /// <summary>SIGNING to FAILED.</summary>
     internal void Fail() => Status = SignerStatus.Failed;
+
+    /// <summary>
+    /// WAITING or PENDING to REPLACED. The token hash is kept: the token still identifies the signer, who can no
+    /// longer act with it (ADR 0016).
+    /// </summary>
+    internal void Replace(Guid replacementId)
+    {
+        Status = SignerStatus.Replaced;
+        ReplacedById = replacementId;
+    }
+
+    /// <summary>FAILED to SIGNING: support retries the signature. When the signer signed still counts for the expiration.</summary>
+    internal void RetrySigning() => Status = SignerStatus.Signing;
 }

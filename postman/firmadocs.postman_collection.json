@@ -1474,6 +1474,976 @@
           }
         }
       ]
+    },
+    {
+      "name": "Management",
+      "description": "Update, replace a signer, list by cursor, cancel, delete, support views and expiration.",
+      "item": [
+        {
+          "name": "Receive a document to manage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const document = pm.response.json();",
+                  "pm.collectionVariables.set('manageId', document.id);",
+                  "pm.collectionVariables.set('manageFirstSignerId', document.signers[0].id);",
+                  "pm.collectionVariables.set('manageSecondSignerId', document.signers[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato de reemplazo\", \"description\": \"Contrato a plazo fijo\", \"documentType\": \"Contrato\", \"signingOrder\": \"SEQUENTIAL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"trabajador@example.com\", \"position\": 1}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\", \"position\": 2}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Managed document is prepared",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('manageAttempts') || 0) + 1;",
+                  "if (!(document.status !== 'RECEIVED') && attempts < 60) {",
+                  "    pm.collectionVariables.set('manageAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('manageAttempts');",
+                  "    pm.test('the flow is open', () => pm.expect(document.status).to.eql('IN_PROGRESS'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update the document data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only the fields sent change, and null clears one', () => {",
+                  "    const document = pm.response.json();",
+                  "    pm.expect(document.title).to.eql('Contrato de trabajo indefinido');",
+                  "    pm.expect(document.description == null).to.be.true;",
+                  "    pm.expect(document.documentType).to.eql('Contrato');",
+                  "    pm.expect(document.history.map(entry => entry.event)).to.include('DOCUMENT_UPDATED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Contrato de trabajo indefinido\", \"description\": null}"
+            }
+          }
+        },
+        {
+          "name": "Updating the signers is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('names the field', () => pm.expect(pm.response.json().errors).to.have.property('signers'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"signers\": []}"
+            }
+          }
+        },
+        {
+          "name": "Issue the first signer's token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('replacedToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}/signers/{{manageFirstSignerId}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}",
+                "signers",
+                "{{manageFirstSignerId}}",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replace the first signer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const signer = pm.response.json();",
+                  "pm.test('takes the position and the turn', () => {",
+                  "    pm.expect(signer.position).to.eql(1);",
+                  "    pm.expect(signer.status).to.eql('PENDING');",
+                  "});",
+                  "pm.collectionVariables.set('replacementId', signer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}/signers/{{manageFirstSignerId}}/replace",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}",
+                "signers",
+                "{{manageFirstSignerId}}",
+                "replace"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\": \"15.555.555-6\", \"name\": \"Jefa de RR. HH.\", \"email\": \"jefa@example.com\"}"
+            }
+          }
+        },
+        {
+          "name": "Replacing with another signer's RUT is a conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is DUPLICATE_SIGNER', () => pm.expect(pm.response.json().code).to.eql('DUPLICATE_SIGNER'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}/signers/{{manageSecondSignerId}}/replace",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}",
+                "signers",
+                "{{manageSecondSignerId}}",
+                "replace"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rut\": \"15.555.555-6\", \"name\": \"Otra persona\", \"email\": \"otra@example.com\"}"
+            }
+          }
+        },
+        {
+          "name": "The replaced signer can no longer sign",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_SIGNER_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_SIGNER_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{replacedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A document in progress cannot be deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_DOCUMENT_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DOCUMENT_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List the newest document with the total",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test('one item, the newest, with its active signers', () => {",
+                  "    pm.expect(page.items).to.have.lengthOf(1);",
+                  "    pm.expect(page.items[0].id).to.eql(pm.collectionVariables.get('manageId'));",
+                  "    pm.expect(page.items[0].signers.map(s => s.rut)).to.eql(['15555555-6', '12345678-5']);",
+                  "});",
+                  "pm.test('the total counts every page', () => pm.expect(page.total).to.be.above(1));",
+                  "pm.collectionVariables.set('nextCursor', page.nextCursor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents?limit=1&includeTotal=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                },
+                {
+                  "key": "includeTotal",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The next page follows the cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test('another document, and no total unless asked', () => {",
+                  "    pm.expect(page.items).to.have.lengthOf(1);",
+                  "    pm.expect(page.items[0].id).to.not.eql(pm.collectionVariables.get('manageId'));",
+                  "    pm.expect(page).to.not.have.property('total');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents?limit=1&cursor={{nextCursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{nextCursor}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by active signer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only the document with that signer', () => {",
+                  "    pm.expect(pm.response.json().items.map(d => d.id)).to.eql([pm.collectionVariables.get('manageId')]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents?signerRut=15.555.555-6&status=IN_PROGRESS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "signerRut",
+                  "value": "15.555.555-6"
+                },
+                {
+                  "key": "status",
+                  "value": "IN_PROGRESS"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "An invalid cursor is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('names the parameter', () => pm.expect(pm.response.json().errors).to.have.property('cursor'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents?cursor=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel the document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the document is CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancelling twice is a conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is INVALID_DOCUMENT_STATE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DOCUMENT_STATE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete the cancelled document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deleted document is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{manageId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Support sees the deleted document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('with its client and when it was deleted', () => {",
+                  "    const document = pm.response.json();",
+                  "    pm.expect(document.clientId).to.eql(pm.environment.get('clientId'));",
+                  "    pm.expect(document.deletedAt).to.be.a('string');",
+                  "    pm.expect(document.history.map(entry => entry.event)).to.include('DOCUMENT_DELETED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{supportKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/documents/{{manageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "documents",
+                "{{manageId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Support lists the client's documents, deleted included",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the deleted document is listed', () => {",
+                  "    const item = pm.response.json().items.find(d => d.id === pm.collectionVariables.get('manageId'));",
+                  "    pm.expect(item).to.be.an('object');",
+                  "    pm.expect(item.deletedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{supportKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/documents?clientId={{clientId}}&status=CANCELLED",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "CANCELLED"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Client key on a support document route is forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "An unreadable PDF is not retried",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is NOT_RETRYABLE', () => pm.expect(pm.response.json().code).to.eql('NOT_RETRYABLE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{supportKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/support/documents/{{unreadableId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "support",
+                "documents",
+                "{{unreadableId}}",
+                "retry"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Receive a document about to expire",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Expires in five seconds; the dispatcher checks every second in the end-to-end run.",
+                  "pm.collectionVariables.set('expiringAt', new Date(Date.now() + 5000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('expiringId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Oferta con plazo\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"{{expiringAt}}\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"trabajador@example.com\"}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Document expires after its date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('expiringAttempts') || 0) + 1;",
+                  "if (!(document.status === 'EXPIRED') && attempts < 60) {",
+                  "    pm.collectionVariables.set('expiringAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('expiringAttempts');",
+                  "    pm.test('the dispatcher expired it', () => {",
+                  "        pm.expect(document.status).to.eql('EXPIRED');",
+                  "        const entry = document.history[document.history.length - 1];",
+                  "        pm.expect([entry.event, entry.actorType]).to.eql(['DOCUMENT_EXPIRED', 'SYSTEM']);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{expiringId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{expiringId}}"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

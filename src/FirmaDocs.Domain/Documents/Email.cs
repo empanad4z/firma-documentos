@@ -4,7 +4,9 @@ namespace FirmaDocs.Domain.Documents;
 
 /// <summary>
 /// Email address of a signer. Only its shape is checked: one "@" between a local part and a domain with a dot.
-/// Whether the mailbox exists is out of scope, because no real emails are sent.
+/// Whether the mailbox exists is out of scope, because no real emails are sent. It is kept in lowercase, so the same
+/// address matches in the listings, the mailbox and the idempotency fingerprint however it was written: RFC 5321 lets
+/// the local part tell case apart, but in practice no provider does.
 /// </summary>
 public sealed record Email
 {
@@ -37,7 +39,7 @@ public sealed record Email
 
         if (isValid)
         {
-            email = new Email(trimmed);
+            email = new Email(trimmed.ToLowerInvariant());
         }
 
         return isValid;
