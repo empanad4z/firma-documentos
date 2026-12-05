@@ -18,6 +18,25 @@ internal static class DocumentFactory
     public static readonly IReadOnlyList<NewSigner> ThreeSigners =
         [Signer("11.111.111-1", "Trabajador"), Signer("12.345.678-5", "RR. HH."), Signer("10.000.013-K", "Gerente")];
 
+    public static readonly DocumentFile SignedCopy = new(Guid.CreateVersion7(), new string('b', DocumentFile.Sha256Length), 2048);
+
+    public static SignatureReceipt Receipt(DateTimeOffset issuedAt) => new($"sim_{Guid.NewGuid():N}", issuedAt);
+
+    /// <summary>The signer acting with its own token (ADR 0007).</summary>
+    public static Actor ActorOf(Signer signer) => new(ActorType.Signer, signer.Id);
+
+    /// <summary>The signers by position: the first one signs first in a sequential flow.</summary>
+    public static IReadOnlyList<Signer> InOrder(Document document) => [.. document.Signers.OrderBy(signer => signer.Position)];
+
+    /// <summary>A document whose flow is open: IN_PROGRESS.</summary>
+    public static Document Prepared(SigningOrder signingOrder = SigningOrder.Sequential, DateTimeOffset? expiresAt = null, IReadOnlyList<NewSigner>? signers = null)
+    {
+        var document = Receive(signingOrder, signers, expiresAt);
+        document.Prepare(Actor.System, Now);
+        document.ClearEvents();
+        return document;
+    }
+
     public static Document Receive(
         SigningOrder signingOrder = SigningOrder.Sequential,
         IReadOnlyList<NewSigner>? signers = null,

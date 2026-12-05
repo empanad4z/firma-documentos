@@ -35,3 +35,30 @@ public sealed record DocumentFailed(
     DocumentStatus From,
     FailureReason Reason)
     : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>A signer signed: PENDING to SIGNING. The signature is applied later, by the worker (ADR 0005).</summary>
+public sealed record SignatureRequested(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt, Guid SignerId)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The provider applied a signer's signature: SIGNING to SIGNED.</summary>
+public sealed record SignatureApplied(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt, Guid SignerId)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>The last signature was applied and the signed copy exists: IN_PROGRESS to COMPLETED.</summary>
+public sealed record DocumentCompleted(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>A signer rejected, giving a reason: IN_PROGRESS to REJECTED.</summary>
+public sealed record DocumentRejected(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt, Guid SignerId)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
+
+/// <summary>A signature could not be applied: the signer and the document are now FAILED.</summary>
+public sealed record SignatureFailed(
+    Guid DocumentId,
+    Guid ClientId,
+    Actor Actor,
+    DateTimeOffset OccurredAt,
+    Guid SignerId,
+    DocumentStatus From,
+    FailureReason Reason)
+    : DocumentEvent(DocumentId, ClientId, Actor, OccurredAt);
