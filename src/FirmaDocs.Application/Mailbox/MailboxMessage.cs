@@ -4,7 +4,7 @@ namespace FirmaDocs.Application.Mailbox;
 
 /// <summary>
 /// An email the signer would receive with the token to sign. It is the only place where a token is stored in clear,
-/// so the mailbox is enabled only in the demo (ADR 0007).
+/// so it is stored only when the mailbox is enabled, which only the demo does (ADR 0007).
 /// </summary>
 public sealed class MailboxMessage
 {

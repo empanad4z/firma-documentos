@@ -42,7 +42,7 @@ Los procesos leen además estas variables, con un valor por omisión en el códi
 |---|---|---|---|
 | `Storage__Root` | API y worker | `/data/documents` | Carpeta de los PDFs, en el volumen `documents` ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)) |
 | `SignerTokens__Lifetime` | API | `1.00:00:00` (un día) | Cuánto dura un token de firmante ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)) |
-| `DemoMailbox__Enabled` | API | `false` (el compose lo activa) | Si existe `GET /demo/mailbox`, que muestra los tokens en claro |
+| `DemoMailbox__Enabled` | API | `false` (el compose lo activa) | Si se guardan las invitaciones, con el token en claro, y existe `GET /demo/mailbox`, que las muestra |
 
 ### Salud y logs
 

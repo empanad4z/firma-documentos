@@ -7,8 +7,8 @@ namespace FirmaDocs.Application.Documents;
 
 /// <summary>
 /// The client asks for a signer's token when it is going to hand it over, as in DocuSign's embedded signing
-/// (ADR 0016). The new token replaces the previous one, lasts one day by default and is written to the demo mailbox
-/// in the same transaction.
+/// (ADR 0016). The new token replaces the previous one, lasts one day by default and, when the demo mailbox is
+/// enabled, is written to it in the same transaction.
 /// </summary>
 public sealed class IssueSignerToken(
     IDocumentRepository documents,

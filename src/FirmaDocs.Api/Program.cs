@@ -10,6 +10,7 @@ using FirmaDocs.Api.Signing;
 using FirmaDocs.Api.Support;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Infrastructure.Health;
+using FirmaDocs.Infrastructure.Mailbox;
 using FirmaDocs.Infrastructure.Persistence;
 using FirmaDocs.Infrastructure.Storage;
 using FirmaDocs.Infrastructure.Tenancy;
@@ -21,6 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddActorTenant();
 builder.Services.AddPersistence();
 builder.Services.AddLocalFileStorage();
+builder.Services.AddDemoMailbox();
 builder.Services.AddActorAuthentication();
 builder.Services.AddHealthChecks().AddDatabaseCheck();
 builder.Services.AddDocumentEndpoints(builder.Configuration);
@@ -54,6 +56,6 @@ app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()
     .MapClientEndpoints();
-app.MapDemoMailbox(app.Configuration);
+app.MapDemoMailbox();
 
 app.Run();
