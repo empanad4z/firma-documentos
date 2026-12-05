@@ -59,7 +59,7 @@ public sealed class Document
 
     public string? DocumentType { get; private set; }
 
-    /// <summary>Free JSON object of the client, stored as sent.</summary>
+    /// <summary>Free JSON object of the client, stored as jsonb: its content is kept, not its spacing or key order.</summary>
     public string? Metadata { get; private set; }
 
     public SigningOrder SigningOrder { get; private set; }
@@ -88,7 +88,7 @@ public sealed class Document
     /// <summary>In no particular order; <see cref="Signer.Position"/> gives the signing order.</summary>
     public IReadOnlyList<Signer> Signers => signers;
 
-    /// <summary>Changes not yet saved. The repository translates them into history and outbox, then clears them.</summary>
+    /// <summary>Changes not yet saved. Persistence translates them into history and outbox when saving, then clears them.</summary>
     public IReadOnlyList<DocumentEvent> Events => events;
 
     /// <summary>

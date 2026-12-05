@@ -6,7 +6,7 @@ namespace FirmaDocs.Domain.Documents;
 /// </summary>
 public enum FailureReason
 {
-    /// <summary>The PDF cannot be opened or is encrypted. Not retryable.</summary>
+    /// <summary>The PDF cannot be interpreted: any error while reading it, encryption or no pages (ADR 0014). Not retryable.</summary>
     PdfUnreadable,
 
     /// <summary>The platform failed while processing the document. Support can retry it.</summary>

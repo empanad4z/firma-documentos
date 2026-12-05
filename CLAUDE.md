@@ -90,8 +90,11 @@ Domain ← Application ← Infrastructure ← ejecutables.
 - **Outbox** (ADR 0004): tabla en PostgreSQL para trabajos y avisos, tomada con `FOR UPDATE SKIP LOCKED`. Los avisos no pasan por Redis.
 - **Cola** (ADRs 0005 y 0006): Redis Streams con `XADD … IDMP` y `XACKDEL`; los reintentos se programan en la outbox. Redis corre con AOF, `appendfsync always` y `noeviction`.
 - **Aislamiento** (ADR 0008): filtro global de EF Core con nombre `Tenant`, cerrado por defecto. El cliente sale siempre de la clave, nunca del cuerpo ni de la ruta. Un documento de otro cliente responde 404. Se omite con `IgnoreQueryFilters(["Tenant"])` solo en los tres casos de la ADR; el SQL escrito a mano filtra por cliente explícitamente.
-- **Validación** (ADR 0011): forma de la solicitud con FluentValidation (400), mediante un filtro de endpoint en el grupo; operación permitida en el dominio (409); PDF legible en el worker (`FAILED`).
-- **Firmante** (ADR 0007): token `fds_` en el header `X-Signer-Token`, guardado como SHA-256.
+- **Validación** (ADRs 0011 y 0014): forma de la solicitud con FluentValidation (400), con un filtro de endpoint en el grupo para los cuerpos JSON e invocando el validador directamente en un multipart; operación permitida en el dominio (409); PDF legible en el worker (`FAILED` con `PDF_UNREADABLE`, que no se reintenta). La API solo revisa que el archivo no esté vacío, no supere los 10 MB y empiece con `%PDF-`; nunca interpreta el PDF.
+- **Almacenamiento** (ADR 0013): volumen local detrás de `IDocumentStorage`, en `{clientId}/{documentId}/{fileId}.pdf`, con archivos inmutables (temporal y luego renombrado). Primero el archivo y después la base; un huérfano se acepta. Las firmas se aplican sobre el PDF original y la firma que completa el documento genera una copia con hoja de firmas.
+- **PDFs** (ADR 0014): PdfPig valida en el worker (abre, no cifrado, al menos una página y cada página legible) y genera la copia firmada, con la fuente Liberation Sans incluida.
+- **Idempotencia** (ADR 0015): header `Idempotency-Key` opcional en las operaciones que crean; UUID por cliente (400 si no lo es). La huella es el SHA-256 del PDF y de los datos ya interpretados; otra huella con la misma clave responde 422. Se guarda en la misma transacción que lo creado y se retiene 24 h.
+- **Firmante** (ADRs 0007 y 0016): token `fds_` en el header `X-Signer-Token`, guardado como SHA-256. Lo emite el cliente con `POST /documents/{id}/signers/{signerId}/token` (firmante en `WAITING` o `PENDING`, documento en `RECEIVED` o `IN_PROGRESS` y antes del vencimiento); vence en un día (`SignerTokens__Lifetime`), uno nuevo anula el anterior, se escribe en el buzón simulado y queda en el historial como `SIGNER_TOKEN_ISSUED`, sin aviso.
 
 ### Convenciones de la API
 
