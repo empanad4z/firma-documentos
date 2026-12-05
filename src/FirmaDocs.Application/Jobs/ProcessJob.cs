@@ -1,5 +1,6 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Persistence;
+using FirmaDocs.Application.Signing;
 using FirmaDocs.Application.Tenancy;
 
 namespace FirmaDocs.Application.Jobs;
@@ -8,7 +9,13 @@ namespace FirmaDocs.Application.Jobs;
 /// Runs a job taken from the queue and marks it completed in the same transaction as its result (ADR 0005).
 /// The caller sets the message's client as the current one before, so the tenant filter applies (ADR 0008).
 /// </summary>
-public sealed class ProcessJob(IOutbox outbox, PrepareDocument prepareDocument, IUnitOfWork unitOfWork, ICurrentTenant tenant, TimeProvider time)
+public sealed class ProcessJob(
+    IOutbox outbox,
+    PrepareDocument prepareDocument,
+    ApplySignature applySignature,
+    IUnitOfWork unitOfWork,
+    ICurrentTenant tenant,
+    TimeProvider time)
 {
     public Task<JobOutcome> ExecuteAsync(JobMessage message, CancellationToken cancellationToken) =>
         RunAsync(message, giveUp: false, cancellationToken);
@@ -47,6 +54,12 @@ public sealed class ProcessJob(IOutbox outbox, PrepareDocument prepareDocument, 
             case JobTypes.PrepareDocument:
                 await prepareDocument.ExecuteAsync(job.DocumentId, cancellationToken);
                 break;
+            case JobTypes.ApplySignature when giveUp:
+                await applySignature.GiveUpAsync(job, cancellationToken);
+                break;
+            case JobTypes.ApplySignature:
+                // Saves its own result: the provider is called once, and a conflict repeats only the save (ADR 0013).
+                return await applySignature.ExecuteAsync(job, cancellationToken);
             default:
                 throw new NotSupportedException($"Unknown job type '{job.Type}'.");
         }
@@ -61,6 +74,9 @@ public enum JobOutcome
 {
     Completed,
     GivenUp,
+
+    /// <summary>A transient failure: the job waits in the outbox for its next attempt (ADR 0005).</summary>
+    Rescheduled,
 
     /// <summary>The job was already done or belongs to another attempt; the message can be acknowledged.</summary>
     Skipped,

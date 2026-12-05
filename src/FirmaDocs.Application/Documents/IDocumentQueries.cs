@@ -27,6 +27,8 @@ public sealed record DocumentView(
     IReadOnlyList<HistoryEntryView> History);
 
 /// <param name="TokenExpiresAt">When the signer's current token stops working; null if none was issued (ADR 0016).</param>
+/// <param name="SignedAt">When the signer signed; the signature may still be in progress (SIGNING).</param>
+/// <param name="SignatureReceipt">The provider's receipt, once the signature is applied (ADR 0013).</param>
 public sealed record SignerView(
     Guid Id,
     string Rut,
@@ -34,7 +36,10 @@ public sealed record SignerView(
     string Email,
     int Position,
     SignerStatus Status,
-    DateTimeOffset? TokenExpiresAt);
+    DateTimeOffset? TokenExpiresAt,
+    DateTimeOffset? SignedAt,
+    string? SignatureReceipt,
+    string? RejectionReason);
 
 /// <param name="ActorId">Null when the system did it.</param>
 /// <param name="SignerId">The signer the entry is about, when it is about one.</param>

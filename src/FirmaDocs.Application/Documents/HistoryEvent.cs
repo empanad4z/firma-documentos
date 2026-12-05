@@ -7,4 +7,9 @@ public enum HistoryEvent
     DocumentPrepared,
     DocumentFailed,
     SignerTokenIssued,
+    SignatureRequested,
+    SignatureApplied,
+    SignatureFailed,
+    DocumentCompleted,
+    DocumentRejected,
 }

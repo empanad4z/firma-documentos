@@ -31,6 +31,27 @@ public static class DocumentEventTranslator
             History(issued, HistoryEvent.SignerTokenIssued, from: null, to: null, signerId: issued.SignerId),
             []),
 
+        // The signer signed: the worker applies the signature through the queue (ADR 0005).
+        SignatureRequested requested => new(
+            History(requested, HistoryEvent.SignatureRequested, from: null, to: null, signerId: requested.SignerId),
+            [OutboxMessage.Job(JobTypes.ApplySignature, requested.ClientId, requested.DocumentId, traceId, requested.OccurredAt, requested.SignerId)]),
+
+        SignatureApplied applied => new(
+            History(applied, HistoryEvent.SignatureApplied, from: null, to: null, signerId: applied.SignerId),
+            []),
+
+        SignatureFailed failed => new(
+            History(failed, HistoryEvent.SignatureFailed, failed.From, DocumentStatus.Failed, failed.Reason, failed.SignerId),
+            []),
+
+        DocumentCompleted completed => new(
+            History(completed, HistoryEvent.DocumentCompleted, DocumentStatus.InProgress, DocumentStatus.Completed),
+            []),
+
+        DocumentRejected rejected => new(
+            History(rejected, HistoryEvent.DocumentRejected, DocumentStatus.InProgress, DocumentStatus.Rejected, signerId: rejected.SignerId),
+            []),
+
         _ => throw new NotSupportedException($"No translation for {change.GetType().Name}."),
     };
 

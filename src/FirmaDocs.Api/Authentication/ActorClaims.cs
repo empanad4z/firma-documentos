@@ -44,6 +44,10 @@ public static class ActorClaims
             : null;
     }
 
+    /// <summary>The client whose data the actor works on (<see cref="Application.Actors.ICurrentActor.ClientId"/>).</summary>
+    public static Guid? ReadClientId(ClaimsPrincipal? principal) =>
+        Read(principal) is { Type: Domain.Actors.ActorType.Client } client ? client.Id : null;
+
     private static string RoleOf(ActorType type) => type switch
     {
         Domain.Actors.ActorType.Client => Roles.Client,
