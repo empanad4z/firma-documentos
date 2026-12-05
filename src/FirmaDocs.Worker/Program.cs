@@ -1,9 +1,11 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Signing;
 using FirmaDocs.Infrastructure.Health;
 using FirmaDocs.Infrastructure.Pdf;
 using FirmaDocs.Infrastructure.Persistence;
 using FirmaDocs.Infrastructure.Queue;
+using FirmaDocs.Infrastructure.Signing;
 using FirmaDocs.Infrastructure.Storage;
 using FirmaDocs.Infrastructure.Tenancy;
 using FirmaDocs.Worker;
@@ -15,8 +17,12 @@ builder.Services.AddJobTenant();
 builder.Services.AddPersistence();
 builder.Services.AddLocalFileStorage();
 builder.Services.AddPdfInspector();
+builder.Services.AddSignedCopyGenerator();
+builder.Services.AddSimulatedSigningProvider();
 builder.Services.AddJobQueue();
+builder.Services.AddSingleton(SigningSettings.Default);
 builder.Services.AddScoped<PrepareDocument>();
+builder.Services.AddScoped<ApplySignature>();
 builder.Services.AddScoped<ProcessJob>();
 builder.Services.AddHostedService<SigningJobConsumer>();
 

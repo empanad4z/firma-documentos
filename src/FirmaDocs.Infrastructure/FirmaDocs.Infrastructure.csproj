@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Liberation Sans for the signature page (ADR 0014), under the license in Pdf/Fonts/OFL.txt. -->
+    <EmbeddedResource Include="Pdf\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FirmaDocs.Application\FirmaDocs.Application.csproj" />
   </ItemGroup>
 
