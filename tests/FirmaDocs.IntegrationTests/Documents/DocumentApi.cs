@@ -1,4 +1,6 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace FirmaDocs.IntegrationTests.Documents;
@@ -32,6 +34,15 @@ internal sealed class DocumentApi(HttpClient client)
     public Task<HttpResponseMessage> Get(string path, string apiKey) => SendWithKey(HttpMethod.Get, path, apiKey);
 
     public Task<HttpResponseMessage> Post(string path, string apiKey) => SendWithKey(HttpMethod.Post, path, apiKey);
+
+    public Task<HttpResponseMessage> Post(string path, string apiKey, object body) =>
+        SendWithKey(HttpMethod.Post, path, apiKey, JsonContent.Create(body));
+
+    /// <summary>A JSON Merge Patch (RFC 7396), sent as written.</summary>
+    public Task<HttpResponseMessage> Patch(string path, string apiKey, string json) =>
+        SendWithKey(HttpMethod.Patch, path, apiKey, new StringContent(json, Encoding.UTF8, "application/merge-patch+json"));
+
+    public Task<HttpResponseMessage> Delete(string path, string apiKey) => SendWithKey(HttpMethod.Delete, path, apiKey);
 
     public static async Task<JsonNode> Json(HttpResponseMessage response) =>
         JsonNode.Parse(await response.Content.ReadAsStringAsync(Cancellation))
@@ -68,9 +79,9 @@ internal sealed class DocumentApi(HttpClient client)
         return $$"""{"title":"{{title}}","description":"Contrato a plazo fijo","documentType":"Contrato","metadata":{{metadata}},"signingOrder":"{{signingOrder}}","expiresAt":"{{expiresAt}}","signers":{{signers}}}""";
     }
 
-    private Task<HttpResponseMessage> SendWithKey(HttpMethod method, string path, string apiKey)
+    private Task<HttpResponseMessage> SendWithKey(HttpMethod method, string path, string apiKey, HttpContent? content = null)
     {
-        var request = new HttpRequestMessage(method, path);
+        var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Add("X-Api-Key", apiKey);
         return client.SendAsync(request, Cancellation);
     }

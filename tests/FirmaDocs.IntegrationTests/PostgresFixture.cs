@@ -11,7 +11,11 @@ namespace FirmaDocs.IntegrationTests;
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:18").Build();
+    // Each test's database has its own connection pool, which keeps its idle connections after the test ends, so the
+    // default limit of 100 runs out with every class running in parallel.
+    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:18")
+        .WithCommand("-c", "max_connections=500")
+        .Build();
 
     public string ConnectionString(string database) =>
         new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = database }.ConnectionString;
