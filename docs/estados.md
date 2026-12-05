@@ -20,7 +20,7 @@ Los estados se escriben como aparecen en la API.
 | Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
 | Consultar | Cliente, soporte | Detalle del documento, sus firmantes y su historial. |
-| Descargar | Cliente | Pendiente: qué versión del PDF y en qué estados. |
+| Descargar | Cliente, firmante | El firmante descarga con su token el PDF por firmar, mientras está en `PENDING` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). Pendiente para el cliente: qué versión del PDF y en qué estados. |
 | Actualizar | Cliente | Pendiente: qué datos y en qué estados. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. |
 | Cancelar | Cliente | Detiene el flujo. |

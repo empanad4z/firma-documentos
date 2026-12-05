@@ -28,3 +28,7 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 |
 | [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 |
 | [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 |
+| [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 |
+| [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 |
+| [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 |
+| [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 |

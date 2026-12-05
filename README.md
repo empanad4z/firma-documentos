@@ -14,7 +14,33 @@ _Pendiente._
 
 ## Arquitectura
 
-_Pendiente._
+### Vista de despliegue
+
+Contenedores y volúmenes que levanta `docker compose`, y quién inicia cada comunicación.
+
+![Vista de despliegue](docs/arquitectura/vista-despliegue.svg)
+
+### Vista lógica
+
+Componentes de código, sus interfaces y el ejecutable que los contiene.
+
+![Vista lógica](docs/arquitectura/vista-logica.svg)
+
+### Estructura del código
+
+```text
+src/
+  FirmaDocs.Domain/          agregado Documento, reglas de estado y eventos
+  FirmaDocs.Application/     casos de uso y puertos
+  FirmaDocs.Infrastructure/  PostgreSQL, Redis, almacenamiento, proveedor simulado y avisos
+  FirmaDocs.Api/             ejecutable: endpoints HTTP
+  FirmaDocs.Worker/          ejecutable: consume la cola y firma
+  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, envía avisos y detecta vencimientos
+tests/
+  FirmaDocs.Domain.Tests/    pruebas del dominio, sin Docker
+```
+
+Las dependencias apuntan hacia el dominio: Domain no depende de nada, Application depende de Domain e Infrastructure implementa los puertos de Application ([ADR 0009](docs/adr/0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md)).
 
 ## Decisiones
 
@@ -41,6 +67,10 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 
 _Pendiente._
 
+## Cómo contribuir
+
+Ramas cortas sobre `main`, commits convencionales y CI en cada pull request: ver [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Uso de IA
 
 Se usó un asistente de IA (Claude Code) en la implementación del código, para avanzar más rápido en .NET. El foco del trabajo está en el diseño del sistema, en las decisiones y su justificación (ver [`docs/adr/`](docs/adr/README.md)) y en verificar que el sistema funcione como se espera.
@@ -53,6 +83,7 @@ Se usó un asistente de IA (Claude Code) en la implementación del código, para
 - **Almacenamiento de PDFs tipo S3, con respaldos.** Los PDFs están en un volumen local: se pierden si se pierde el volumen y no sirven si los procesos corren en varias máquinas.
 - **Circuit breaker para el proveedor de firma.** Si el proveedor está caído por mucho tiempo, cada documento agota sus reintentos y termina en error. Un circuit breaker pausaría el consumo mientras el proveedor no responde, sin gastar intentos.
 - **Límite de solicitudes en un balanceador.** Hoy no hay límite: un cliente puede saturar la API. Poner nginx delante de las réplicas de la API, con `limit_req` por clave y por IP y respuesta 429. El limitador integrado de ASP.NET Core cuenta en la memoria de cada réplica, así que con varias réplicas el límite real se multiplica.
+- **Un usuario de base de datos para la aplicación.** Hoy todos los procesos usan el dueño del esquema, así que un error en la aplicación podría modificarlo. Separar un usuario solo con permisos sobre los datos, y dejar el dueño para las migraciones. Es también el rol aparte que necesita Row-Level Security ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
 - **Row-Level Security en PostgreSQL.** El aislamiento entre clientes lo aplica la aplicación con un filtro de EF Core: un error en una consulta escrita a mano podría saltárselo. Con RLS, la base lo aplicaría como segunda barrera ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)).
 - **OAuth 2.0 client credentials para los clientes.** Las API keys no vencen solas: una clave filtrada sirve hasta que se revoca. Tokens de corta duración, emitidos por un proveedor de identidad, acotarían ese daño ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
 - **SSO con MFA para soporte.** Hoy cada persona de soporte usa una API key. En producción, las personas deberían entrar con su cuenta y un segundo factor.

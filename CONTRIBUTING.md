@@ -1,0 +1,47 @@
+# Cómo contribuir
+
+Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un CI que compila y prueba cada pull request.
+
+## Ramas
+
+- **Trunk-based.** `main` siempre compila y pasa las pruebas. Cada cambio sale de una rama corta desde `main` y vuelve por pull request.
+- **Una rama por corte vertical**: una funcionalidad completa, de la API a la base de datos, con sus pruebas.
+- **Nombre**: `<tipo>/<descripción-corta>` en inglés, con el tipo del cambio principal (por ejemplo, `feat/document-intake`).
+- Sin Git Flow ni ramas de larga vida.
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en inglés y en imperativo. Cada commit deja el repositorio compilando, porque el historial se conserva completo.
+
+| Tipo | Uso |
+|---|---|
+| `feat` | Funcionalidad nueva |
+| `fix` | Corrección de un error |
+| `test` | Pruebas |
+| `docs` | Documentación; las ADRs usan `docs(adr): NNNN <título>` |
+| `refactor` | Cambio interno sin cambio de comportamiento |
+| `build` | Proyectos, dependencias y Docker |
+| `ci` | GitHub Actions |
+| `chore` | Mantenimiento que no cabe en los anteriores |
+
+## Pull requests
+
+- **Título** en formato de commit convencional, en inglés: queda en el commit de merge.
+- **Descripción** según la [plantilla](.github/pull_request_template.md): qué hace, decisiones y cómo probar.
+- **El CI debe pasar** antes de fusionar: compilación y pruebas. No hay revisiones obligatorias.
+- **Merge commit, sin squash**, para conservar el historial completo. La rama se borra al fusionar.
+
+## Compilar y probar
+
+Con el SDK de .NET 10:
+
+```sh
+dotnet build
+dotnet test
+```
+
+Sin el SDK, con Docker:
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet build && dotnet test"
+```
