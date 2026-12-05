@@ -1,16 +1,20 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Persistence;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Persistence;
 using FirmaDocs.Infrastructure.Persistence.Seeding;
+using FirmaDocs.Infrastructure.Tenancy;
+using FirmaDocs.IntegrationTests.Jobs;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FirmaDocs.IntegrationTests;
 
 // ADR 0004: a change and its outbox messages are saved together or not at all.
 // ADR 0008: each client sees only its documents, and without a current client nothing is visible.
-// ADR 0010: the Version column stops a second save of the same document.
+// ADR 0010: the Version column stops a second save of the same document, which answers a concurrency conflict.
 public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
@@ -87,6 +91,8 @@ public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncL
         Assert.Empty(nobody.DocumentHistory);
     }
 
+    // Saved as the application does, so the conflict is the one the API answers with 409 and the worker retries,
+    // whether the Version check or the history's unique version finds it first.
     [Fact]
     public async Task Only_the_first_of_two_saves_of_the_same_document_is_committed()
     {
@@ -97,20 +103,24 @@ public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncL
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        await using var first = Open(DemoData.ClientAId);
-        await using var second = Open(DemoData.ClientAId);
-        var firstCopy = await Load(first, document.Id);
-        var secondCopy = await Load(second, document.Id);
+        await using var services = JobServices.Build(connectionString, configure: s => s.AddJobTenant());
+        await using var first = ScopeOf(services, DemoData.ClientAId);
+        await using var second = ScopeOf(services, DemoData.ClientAId);
+        var firstCopy = await Find(first, document.Id);
+        var secondCopy = await Find(second, document.Id);
 
         firstCopy.Prepare(Actor.System, Now.AddSeconds(1));
-        await first.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await first.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
 
         secondCopy.FailPreparation(FailureReason.PdfUnreadable, Actor.System, Now.AddSeconds(1));
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
-            () => second.SaveChangesAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(
+            () => second.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken));
 
         await using var check = Open(DemoData.ClientAId);
         Assert.Equal(DocumentStatus.InProgress, (await Load(check, document.Id)).Status);
+        Assert.Equal(
+            [HistoryEvent.DocumentReceived, HistoryEvent.DocumentPrepared],
+            await check.DocumentHistory.Where(e => e.DocumentId == document.Id).OrderBy(e => e.Version).Select(e => e.Event).ToListAsync(TestContext.Current.CancellationToken));
     }
 
     private static Document NewDocument(Guid clientId) =>
@@ -123,6 +133,17 @@ public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncL
             new DocumentFile(Guid.CreateVersion7(), new string('a', DocumentFile.Sha256Length), 1024),
             new Actor(ActorType.Client, clientId),
             Now);
+
+    private static AsyncServiceScope ScopeOf(ServiceProvider services, Guid clientId)
+    {
+        var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.SetJobClient(clientId);
+        return scope;
+    }
+
+    private static async Task<Document> Find(AsyncServiceScope scope, Guid id) =>
+        await scope.ServiceProvider.GetRequiredService<IDocumentRepository>().FindAsync(id, TestContext.Current.CancellationToken)
+        ?? throw new InvalidOperationException("The document is not there.");
 
     private static Task<Document> Load(FirmaDocsDbContext db, Guid id) =>
         db.Documents.Include(d => d.Signers).SingleAsync(d => d.Id == id, TestContext.Current.CancellationToken);

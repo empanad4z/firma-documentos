@@ -48,7 +48,6 @@ public sealed class DocumentManagementTests(PostgresFixture postgres) : IAsyncLi
     public async Task An_update_changes_only_the_fields_sent_and_null_clears_one()
     {
         var (id, _) = await system.ReceiveAsync(Keys.ClientA);
-        system.Clock.Advance(TimeSpan.FromMinutes(1));
 
         var response = await Api.Patch(
             $"/documents/{id}",
@@ -97,7 +96,6 @@ public sealed class DocumentManagementTests(PostgresFixture postgres) : IAsyncLi
     {
         var (id, _) = await system.ReceiveAsync(Keys.ClientA);
         await AssertConflict(Api.Delete($"/documents/{id}", Keys.ClientA), DocumentErrorCodes.InvalidState);
-        system.Clock.Advance(TimeSpan.FromMinutes(1));
 
         var cancelled = await Api.Post($"/documents/{id}/cancel", Keys.ClientA);
 
@@ -109,7 +107,6 @@ public sealed class DocumentManagementTests(PostgresFixture postgres) : IAsyncLi
         // The preparation that was waiting finds it cancelled and does nothing.
         Assert.Equal(JobOutcome.Completed, await system.RunJobAsync(id));
         Assert.Equal("CANCELLED", Status(await system.DocumentAsync(id)));
-        system.Clock.Advance(TimeSpan.FromMinutes(1));
 
         Assert.Equal(HttpStatusCode.NoContent, (await Api.Delete($"/documents/{id}", Keys.ClientA)).StatusCode);
 

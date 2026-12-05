@@ -1,5 +1,6 @@
 using FirmaDocs.Application.Idempotency;
 using FirmaDocs.Application.Persistence;
+using FirmaDocs.Infrastructure.Documents;
 using FirmaDocs.Infrastructure.Idempotency;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -18,6 +19,17 @@ internal sealed class UnitOfWork(FirmaDocsDbContext dbContext) : IUnitOfWork
         catch (DbUpdateConcurrencyException exception)
         {
             // The Version column of the document changed since it was read (ADR 0010).
+            throw new ConcurrencyConflictException(exception);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: DocumentHistoryEntryConfiguration.VersionIndexName,
+        })
+        {
+            // The same conflict, found first by the history: EF Core inserts the new entries before it updates the
+            // document, so when another operation saved this version first, the history's unique version fails before
+            // the Version check does (ADR 0010).
             throw new ConcurrencyConflictException(exception);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException

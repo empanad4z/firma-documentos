@@ -17,6 +17,7 @@ public sealed class DocumentHistoryEntry
     public DocumentHistoryEntry(
         Guid clientId,
         Guid documentId,
+        int version,
         HistoryEvent @event,
         DocumentStatus? fromStatus,
         DocumentStatus? toStatus,
@@ -28,6 +29,7 @@ public sealed class DocumentHistoryEntry
         Id = Guid.CreateVersion7(occurredAt);
         ClientId = clientId;
         DocumentId = documentId;
+        Version = version;
         Event = @event;
         FromStatus = fromStatus;
         ToStatus = toStatus;
@@ -43,6 +45,12 @@ public sealed class DocumentHistoryEntry
     public Guid ClientId { get; private set; }
 
     public Guid DocumentId { get; private set; }
+
+    /// <summary>
+    /// The document's version right after the change: the entry's place in the document's history, unique per
+    /// document. Entries saved together share <see cref="OccurredAt"/>, so the history is ordered by this.
+    /// </summary>
+    public int Version { get; private set; }
 
     public HistoryEvent Event { get; private set; }
 

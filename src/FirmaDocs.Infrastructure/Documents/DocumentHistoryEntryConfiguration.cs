@@ -7,6 +7,9 @@ namespace FirmaDocs.Infrastructure.Documents;
 
 internal sealed class DocumentHistoryEntryConfiguration : IEntityTypeConfiguration<DocumentHistoryEntry>
 {
+    /// <summary>One entry per version of each document, which is the order the history is read in.</summary>
+    public const string VersionIndexName = "ix_document_history_document_id_version";
+
     public void Configure(EntityTypeBuilder<DocumentHistoryEntry> builder)
     {
         builder.ToTable("document_history");
@@ -24,6 +27,6 @@ internal sealed class DocumentHistoryEntryConfiguration : IEntityTypeConfigurati
             .HasForeignKey(entry => entry.SignerId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(entry => new { entry.DocumentId, entry.OccurredAt });
+        builder.HasIndex(entry => new { entry.DocumentId, entry.Version }).IsUnique().HasDatabaseName(VersionIndexName);
     }
 }

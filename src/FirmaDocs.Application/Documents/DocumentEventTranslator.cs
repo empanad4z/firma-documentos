@@ -89,7 +89,7 @@ public static class DocumentEventTranslator
         DocumentStatus? to,
         FailureReason? reason = null,
         Guid? signerId = null) =>
-        new(change.ClientId, change.DocumentId, @event, from, to, change.Actor, change.OccurredAt, reason, signerId);
+        new(change.ClientId, change.DocumentId, change.Version, @event, from, to, change.Actor, change.OccurredAt, reason, signerId);
 }
 
 /// <summary>What a single domain event leaves behind.</summary>

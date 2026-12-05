@@ -66,8 +66,7 @@ internal static class DocumentReads
         var entries = await history
             .AsNoTracking()
             .Where(entry => entry.DocumentId == id)
-            .OrderBy(entry => entry.OccurredAt)
-            .ThenBy(entry => entry.Id)
+            .OrderBy(entry => entry.Version)
             .Select(entry => new HistoryEntryView(
                 entry.Event,
                 entry.FromStatus,
