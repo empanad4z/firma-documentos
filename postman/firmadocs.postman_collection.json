@@ -209,6 +209,437 @@
           }
         }
       ]
+    },
+    {
+      "name": "Document intake",
+      "item": [
+        {
+          "name": "Receive a document",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('signerEmail', `trabajador-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const document = pm.response.json();",
+                  "pm.test('the document is RECEIVED with its signers in order', () => {",
+                  "    pm.expect(document.status).to.eql('RECEIVED');",
+                  "    pm.expect(document.signers.map(s => s.position)).to.eql([1, 2]);",
+                  "});",
+                  "pm.test('Location points to the document', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/documents/${document.id}`));",
+                  "pm.collectionVariables.set('documentId', document.id);",
+                  "pm.collectionVariables.set('signerId', document.signers[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato laboral\", \"description\": \"Contrato a plazo fijo\", \"documentType\": \"Contrato\", \"metadata\": {\"employeeId\": \"E-42\"}, \"signingOrder\": \"SEQUENTIAL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"{{signerEmail}}\", \"position\": 1}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\", \"position\": 2}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same Idempotency-Key returns the same document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "pm.test('same document', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('documentId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato laboral\", \"description\": \"Contrato a plazo fijo\", \"documentType\": \"Contrato\", \"metadata\": {\"employeeId\": \"E-42\"}, \"signingOrder\": \"SEQUENTIAL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"{{signerEmail}}\", \"position\": 1}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\", \"position\": 2}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Document is prepared",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker prepares the document after the 202 (ADR 0005): ask again until it leaves RECEIVED.",
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('preparedAttempts') || 0) + 1;",
+                  "if (document.status === 'RECEIVED' && attempts < 60) {",
+                  "    pm.collectionVariables.set('preparedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('preparedAttempts');",
+                  "    pm.test('the worker opened the flow', () => pm.expect(document.status).to.eql('IN_PROGRESS'));",
+                  "    pm.test('history shows reception and preparation', () => {",
+                  "        const events = document.history.map(entry => entry.event);",
+                  "        pm.expect(events).to.include.members(['DOCUMENT_RECEIVED', 'DOCUMENT_PREPARED']);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Another client's document is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid RUT is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('names the field', () => pm.expect(pm.response.json().errors).to.have.property('signers[0].rut'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato laboral\", \"description\": \"Contrato a plazo fijo\", \"documentType\": \"Contrato\", \"metadata\": {\"employeeId\": \"E-42\"}, \"signingOrder\": \"SEQUENTIAL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-2\", \"name\": \"Trabajador\", \"email\": \"{{signerEmail}}\", \"position\": 1}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\", \"position\": 2}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issue a signer token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+                  "const issued = pm.response.json();",
+                  "pm.test('token has the signer prefix', () => pm.expect(issued.token).to.match(/^fds_[A-Za-z0-9_-]{43}$/));",
+                  "pm.collectionVariables.set('signerToken', issued.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{documentId}}/signers/{{signerId}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{documentId}}",
+                "signers",
+                "{{signerId}}",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signer finds the token in the mailbox",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the latest email carries the token', () => {",
+                  "    const [latest] = pm.response.json();",
+                  "    pm.expect(latest.token).to.eql(pm.collectionVariables.get('signerToken'));",
+                  "    pm.expect(latest.documentId).to.eql(pm.collectionVariables.get('documentId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/demo/mailbox?email={{signerEmail}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "demo",
+                "mailbox"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "{{signerEmail}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Receive an unreadable PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('unreadableId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/corrupt.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato laboral\", \"description\": \"Contrato a plazo fijo\", \"documentType\": \"Contrato\", \"metadata\": {\"employeeId\": \"E-42\"}, \"signingOrder\": \"SEQUENTIAL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Trabajador\", \"email\": \"{{signerEmail}}\", \"position\": 1}, {\"rut\": \"12.345.678-5\", \"name\": \"RR. HH.\", \"email\": \"rrhh@example.com\", \"position\": 2}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unreadable PDF fails",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker prepares the document after the 202 (ADR 0005): ask again until it leaves RECEIVED.",
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('failedAttempts') || 0) + 1;",
+                  "if (document.status === 'RECEIVED' && attempts < 60) {",
+                  "    pm.collectionVariables.set('failedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('failedAttempts');",
+                  "    pm.test('the worker failed it as unreadable', () => {",
+                  "        pm.expect(document.status).to.eql('FAILED');",
+                  "        pm.expect(document.failureReason).to.eql('PDF_UNREADABLE');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{unreadableId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{unreadableId}}"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
