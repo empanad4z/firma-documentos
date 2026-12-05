@@ -9,9 +9,13 @@ public interface IDocumentQueries
 {
     /// <summary>A document of the current client (ADR 0008) with its signers and history, or null.</summary>
     Task<DocumentView?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>A page of the current client's documents, newest first, paged by cursor (ADR 0019).</summary>
+    Task<DocumentPage<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken);
 }
 
-public sealed record DocumentView(
+/// <summary>The detail of a document. Not sealed: support's view adds the client and the deletion mark.</summary>
+public record DocumentView(
     Guid Id,
     string Title,
     string? Description,
@@ -29,6 +33,7 @@ public sealed record DocumentView(
 /// <param name="TokenExpiresAt">When the signer's current token stops working; null if none was issued (ADR 0016).</param>
 /// <param name="SignedAt">When the signer signed; the signature may still be in progress (SIGNING).</param>
 /// <param name="SignatureReceipt">The provider's receipt, once the signature is applied (ADR 0013).</param>
+/// <param name="ReplacedBy">The signer who took this one's place, once it is REPLACED.</param>
 public sealed record SignerView(
     Guid Id,
     string Rut,
@@ -39,7 +44,26 @@ public sealed record SignerView(
     DateTimeOffset? TokenExpiresAt,
     DateTimeOffset? SignedAt,
     string? SignatureReceipt,
-    string? RejectionReason);
+    string? RejectionReason,
+    Guid? ReplacedBy)
+{
+    public static SignerView Of(Signer signer)
+    {
+        ArgumentNullException.ThrowIfNull(signer);
+        return new(
+            signer.Id,
+            signer.Rut.ToString(),
+            signer.Name,
+            signer.Email.Value,
+            signer.Position,
+            signer.Status,
+            signer.TokenExpiresAt,
+            signer.SignedAt,
+            signer.SignatureReceipt,
+            signer.RejectionReason,
+            signer.ReplacedById);
+    }
+}
 
 /// <param name="ActorId">Null when the system did it.</param>
 /// <param name="SignerId">The signer the entry is about, when it is about one.</param>

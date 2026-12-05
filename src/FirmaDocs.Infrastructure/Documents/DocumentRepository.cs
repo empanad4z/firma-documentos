@@ -18,5 +18,12 @@ internal sealed class DocumentRepository(FirmaDocsDbContext dbContext) : IDocume
             .Include(document => document.Signers)
             .SingleOrDefaultAsync(document => document.Signers.Any(signer => signer.Id == signerId), cancellationToken);
 
+    // Support works on every client's documents, deleted ones included (ADR 0008, first case).
+    public Task<Document?> FindForSupportAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Documents
+            .IgnoreQueryFilters([FirmaDocsDbContext.TenantFilter, FirmaDocsDbContext.DeletedFilter])
+            .Include(document => document.Signers)
+            .SingleOrDefaultAsync(document => document.Id == id, cancellationToken);
+
     public void Add(Document document) => dbContext.Documents.Add(document);
 }

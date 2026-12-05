@@ -52,6 +52,33 @@ public static class DocumentEventTranslator
             History(rejected, HistoryEvent.DocumentRejected, DocumentStatus.InProgress, DocumentStatus.Rejected, signerId: rejected.SignerId),
             []),
 
+        DocumentCancelled cancelled => new(
+            History(cancelled, HistoryEvent.DocumentCancelled, cancelled.From, DocumentStatus.Cancelled),
+            []),
+
+        // Deleting and updating change no state: the history records them, with the client as the actor.
+        DocumentDeleted deleted => new(History(deleted, HistoryEvent.DocumentDeleted, from: null, to: null), []),
+
+        DocumentUpdated updated => new(History(updated, HistoryEvent.DocumentUpdated, from: null, to: null), []),
+
+        // The entry is about the replaced signer; the detail shows who replaced it (Signer.ReplacedById).
+        SignerReplaced replaced => new(
+            History(replaced, HistoryEvent.SignerReplaced, from: null, to: null, signerId: replaced.SignerId),
+            []),
+
+        DocumentExpired expired => new(
+            History(expired, HistoryEvent.DocumentExpired, expired.From, DocumentStatus.Expired),
+            []),
+
+        // A retry needs new jobs, each with its own automatic attempts (ADR 0005): the preparation again, or the
+        // signature of every signer that failed.
+        DocumentRetried retried => new(
+            History(retried, HistoryEvent.DocumentRetried, DocumentStatus.Failed, retried.To),
+            retried.To == DocumentStatus.Received
+                ? [OutboxMessage.Job(JobTypes.PrepareDocument, retried.ClientId, retried.DocumentId, traceId, retried.OccurredAt)]
+                : [.. retried.SignerIds.Select(signerId => OutboxMessage.Job(
+                    JobTypes.ApplySignature, retried.ClientId, retried.DocumentId, traceId, retried.OccurredAt, signerId))]),
+
         _ => throw new NotSupportedException($"No translation for {change.GetType().Name}."),
     };
 

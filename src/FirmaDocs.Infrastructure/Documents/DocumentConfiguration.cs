@@ -48,7 +48,13 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .HasForeignKey(document => document.ClientId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Listings always start by client (ADR 0008).
-        builder.HasIndex(document => new { document.ClientId, document.CreatedAt });
+        // Listings start by client (ADR 0008) and page by (created_at, id), newest first (ADR 0019); support's listing
+        // covers every client.
+        builder.HasIndex(document => new { document.ClientId, document.CreatedAt, document.Id });
+        builder.HasIndex(document => new { document.CreatedAt, document.Id });
+
+        // The periodic expiration check looks only at the documents that can still expire (docs/estados.md).
+        builder.HasIndex(document => document.ExpiresAt)
+            .HasFilter("status IN ('Received', 'InProgress') AND expires_at IS NOT NULL");
     }
 }

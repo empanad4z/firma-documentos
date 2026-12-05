@@ -18,6 +18,12 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
     /// <summary>Name of the query filter that isolates each client's data (ADR 0008).</summary>
     public const string TenantFilter = "Tenant";
 
+    /// <summary>
+    /// Name of the query filter that hides the documents a client deleted, apart from the tenant filter, so support can
+    /// skip both and a process can skip only one (ADR 0008).
+    /// </summary>
+    public const string DeletedFilter = "Deleted";
+
     /// <summary>Without a current client, as the EF Core tools and the seed use it: client data is not visible.</summary>
     public FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> options)
         : this(options, NoTenant.Instance)
@@ -75,6 +81,7 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
         // Closed by default: without a current client nothing is returned, instead of everything (ADR 0008).
         modelBuilder.Entity<Document>().HasQueryFilter(
             TenantFilter, document => CurrentClientId != null && document.ClientId == CurrentClientId);
+        modelBuilder.Entity<Document>().HasQueryFilter(DeletedFilter, document => document.DeletedAt == null);
         modelBuilder.Entity<Signer>().HasQueryFilter(
             TenantFilter, signer => CurrentClientId != null && signer.ClientId == CurrentClientId);
         modelBuilder.Entity<DocumentHistoryEntry>().HasQueryFilter(
