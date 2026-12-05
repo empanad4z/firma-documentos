@@ -1,6 +1,5 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
-using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Persistence;
@@ -128,19 +127,7 @@ public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncL
     private static Task<Document> Load(FirmaDocsDbContext db, Guid id) =>
         db.Documents.Include(d => d.Signers).SingleAsync(d => d.Id == id, TestContext.Current.CancellationToken);
 
-    // Plain SQL counts every row, regardless of the tenant filter.
-    private static Task<int> Count(FirmaDocsDbContext db, FormattableString sql) =>
-        db.Database.SqlQuery<int>(sql).SingleAsync(TestContext.Current.CancellationToken);
+    private static Task<int> Count(FirmaDocsDbContext db, FormattableString sql) => TestDatabase.CountAsync(db, sql);
 
-    private FirmaDocsDbContext Open(Guid? tenant)
-    {
-        var options = new DbContextOptionsBuilder<FirmaDocsDbContext>();
-        FirmaDocsDbContext.Configure(options, connectionString);
-        return new FirmaDocsDbContext(options.Options, new FixedTenant(tenant));
-    }
-
-    private sealed class FixedTenant(Guid? clientId) : ICurrentTenant
-    {
-        public Guid? ClientId => clientId;
-    }
+    private FirmaDocsDbContext Open(Guid? tenant) => TestDatabase.Open(connectionString, tenant);
 }

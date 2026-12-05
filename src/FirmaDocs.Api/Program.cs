@@ -1,24 +1,39 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.Documents;
+using FirmaDocs.Api.Errors;
 using FirmaDocs.Api.Health;
+using FirmaDocs.Api.Mailbox;
 using FirmaDocs.Api.Me;
 using FirmaDocs.Api.Support;
 using FirmaDocs.Infrastructure.Health;
 using FirmaDocs.Infrastructure.Persistence;
+using FirmaDocs.Infrastructure.Storage;
+using FirmaDocs.Infrastructure.Tenancy;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The current client is the one behind the key (ADR 0008); registered before the persistence's closed default.
+builder.Services.AddActorTenant();
 builder.Services.AddPersistence();
+builder.Services.AddLocalFileStorage();
 builder.Services.AddApiKeyAuthentication();
 builder.Services.AddHealthChecks().AddDatabaseCheck();
+builder.Services.AddDocumentEndpoints(builder.Configuration);
 
-// Errors answer with RFC 9457 problem details, which carry the request's traceId.
+// Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 
 // Enums travel as in docs/estados.md: IN_PROGRESS, CLIENT, SUPPORT.
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper)));
+
+// Validation errors name the fields as the JSON does: signers[0].rut, not Signers[0].Rut.
+ValidatorOptions.Global.PropertyNameResolver = (_, member, _) => member is null ? null : JsonNamingPolicy.CamelCase.ConvertName(member.Name);
+ValidatorOptions.Global.DisplayNameResolver = (_, member, _) => member is null ? null : JsonNamingPolicy.CamelCase.ConvertName(member.Name);
 
 var app = builder.Build();
 
@@ -30,8 +45,10 @@ app.UseAuthorization();
 
 app.MapHealthEndpoints();
 app.MapMeEndpoints();
+app.MapDocumentEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .MapClientEndpoints();
+app.MapDemoMailbox(app.Configuration);
 
 app.Run();
