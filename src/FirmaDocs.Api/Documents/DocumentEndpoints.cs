@@ -18,6 +18,7 @@ public static class DocumentEndpoints
     {
         services.AddScoped<ReceiveDocument>();
         services.AddScoped<IssueSignerToken>();
+        services.AddScoped<DownloadDocument>();
         services.AddSingleton<IValidator<DocumentRequest>, DocumentRequestValidator>();
         services.AddSingleton(new SignerTokenSettings(
             configuration.GetValue<TimeSpan?>("SignerTokens:Lifetime") ?? SignerTokenSettings.DefaultLifetime));
@@ -30,6 +31,8 @@ public static class DocumentEndpoints
 
         documents.MapPost("/", ReceiveAsync).WithName("ReceiveDocument");
         documents.MapGet("/{id:guid}", GetAsync).WithName("GetDocument");
+        documents.MapGet("/{id:guid}/original", DownloadOriginalAsync).WithName("DownloadOriginal");
+        documents.MapGet("/{id:guid}/signed", DownloadSignedCopyAsync).WithName("DownloadSignedCopy");
         documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/token", IssueSignerTokenAsync).WithName("IssueSignerToken");
 
         return routes;
@@ -78,6 +81,18 @@ public static class DocumentEndpoints
     /// <summary>GET /documents/{id}: the document with its signers and history.</summary>
     private static async Task<IResult> GetAsync(Guid id, IDocumentQueries queries, CancellationToken cancellationToken) =>
         await queries.GetAsync(id, cancellationToken) is { } document ? TypedResults.Ok(document) : DocumentNotFound();
+
+    /// <summary>GET /documents/{id}/original: the PDF as it was received, in any state (docs/estados.md, note 6).</summary>
+    private static async Task<IResult> DownloadOriginalAsync(Guid id, DownloadDocument download, CancellationToken cancellationToken) =>
+        await download.OriginalAsync(id, cancellationToken) is { } pdf
+            ? TypedResults.File(pdf.Content, "application/pdf", pdf.FileName)
+            : DocumentNotFound();
+
+    /// <summary>GET /documents/{id}/signed: the signed copy, once the document is COMPLETED (409 before).</summary>
+    private static async Task<IResult> DownloadSignedCopyAsync(Guid id, DownloadDocument download, CancellationToken cancellationToken) =>
+        await download.SignedCopyAsync(id, cancellationToken) is { } pdf
+            ? TypedResults.File(pdf.Content, "application/pdf", pdf.FileName)
+            : DocumentNotFound();
 
     /// <summary>
     /// POST /documents/{documentId}/signers/{signerId}/token: a new token for the signer, which replaces the previous

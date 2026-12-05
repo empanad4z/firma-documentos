@@ -6,6 +6,7 @@ using FirmaDocs.Api.Errors;
 using FirmaDocs.Api.Health;
 using FirmaDocs.Api.Mailbox;
 using FirmaDocs.Api.Me;
+using FirmaDocs.Api.Signing;
 using FirmaDocs.Api.Support;
 using FirmaDocs.Infrastructure.Health;
 using FirmaDocs.Infrastructure.Persistence;
@@ -15,13 +16,14 @@ using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// The current client is the one behind the key (ADR 0008); registered before the persistence's closed default.
+// The current client is the one behind the key or the signer token (ADR 0008); registered before the persistence's closed default.
 builder.Services.AddActorTenant();
 builder.Services.AddPersistence();
 builder.Services.AddLocalFileStorage();
-builder.Services.AddApiKeyAuthentication();
+builder.Services.AddActorAuthentication();
 builder.Services.AddHealthChecks().AddDatabaseCheck();
 builder.Services.AddDocumentEndpoints(builder.Configuration);
+builder.Services.AddSignerEndpoints();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
@@ -46,6 +48,7 @@ app.UseAuthorization();
 app.MapHealthEndpoints();
 app.MapMeEndpoints();
 app.MapDocumentEndpoints();
+app.MapSignerEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .MapClientEndpoints();

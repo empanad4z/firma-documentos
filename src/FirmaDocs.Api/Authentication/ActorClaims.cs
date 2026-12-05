@@ -10,6 +10,9 @@ public static class ActorClaims
     public const string ActorType = "actor_type";
     public const string ActorId = "actor_id";
 
+    /// <summary>The client whose data the actor works on: a signer's comes from its document (ADR 0008).</summary>
+    public const string ClientId = "client_id";
+
     public static ClaimsIdentity CreateIdentity(AuthenticatedActor authenticated, string authenticationType)
     {
         var role = RoleOf(authenticated.Actor.Type);
@@ -25,6 +28,20 @@ public static class ActorClaims
             ClaimTypes.Role);
     }
 
+    /// <summary>A signer authenticated with its token, acting on its document's client (ADR 0007, ADR 0008).</summary>
+    public static ClaimsIdentity CreateIdentity(AuthenticatedSigner signer, string authenticationType) =>
+        new(
+            [
+                new Claim(ActorType, Roles.Signer),
+                new Claim(ActorId, signer.SignerId.ToString()),
+                new Claim(ClientId, signer.ClientId.ToString()),
+                new Claim(ClaimTypes.Role, Roles.Signer),
+                new Claim(ClaimTypes.Name, signer.Name),
+            ],
+            authenticationType,
+            ClaimTypes.Name,
+            ClaimTypes.Role);
+
     public static Actor? Read(ClaimsPrincipal? principal)
     {
         if (principal?.Identity?.IsAuthenticated is not true)
@@ -36,6 +53,7 @@ public static class ActorClaims
         {
             Roles.Client => Domain.Actors.ActorType.Client,
             Roles.Support => Domain.Actors.ActorType.Support,
+            Roles.Signer => Domain.Actors.ActorType.Signer,
             _ => (ActorType?)null,
         };
 
@@ -45,8 +63,12 @@ public static class ActorClaims
     }
 
     /// <summary>The client whose data the actor works on (<see cref="Application.Actors.ICurrentActor.ClientId"/>).</summary>
-    public static Guid? ReadClientId(ClaimsPrincipal? principal) =>
-        Read(principal) is { Type: Domain.Actors.ActorType.Client } client ? client.Id : null;
+    public static Guid? ReadClientId(ClaimsPrincipal? principal) => Read(principal) switch
+    {
+        { Type: Domain.Actors.ActorType.Client } client => client.Id,
+        { Type: Domain.Actors.ActorType.Signer } when Guid.TryParse(principal!.FindFirstValue(ClientId), out var clientId) => clientId,
+        _ => null,
+    };
 
     private static string RoleOf(ActorType type) => type switch
     {
@@ -60,4 +82,5 @@ public static class Roles
 {
     public const string Client = "client";
     public const string Support = "support";
+    public const string Signer = "signer";
 }
