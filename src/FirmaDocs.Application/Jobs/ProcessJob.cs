@@ -34,12 +34,11 @@ public sealed class ProcessJob(
         // A message is processed only while its job is not completed and has the same attempt: a repeated message,
         // or one from an attempt that was already rescheduled, is skipped (ADR 0005).
         //
-        // ADR 0005 says "still sent", but PENDING is accepted too. The dispatcher marks the job SENT in the same
-        // transaction that publishes it, so a fast worker can read the message before that commit and still see
-        // PENDING; and if that transaction rolls back after publishing, the job stays PENDING. Skipping it there
-        // would acknowledge the only message, and the queue would discard the republication as a repeat, leaving
-        // the document RECEIVED for good. Saving the completion waits for the dispatcher's lock on the row, so
-        // COMPLETED is what remains.
+        // PENDING is accepted too (ADR 0018). The dispatcher marks the job SENT in the same transaction that
+        // publishes it, so a fast worker can read the message before that commit and still see PENDING; and if that
+        // transaction rolls back after publishing, the job stays PENDING. Skipping it there would acknowledge the
+        // only message, and the queue would discard the republication as a repeat, leaving the document RECEIVED
+        // for good. Saving the completion waits for the dispatcher's lock on the row, so COMPLETED is what remains.
         var job = await outbox.FindAsync(message.JobId, cancellationToken);
         if (job is not { Status: OutboxStatus.Pending or OutboxStatus.Sent } || job.Attempt != message.Attempt || job.ClientId != message.ClientId)
         {
