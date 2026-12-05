@@ -16,6 +16,22 @@ _Pendiente._
 
 _Pendiente._
 
+### Estructura del código
+
+```text
+src/
+  FirmaDocs.Domain/          agregado Documento, reglas de estado y eventos
+  FirmaDocs.Application/     casos de uso y puertos
+  FirmaDocs.Infrastructure/  PostgreSQL, Redis, almacenamiento, proveedor simulado y avisos
+  FirmaDocs.Api/             ejecutable: endpoints HTTP
+  FirmaDocs.Worker/          ejecutable: consume la cola y firma
+  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, envía avisos y detecta vencimientos
+tests/
+  FirmaDocs.Domain.Tests/    pruebas del dominio, sin Docker
+```
+
+Las dependencias apuntan hacia el dominio: Domain no depende de nada, Application depende de Domain e Infrastructure implementa los puertos de Application ([ADR 0009](docs/adr/0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md)).
+
 ## Decisiones
 
 Las decisiones de arquitectura se registran como ADRs en [`docs/adr/`](docs/adr/README.md).
@@ -40,6 +56,10 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 ## Pruebas
 
 _Pendiente._
+
+## Cómo contribuir
+
+Ramas cortas sobre `main`, commits convencionales y CI en cada pull request: ver [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Uso de IA
 
