@@ -45,7 +45,6 @@ public sealed class Document
         Status = DocumentStatus.Received;
         CreatedAt = now;
         UpdatedAt = now;
-        Version = 1;
     }
 
     public Guid Id { get; private set; }
@@ -89,8 +88,9 @@ public sealed class Document
     public DateTimeOffset? DeletedAt { get; private set; }
 
     /// <summary>
-    /// Concurrency token: it grows with every change to the document or to any signer, so two operations that read
-    /// the same state cannot both be saved (ADR 0010).
+    /// Concurrency token: it grows by one with every change to the document or to any signer, so two operations that
+    /// read the same state cannot both be saved (ADR 0010). It starts at 1 when the document is received, and each
+    /// event keeps the version it leaves, which orders the history.
     /// </summary>
     public int Version { get; private set; }
 
@@ -138,7 +138,7 @@ public sealed class Document
 
         var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, now);
         document.signers.AddRange(signers.Select((signer, index) => new Signer(id, client.Id, signer, index + 1, now)));
-        document.events.Add(new DocumentReceived(id, client.Id, client, now));
+        document.Changed(new DocumentReceived(id, client.Id, client, now));
         return document;
     }
 
@@ -529,11 +529,13 @@ public sealed class Document
 
     public void ClearEvents() => events.Clear();
 
+    // Every event passes through here, receiving included, so the document's versions are 1, 2, 3… with no gaps and
+    // each event keeps the one it leaves: its place in the history, even among events saved at the same moment.
     private void Changed(DocumentEvent change)
     {
         Version++;
         UpdatedAt = change.OccurredAt;
-        events.Add(change);
+        events.Add(change with { Version = Version });
     }
 
     // In a sequential flow the next signer is the WAITING one with the lowest position, which skips REPLACED signers.

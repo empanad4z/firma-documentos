@@ -6,7 +6,14 @@ namespace FirmaDocs.Domain.Documents.Events;
 /// Something that happened to a document, with who did it and when. A single piece of Application turns each event
 /// into its history entry and its outbox messages, in the same transaction as the change (ADR 0010).
 /// </summary>
-public abstract record DocumentEvent(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt);
+public abstract record DocumentEvent(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)
+{
+    /// <summary>
+    /// The document's version right after this change, set by the document when it records the event. It is the
+    /// event's place in the history: events saved together share the moment, not the version.
+    /// </summary>
+    public int Version { get; init; }
+}
 
 /// <summary>The client sent the document. It starts in RECEIVED, waiting to be prepared.</summary>
 public sealed record DocumentReceived(Guid DocumentId, Guid ClientId, Actor Actor, DateTimeOffset OccurredAt)

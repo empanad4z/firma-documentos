@@ -96,7 +96,9 @@ public class DocumentOperationsByStateTests
 
         if (allowed)
         {
+            // Each event keeps the version it leaves, one after the other: its place in the history.
             Assert.Null(error);
+            Assert.Equal(Enumerable.Range(version + 1, document.Version - version), document.Events.Select(change => change.Version));
             return;
         }
 

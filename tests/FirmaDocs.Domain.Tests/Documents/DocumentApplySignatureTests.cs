@@ -58,15 +58,19 @@ public class DocumentApplySignatureTests
 
         var last = Signing(document, 2);
         Assert.True(document.IsCompletedBy(last.Id));
+        var version = document.Version;
         document.ApplySignature(last.Id, Receipt(Applied), SignedCopy, Actor.System, Applied);
 
         Assert.Equal(DocumentStatus.Completed, document.Status);
         Assert.Equal(SignedCopy, document.SignedFile);
         Assert.All(document.Signers, signer => Assert.Equal(SignerStatus.Signed, signer.Status));
+
+        // Both happen at the same moment; their versions keep the signature before the completion in the history.
+        Assert.Equal(version + 2, document.Version);
         Assert.Collection(
             document.Events.TakeLast(2),
-            change => Assert.IsType<SignatureApplied>(change),
-            change => Assert.IsType<DocumentCompleted>(change));
+            change => Assert.Equal(version + 1, Assert.IsType<SignatureApplied>(change).Version),
+            change => Assert.Equal(version + 2, Assert.IsType<DocumentCompleted>(change).Version));
     }
 
     // docs/estados.md, note 6: the signed copy is downloaded only once the document is COMPLETED.
