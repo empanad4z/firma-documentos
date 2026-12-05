@@ -1,3 +1,5 @@
+using FirmaDocs.Application.Clients;
+using FirmaDocs.Infrastructure.Clients;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,6 +21,7 @@ public static class PersistenceServiceCollectionExtensions
             FirmaDocsDbContext.Configure(options, provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.Postgres));
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IClientQueries, ClientQueries>();
 
         return services;
     }
