@@ -1,0 +1,17 @@
+# Only the build inputs go into the image context.
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+docs/
+scripts/
+tests/
+*.md
+.env
+.env.*
+docker-compose*.yml
+Dockerfile
+.dockerignore
