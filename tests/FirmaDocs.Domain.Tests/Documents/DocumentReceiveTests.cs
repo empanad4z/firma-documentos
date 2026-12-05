@@ -41,6 +41,7 @@ public class DocumentReceiveTests
         Assert.Equal(Client.Id, received.ClientId);
         Assert.Equal(Client, received.Actor);
         Assert.Equal(Now, received.OccurredAt);
+        Assert.Equal(1, received.Version);
     }
 
     [Fact]

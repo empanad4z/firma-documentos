@@ -76,14 +76,19 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("to_status");
 
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
                     b.HasKey("Id")
                         .HasName("pk_document_history");
 
                     b.HasIndex("SignerId")
                         .HasDatabaseName("ix_document_history_signer_id");
 
-                    b.HasIndex("DocumentId", "OccurredAt")
-                        .HasDatabaseName("ix_document_history_document_id_occurred_at");
+                    b.HasIndex("DocumentId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_history_document_id_version");
 
                     b.ToTable("document_history", (string)null);
                 });
