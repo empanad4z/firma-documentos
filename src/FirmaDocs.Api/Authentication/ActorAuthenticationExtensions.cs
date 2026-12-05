@@ -1,25 +1,35 @@
 using FirmaDocs.Application.Actors;
 using FirmaDocs.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
 namespace FirmaDocs.Api.Authentication;
 
-public static class ApiKeyAuthenticationExtensions
+public static class ActorAuthenticationExtensions
 {
-    public static IServiceCollection AddApiKeyAuthentication(this IServiceCollection services)
+    /// <summary>Picks the scheme by header: X-Signer-Token for a signer, otherwise X-Api-Key (ADR 0007).</summary>
+    public const string DefaultScheme = "Actor";
+
+    public static IServiceCollection AddActorAuthentication(this IServiceCollection services)
     {
         services.AddApiKeyStore();
+        services.AddSignerTokenStore();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentActor, HttpCurrentActor>();
 
-        services.AddAuthentication(ApiKeyAuthenticationHandler.SchemeName)
-            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
-                ApiKeyAuthenticationHandler.SchemeName, configureOptions: null);
+        services.AddAuthentication(DefaultScheme)
+            .AddPolicyScheme(DefaultScheme, displayName: null, options => options.ForwardDefaultSelector = context =>
+                context.Request.Headers.ContainsKey(SignerTokenAuthenticationHandler.HeaderName)
+                    ? SignerTokenAuthenticationHandler.SchemeName
+                    : ApiKeyAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, configureOptions: null)
+            .AddScheme<AuthenticationSchemeOptions, SignerTokenAuthenticationHandler>(SignerTokenAuthenticationHandler.SchemeName, configureOptions: null);
 
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthorizationPolicies.Client, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Client))
             .AddPolicy(AuthorizationPolicies.Support, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Support))
-            // Closed by default: an endpoint without its own policy still requires a valid key.
+            .AddPolicy(AuthorizationPolicies.Signer, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Signer))
+            // Closed by default: an endpoint without its own policy still requires a valid key or token.
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;

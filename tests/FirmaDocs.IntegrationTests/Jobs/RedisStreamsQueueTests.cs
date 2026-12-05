@@ -31,7 +31,7 @@ public sealed class RedisStreamsQueueTests(RedisFixture redis) : IClassFixture<R
     [Fact]
     public async Task A_message_left_idle_is_claimed_with_its_delivery_count_and_acknowledging_removes_it()
     {
-        var message = new JobMessage(JobTypes.PrepareDocument, JobMessage.CurrentFormatVersion, Guid.NewGuid(), 1, Guid.NewGuid(), Guid.NewGuid(), "trace-1");
+        var message = new JobMessage(JobTypes.ApplySignature, JobMessage.CurrentFormatVersion, Guid.NewGuid(), 1, Guid.NewGuid(), Guid.NewGuid(), "trace-1", Guid.NewGuid());
         await queue.PublishAsync(message, Cancellation);
 
         var read = Assert.Single(await queue.ReadAsync("worker-a", 10, Cancellation));

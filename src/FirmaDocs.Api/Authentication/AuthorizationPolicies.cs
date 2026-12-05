@@ -5,4 +5,5 @@ public static class AuthorizationPolicies
 {
     public const string Client = "Client";
     public const string Support = "Support";
+    public const string Signer = "Signer";
 }

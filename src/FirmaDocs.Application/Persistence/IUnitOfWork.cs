@@ -11,6 +11,12 @@ public interface IUnitOfWork
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Forgets every loaded entity and unsaved change, so the operation can read the current state again after a
+    /// <see cref="ConcurrencyConflictException"/>.
+    /// </summary>
+    void DiscardChanges();
+
+    /// <summary>
     /// For an operation that must keep rows locked between reading and saving, such as publishing the outbox.
     /// Without <see cref="ITransaction.CommitAsync"/>, disposing it rolls everything back.
     /// </summary>

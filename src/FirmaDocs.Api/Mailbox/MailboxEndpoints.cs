@@ -1,17 +1,19 @@
 using FirmaDocs.Application.Mailbox;
+using FirmaDocs.Infrastructure.Mailbox;
+using Microsoft.Extensions.Options;
 
 namespace FirmaDocs.Api.Mailbox;
 
 /// <summary>
 /// GET /demo/mailbox?email=...: the emails a signer would have received, with their tokens in clear (ADR 0007,
 /// ADR 0016). Anonymous because it stands for the signer's own inbox, outside the platform; mapped only when
-/// DemoMailbox:Enabled is true, which only the demo compose does.
+/// DemoMailbox:Enabled is true, which only the demo compose does. Otherwise the mailbox stores nothing either.
 /// </summary>
 public static class MailboxEndpoints
 {
-    public static IEndpointRouteBuilder MapDemoMailbox(this IEndpointRouteBuilder routes, IConfiguration configuration)
+    public static IEndpointRouteBuilder MapDemoMailbox(this IEndpointRouteBuilder routes)
     {
-        if (!configuration.GetValue<bool>("DemoMailbox:Enabled"))
+        if (!routes.ServiceProvider.GetRequiredService<IOptions<DemoMailboxOptions>>().Value.Enabled)
         {
             return routes;
         }

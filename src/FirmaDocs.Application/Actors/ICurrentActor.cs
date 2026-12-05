@@ -10,4 +10,10 @@ public interface ICurrentActor
 {
     /// <summary>The current actor, or null when nobody is authenticated.</summary>
     Actor? Actor { get; }
+
+    /// <summary>
+    /// The client whose data the actor works on: the client itself or, for a signer, the client of its document.
+    /// Null for support and anonymous requests (ADR 0008).
+    /// </summary>
+    Guid? ClientId { get; }
 }

@@ -5,7 +5,7 @@ namespace FirmaDocs.Application.Documents;
 
 /// <summary>
 /// The "document.prepare" job: if the PDF is readable the flow opens (IN_PROGRESS); if not, the document is FAILED
-/// with a reason support cannot retry (ADR 0011). <see cref="Jobs.ProcessJob"/> saves the result together with the
+/// with a reason support cannot retry (ADR 0014). <see cref="Jobs.ProcessJob"/> saves the result together with the
 /// job's completion.
 /// </summary>
 public sealed class PrepareDocument(IDocumentRepository documents, IDocumentStorage storage, IPdfInspector pdfInspector, TimeProvider time)

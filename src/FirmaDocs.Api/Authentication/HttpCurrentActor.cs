@@ -7,4 +7,6 @@ namespace FirmaDocs.Api.Authentication;
 internal sealed class HttpCurrentActor(IHttpContextAccessor httpContextAccessor) : ICurrentActor
 {
     public Actor? Actor => ActorClaims.Read(httpContextAccessor.HttpContext?.User);
+
+    public Guid? ClientId => ActorClaims.ReadClientId(httpContextAccessor.HttpContext?.User);
 }

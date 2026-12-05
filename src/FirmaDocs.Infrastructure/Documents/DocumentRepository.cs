@@ -13,5 +13,10 @@ internal sealed class DocumentRepository(FirmaDocsDbContext dbContext) : IDocume
             .Include(document => document.Signers)
             .SingleOrDefaultAsync(document => document.Id == id, cancellationToken);
 
+    public Task<Document?> FindBySignerAsync(Guid signerId, CancellationToken cancellationToken) =>
+        dbContext.Documents
+            .Include(document => document.Signers)
+            .SingleOrDefaultAsync(document => document.Signers.Any(signer => signer.Id == signerId), cancellationToken);
+
     public void Add(Document document) => dbContext.Documents.Add(document);
 }

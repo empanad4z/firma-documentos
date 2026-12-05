@@ -11,12 +11,13 @@ public sealed class OutboxMessage
     // Used by EF Core when reading from the database.
     private OutboxMessage() => Type = string.Empty;
 
-    private OutboxMessage(string type, Guid clientId, Guid documentId, string? traceId, DateTimeOffset createdAt)
+    private OutboxMessage(string type, Guid clientId, Guid documentId, Guid? signerId, string? traceId, DateTimeOffset createdAt)
     {
         Id = Guid.CreateVersion7(createdAt);
         Type = type;
         ClientId = clientId;
         DocumentId = documentId;
+        SignerId = signerId;
         Status = OutboxStatus.Pending;
         Attempt = 1;
         AvailableAt = createdAt;
@@ -32,6 +33,9 @@ public sealed class OutboxMessage
     public Guid ClientId { get; private set; }
 
     public Guid DocumentId { get; private set; }
+
+    /// <summary>The signer whose signature the job applies; null for jobs about the whole document.</summary>
+    public Guid? SignerId { get; private set; }
 
     public OutboxStatus Status { get; private set; }
 
@@ -50,8 +54,8 @@ public sealed class OutboxMessage
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public static OutboxMessage Job(string type, Guid clientId, Guid documentId, string? traceId, DateTimeOffset createdAt) =>
-        new(type, clientId, documentId, traceId, createdAt);
+    public static OutboxMessage Job(string type, Guid clientId, Guid documentId, string? traceId, DateTimeOffset createdAt, Guid? signerId = null) =>
+        new(type, clientId, documentId, signerId, traceId, createdAt);
 
     /// <summary>Published in the queue; the worker completes it.</summary>
     public void MarkSent(DateTimeOffset sentAt)
@@ -64,5 +68,18 @@ public sealed class OutboxMessage
     {
         Status = OutboxStatus.Completed;
         CompletedAt = completedAt;
+    }
+
+    /// <summary>
+    /// A transient failure: the job waits until <paramref name="availableAt"/> and is published again with the next
+    /// attempt, because Redis Streams cannot schedule deliveries (ADR 0005). A message of the previous attempt that
+    /// is still around is skipped.
+    /// </summary>
+    public void Reschedule(DateTimeOffset availableAt)
+    {
+        Status = OutboxStatus.Pending;
+        Attempt++;
+        AvailableAt = availableAt;
+        SentAt = null;
     }
 }

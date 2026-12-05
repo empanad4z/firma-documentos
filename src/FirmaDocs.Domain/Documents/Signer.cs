@@ -8,6 +8,8 @@ public sealed class Signer
 {
     public const int NameMaxLength = 200;
 
+    public const int RejectionReasonMaxLength = 500;
+
     /// <summary>Length of a SHA-256 hash, the only form in which a signer token is stored (ADR 0007).</summary>
     public const int TokenHashLength = 32;
 
@@ -59,6 +61,18 @@ public sealed class Signer
     /// <summary>When the current token stops working, one day after it was issued by default (ADR 0016).</summary>
     public DateTimeOffset? TokenExpiresAt { get; private set; }
 
+    /// <summary>When the signer signed. It is what counts for the expiration date (docs/estados.md, "Vencimiento").</summary>
+    public DateTimeOffset? SignedAt { get; private set; }
+
+    /// <summary>The provider's receipt, set when the signature is applied (ADR 0013).</summary>
+    public string? SignatureReceipt { get; private set; }
+
+    /// <summary>When the provider applied the signature.</summary>
+    public DateTimeOffset? SignatureAppliedAt { get; private set; }
+
+    /// <summary>Why the signer rejected the document.</summary>
+    public string? RejectionReason { get; private set; }
+
     /// <summary>WAITING to PENDING: the flow opened or, in a sequential flow, the previous signature was applied.</summary>
     internal void Enable() => Status = SignerStatus.Pending;
 
@@ -68,4 +82,32 @@ public sealed class Signer
         TokenHash = tokenHash;
         TokenExpiresAt = expiresAt;
     }
+
+    /// <summary>PENDING to SIGNING.</summary>
+    internal void StartSigning(DateTimeOffset signedAt)
+    {
+        Status = SignerStatus.Signing;
+        SignedAt = signedAt;
+    }
+
+    /// <summary>SIGNING to SIGNED.</summary>
+    internal void ApplySignature(SignatureReceipt receipt)
+    {
+        Status = SignerStatus.Signed;
+        SignatureReceipt = receipt.Id;
+        SignatureAppliedAt = receipt.IssuedAt;
+    }
+
+    /// <summary>PENDING to REJECTED.</summary>
+    internal void Reject(string reason)
+    {
+        Status = SignerStatus.Rejected;
+        RejectionReason = reason;
+    }
+
+    /// <summary>SIGNING to INTERRUPTED: the document was rejected or cancelled before the signature was applied.</summary>
+    internal void Interrupt() => Status = SignerStatus.Interrupted;
+
+    /// <summary>SIGNING to FAILED.</summary>
+    internal void Fail() => Status = SignerStatus.Failed;
 }

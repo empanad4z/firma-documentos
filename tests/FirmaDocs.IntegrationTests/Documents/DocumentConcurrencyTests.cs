@@ -56,12 +56,8 @@ public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncL
 
         // The worker's services over the same database and volume.
         worker = JobServices.Build(connectionString, storageRoot: storageRoot, configure: s => s
-            .AddJobTenant()
-            .AddLocalFileStorage()
-            .AddPdfInspector()
-            .Decorate<IPdfInspector>(inner => new PausingPdfInspector(inner, beforePdfCheck))
-            .AddScoped<PrepareDocument>()
-            .AddScoped<ProcessJob>());
+            .AddWorkerJobs()
+            .Decorate<IPdfInspector>(inner => new PausingPdfInspector(inner, beforePdfCheck)));
         return ValueTask.CompletedTask;
     }
 

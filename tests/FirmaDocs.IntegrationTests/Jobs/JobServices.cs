@@ -1,10 +1,14 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Signing;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
+using FirmaDocs.Infrastructure.Pdf;
 using FirmaDocs.Infrastructure.Persistence;
 using FirmaDocs.Infrastructure.Persistence.Seeding;
 using FirmaDocs.Infrastructure.Queue;
+using FirmaDocs.Infrastructure.Signing;
+using FirmaDocs.Infrastructure.Storage;
 using FirmaDocs.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +33,11 @@ internal static class JobServices
                 ["ConnectionStrings:Postgres"] = postgres,
                 ["ConnectionStrings:Redis"] = redis,
                 ["Storage:Root"] = storageRoot,
+
+                // The simulated provider answers at once and never fails; a test that needs failures replaces it.
+                ["SigningProvider:MinDelay"] = "00:00:00",
+                ["SigningProvider:MaxDelay"] = "00:00:00",
+                ["SigningProvider:FailureRate"] = "0",
             })
             .Build();
 
@@ -44,6 +53,18 @@ internal static class JobServices
 
         return services.BuildServiceProvider();
     }
+
+    /// <summary>What the worker's Program registers to process jobs. A test decorates or replaces services after it.</summary>
+    public static IServiceCollection AddWorkerJobs(this IServiceCollection services) => services
+        .AddJobTenant()
+        .AddLocalFileStorage()
+        .AddPdfInspector()
+        .AddSignedCopyGenerator()
+        .AddSimulatedSigningProvider()
+        .AddSingleton(SigningSettings.Default)
+        .AddScoped<PrepareDocument>()
+        .AddScoped<ApplySignature>()
+        .AddScoped<ProcessJob>();
 
     /// <summary>
     /// Saves a PDF and a document of client A in RECEIVED, with its "document.prepare" job, as POST /documents does.

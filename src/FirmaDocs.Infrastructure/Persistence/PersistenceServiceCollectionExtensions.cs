@@ -2,14 +2,13 @@ using FirmaDocs.Application.Clients;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Idempotency;
 using FirmaDocs.Application.Jobs;
-using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Application.Persistence;
+using FirmaDocs.Application.Signing;
 using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Infrastructure.Clients;
 using FirmaDocs.Infrastructure.Documents;
 using FirmaDocs.Infrastructure.Idempotency;
 using FirmaDocs.Infrastructure.Jobs;
-using FirmaDocs.Infrastructure.Mailbox;
 using FirmaDocs.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,9 +39,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IClientQueries, ClientQueries>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<IDocumentQueries, DocumentQueries>();
+        services.AddScoped<ISignerQueries, SignerQueries>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IOutbox, Outbox>();
-        services.AddScoped<IDemoMailbox, DemoMailbox>();
 
         return services;
     }

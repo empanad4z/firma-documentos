@@ -11,4 +11,7 @@ public enum FailureReason
 
     /// <summary>The platform failed while processing the document. Support can retry it.</summary>
     ProcessingError,
+
+    /// <summary>The signing provider failed in every automatic attempt (ADR 0005, ADR 0017). Support can retry it.</summary>
+    SigningProviderUnavailable,
 }

@@ -37,11 +37,7 @@ public sealed class SigningJobConsumerTests(PostgresFixture postgres, RedisFixtu
         services = JobServices.Build(connectionString, redis.ConnectionString, storageRoot, s =>
         {
             // What the worker's Program registers, plus the dispatcher's relay to publish the job.
-            s.AddJobTenant()
-                .AddLocalFileStorage()
-                .AddPdfInspector()
-                .AddScoped<PrepareDocument>()
-                .AddScoped<ProcessJob>()
+            s.AddWorkerJobs()
                 .AddScoped<PublishPendingJobs>();
             s.AddHealthChecks().AddDatabaseCheck();
         });

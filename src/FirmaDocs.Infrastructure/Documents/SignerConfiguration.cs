@@ -23,6 +23,8 @@ internal sealed class SignerConfiguration : IEntityTypeConfiguration<Signer>
             .HasConversion(email => email.Value, value => Email.Parse(value))
             .HasMaxLength(Email.MaxLength);
         builder.Property(signer => signer.Name).HasMaxLength(Signer.NameMaxLength);
+        builder.Property(signer => signer.SignatureReceipt).HasMaxLength(SignatureReceipt.IdMaxLength);
+        builder.Property(signer => signer.RejectionReason).HasMaxLength(Signer.RejectionReasonMaxLength);
 
         builder.HasIndex(signer => new { signer.DocumentId, signer.Position }).IsUnique();
 

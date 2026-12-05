@@ -29,6 +29,14 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
             file.Property(f => f.Length);
         });
 
+        // Null until the signature that completes the document generates it (ADR 0013).
+        builder.ComplexProperty(document => document.SignedFile, file =>
+        {
+            file.Property(f => f.Id);
+            file.Property(f => f.Sha256).HasMaxLength(DocumentFile.Sha256Length).IsFixedLength();
+            file.Property(f => f.Length);
+        });
+
         builder.Ignore(document => document.Events);
 
         builder.HasMany(document => document.Signers)

@@ -29,12 +29,8 @@ public sealed class ProcessJobTests(PostgresFixture postgres) : IAsyncLifetime
         connectionString = postgres.NewConnectionString("jobs");
         DemoKeys.New().MigrateAndSeed(connectionString);
         services = JobServices.Build(connectionString, storageRoot: storageRoot, configure: s => s
-            .AddJobTenant()
-            .AddLocalFileStorage()
-            .AddPdfInspector()
-            .Decorate<IPdfInspector>(inner => new PausingPdfInspector(inner, beforePdfCheck))
-            .AddScoped<PrepareDocument>()
-            .AddScoped<ProcessJob>());
+            .AddWorkerJobs()
+            .Decorate<IPdfInspector>(inner => new PausingPdfInspector(inner, beforePdfCheck)));
         return ValueTask.CompletedTask;
     }
 

@@ -7,7 +7,7 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 - Un archivo por decisión: `NNNN-titulo-en-kebab-case.md`, con número correlativo de cuatro dígitos según el orden en que se escribe.
 - Cada ADR parte de la [plantilla](plantilla.md) y debería caber en una página.
 - La documentación está en español; el código, sus identificadores y los mensajes de commit, en inglés.
-- Si una decisión cambia, no se edita la ADR original: se escribe una nueva que la referencia.
+- Si una decisión cambia, no se edita la ADR original: se escribe una nueva que la referencia, y el índice anota en la original qué ADR la reemplaza, en todo o en parte.
 
 ## Proceso
 
@@ -18,21 +18,23 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 
 ## Índice
 
-| Nº | Título | Fecha |
-|---|---|---|
-| [0001](0001-usar-dotnet-10-lts.md) | Usar .NET 10 (LTS) como plataforma del backend | 2026-12-04 |
-| [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 |
-| [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 |
-| [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 |
-| [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 |
-| [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 |
-| [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 |
-| [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 |
-| [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 |
-| [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 |
-| [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 |
-| [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 |
-| [0013](0013-guardar-los-pdfs-en-un-volumen-local.md) | Guardar los PDFs en un volumen local y generar la copia firmada al completar el documento | 2026-12-05 |
-| [0014](0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md) | Usar PdfPig para validar los PDFs y generar la copia firmada | 2026-12-05 |
-| [0015](0015-usar-idempotency-key-en-las-operaciones-que-crean.md) | Usar el header Idempotency-Key en las operaciones que crean | 2026-12-05 |
-| [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) | Emitir el token del firmante a pedido del cliente, con vencimiento | 2026-12-05 |
+| Nº | Título | Fecha | Reemplazada en parte por |
+|---|---|---|---|
+| [0001](0001-usar-dotnet-10-lts.md) | Usar .NET 10 (LTS) como plataforma del backend | 2026-12-04 | |
+| [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 | |
+| [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 | |
+| [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 | |
+| [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 | [0013](0013-guardar-los-pdfs-en-un-volumen-local.md), [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) |
+| [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 | |
+| [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 | [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) |
+| [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 | |
+| [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 | |
+| [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 | |
+| [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 | |
+| [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 | |
+| [0013](0013-guardar-los-pdfs-en-un-volumen-local.md) | Guardar los PDFs en un volumen local y generar la copia firmada al completar el documento | 2026-12-05 | |
+| [0014](0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md) | Usar PdfPig para validar los PDFs y generar la copia firmada | 2026-12-05 | |
+| [0015](0015-usar-idempotency-key-en-las-operaciones-que-crean.md) | Usar el header Idempotency-Key en las operaciones que crean | 2026-12-05 | |
+| [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) | Emitir el token del firmante a pedido del cliente, con vencimiento | 2026-12-05 | |
+| [0017](0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md) | Simular el proveedor de firma como un adaptador del worker | 2026-12-05 | |
+| [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) | Procesar un mensaje de la cola mientras su trabajo no esté completado | 2026-12-05 | |
