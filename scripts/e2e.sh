@@ -4,6 +4,8 @@
 #
 # It uses its own compose project and the values of .env.example, so it does not touch the development stack
 # or depend on a local .env. E2E_API_PORT changes the port published on this machine (default 18080).
+# The signing provider answers fast and never fails, so the flows finish in seconds; the integration tests cover
+# its failures (ADR 0017).
 
 set -euo pipefail
 
@@ -12,6 +14,11 @@ cd "$(dirname "$0")/.."
 readonly project="firmadocs-e2e"
 readonly newman_image="postman/newman:6.1.3-alpine"
 export API_PORT="${E2E_API_PORT:-18080}"
+
+# The shell's variables take precedence over --env-file.
+export SIGNING_PROVIDER_MIN_DELAY=00:00:00.100
+export SIGNING_PROVIDER_MAX_DELAY=00:00:00.500
+export SIGNING_PROVIDER_FAILURE_RATE=0
 
 compose() {
     docker compose --project-name "$project" --env-file .env.example "$@"

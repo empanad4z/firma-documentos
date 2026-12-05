@@ -107,6 +107,10 @@ services:
       target: worker
     environment:
       <<: [*database-connection, *redis-connection]
+      # Simulated signing provider (ADR 0017): each signature takes 1 to 10 s and 1 in 10 fails and is retried.
+      SigningProvider__MinDelay: ${SIGNING_PROVIDER_MIN_DELAY:-00:00:01}
+      SigningProvider__MaxDelay: ${SIGNING_PROVIDER_MAX_DELAY:-00:00:10}
+      SigningProvider__FailureRate: ${SIGNING_PROVIDER_FAILURE_RATE:-0.1}
     volumes:
       - documents:/data/documents
     depends_on:
