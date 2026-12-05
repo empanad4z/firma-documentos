@@ -10,7 +10,7 @@ internal static class DocumentFactory
 
     public static readonly Actor Client = new(ActorType.Client, Guid.Parse("11111111-1111-1111-1111-111111111111"));
 
-    public static readonly DocumentFile File = new(1, new string('a', DocumentFile.Sha256Length), 1024);
+    public static readonly DocumentFile File = new(Guid.CreateVersion7(), new string('a', DocumentFile.Sha256Length), 1024);
 
     public static NewSigner Signer(string rut, string name = "Ana Pérez") =>
         new(Rut.Parse(rut), name, Email.Parse("ana@example.com"));

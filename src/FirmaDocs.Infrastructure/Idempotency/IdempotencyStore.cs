@@ -7,7 +7,7 @@ namespace FirmaDocs.Infrastructure.Idempotency;
 internal sealed class IdempotencyStore(FirmaDocsDbContext dbContext) : IIdempotencyStore
 {
     // Without tracking, so the record that the current operation is adding does not hide the one already saved.
-    public Task<IdempotencyRecord?> FindAsync(Guid clientId, string key, CancellationToken cancellationToken) =>
+    public Task<IdempotencyRecord?> FindAsync(Guid clientId, Guid key, CancellationToken cancellationToken) =>
         dbContext.IdempotencyKeys
             .AsNoTracking()
             .SingleOrDefaultAsync(record => record.ClientId == clientId && record.Key == key, cancellationToken);

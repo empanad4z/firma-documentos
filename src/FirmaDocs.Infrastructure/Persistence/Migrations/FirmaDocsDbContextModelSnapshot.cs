@@ -87,9 +87,8 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
 
-                    b.Property<string>("Key")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
+                    b.Property<Guid>("Key")
+                        .HasColumnType("uuid")
                         .HasColumnName("key");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -277,23 +276,23 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "File", "FirmaDocs.Domain.Documents.Document.File#DocumentFile", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "OriginalFile", "FirmaDocs.Domain.Documents.Document.OriginalFile#DocumentFile", b1 =>
                         {
                             b1.IsRequired();
 
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("original_file_id");
+
                             b1.Property<long>("Length")
                                 .HasColumnType("bigint")
-                                .HasColumnName("file_length");
-
-                            b1.Property<int>("Revision")
-                                .HasColumnType("integer")
-                                .HasColumnName("file_revision");
+                                .HasColumnName("original_file_length");
 
                             b1.Property<string>("Sha256")
                                 .IsRequired()
                                 .HasMaxLength(64)
                                 .HasColumnType("character(64)")
-                                .HasColumnName("file_sha256")
+                                .HasColumnName("original_file_sha256")
                                 .IsFixedLength();
                         });
 

@@ -22,9 +22,9 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Version).IsConcurrencyToken();
 
         // Read-only properties are mapped only when named, so EF Core can pass them to the record's constructor.
-        builder.ComplexProperty(document => document.File, file =>
+        builder.ComplexProperty(document => document.OriginalFile, file =>
         {
-            file.Property(f => f.Revision);
+            file.Property(f => f.Id);
             file.Property(f => f.Sha256).HasMaxLength(DocumentFile.Sha256Length).IsFixedLength();
             file.Property(f => f.Length);
         });

@@ -27,11 +27,11 @@ public sealed class ReceiveDocument(
     public static readonly TimeSpan IdempotencyRetention = TimeSpan.FromHours(24);
 
     /// <param name="pdf">A seekable stream: it is read once for the fingerprint and once to store it.</param>
-    /// <param name="idempotencyKey">The request's Idempotency-Key header, if any.</param>
+    /// <param name="idempotencyKey">The request's Idempotency-Key header, if any (ADR 0015).</param>
     public async Task<ReceiveDocumentResult> ExecuteAsync(
         ReceiveDocumentCommand command,
         Stream pdf,
-        string? idempotencyKey,
+        Guid? idempotencyKey,
         CancellationToken cancellationToken)
     {
         if (currentActor.Actor is not { Type: ActorType.Client } client)
@@ -40,8 +40,8 @@ public sealed class ReceiveDocument(
         }
 
         var fingerprint = idempotencyKey is null ? null : Fingerprint(command, pdf);
-        if (idempotencyKey is not null
-            && await PreviousAnswer(client.Id, idempotencyKey, fingerprint!, cancellationToken) is { } previous)
+        if (idempotencyKey is { } key
+            && await PreviousAnswer(client.Id, key, fingerprint!, cancellationToken) is { } previous)
         {
             return previous;
         }
@@ -50,27 +50,27 @@ public sealed class ReceiveDocument(
         var id = Guid.CreateVersion7(now);
 
         // The file goes first: if saving the document fails, an orphan file is left instead of a document without its PDF.
-        var file = await storage.SaveAsync(client.Id, id, revision: 1, pdf, cancellationToken);
+        var file = await storage.SaveAsync(client.Id, id, pdf, cancellationToken);
         var document = Document.Receive(
             id, command.Details, command.SigningOrder, command.ExpiresAt, command.Signers, file, client, now);
         var received = ReceivedDocument.From(document);
 
         documents.Add(document);
-        if (idempotencyKey is not null)
+        if (idempotencyKey is { } newKey)
         {
             idempotencyKeys.Add(new IdempotencyRecord(
-                client.Id, idempotencyKey, Operation, fingerprint!, JsonSerializer.Serialize(received), now, now + IdempotencyRetention));
+                client.Id, newKey, Operation, fingerprint!, JsonSerializer.Serialize(received), now, now + IdempotencyRetention));
         }
 
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        catch (IdempotencyKeyTakenException) when (idempotencyKey is not null)
+        catch (IdempotencyKeyTakenException) when (idempotencyKey is { } takenKey)
         {
             // A request with the same key was being processed at the same time and saved first: answer as it did.
-            await storage.DeleteAsync(client.Id, id, file.Revision, cancellationToken);
-            return await PreviousAnswer(client.Id, idempotencyKey, fingerprint!, cancellationToken)
+            await storage.DeleteAsync(client.Id, id, file.Id, cancellationToken);
+            return await PreviousAnswer(client.Id, takenKey, fingerprint!, cancellationToken)
                 ?? throw new InvalidOperationException("The idempotency key was taken but cannot be found.");
         }
 
@@ -79,7 +79,7 @@ public sealed class ReceiveDocument(
 
     private async Task<ReceiveDocumentResult?> PreviousAnswer(
         Guid clientId,
-        string key,
+        Guid key,
         string fingerprint,
         CancellationToken cancellationToken)
     {

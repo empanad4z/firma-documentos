@@ -18,7 +18,6 @@ internal sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<
         builder.ToTable("idempotency_keys");
 
         builder.HasKey(record => new { record.ClientId, record.Key }).HasName(PrimaryKeyName);
-        builder.Property(record => record.Key).HasMaxLength(IdempotencyRecord.KeyMaxLength);
         builder.Property(record => record.Operation).HasMaxLength(50);
         builder.Property(record => record.Fingerprint).HasMaxLength(64).IsFixedLength();
         builder.Property(record => record.Response).HasColumnType("jsonb");

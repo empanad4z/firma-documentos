@@ -28,9 +28,9 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     version = table.Column<int>(type: "integer", nullable: false),
-                    file_length = table.Column<long>(type: "bigint", nullable: false),
-                    file_revision = table.Column<int>(type: "integer", nullable: false),
-                    file_sha256 = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false)
+                    original_file_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    original_file_length = table.Column<long>(type: "bigint", nullable: false),
+                    original_file_sha256 = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -48,7 +48,7 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     client_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    key = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
+                    key = table.Column<Guid>(type: "uuid", nullable: false),
                     operation = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     fingerprint = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
                     response = table.Column<string>(type: "jsonb", nullable: false),

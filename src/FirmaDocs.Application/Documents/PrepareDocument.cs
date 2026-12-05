@@ -20,7 +20,7 @@ public sealed class PrepareDocument(IDocumentRepository documents, IDocumentStor
         }
 
         bool readable;
-        await using (var pdf = await storage.OpenReadAsync(document.ClientId, document.Id, document.File.Revision, cancellationToken))
+        await using (var pdf = await storage.OpenReadAsync(document.ClientId, document.Id, document.OriginalFile.Id, cancellationToken))
         {
             readable = pdfInspector.IsReadable(pdf);
         }

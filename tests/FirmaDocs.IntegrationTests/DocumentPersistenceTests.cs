@@ -121,7 +121,7 @@ public sealed class DocumentPersistenceTests(PostgresFixture postgres) : IAsyncL
             SigningOrder.Parallel,
             expiresAt: null,
             [new NewSigner(Rut.Parse("12.345.678-5"), "Ana Pérez", Email.Parse("ana@example.com"))],
-            new DocumentFile(1, new string('a', DocumentFile.Sha256Length), 1024),
+            new DocumentFile(Guid.CreateVersion7(), new string('a', DocumentFile.Sha256Length), 1024),
             new Actor(ActorType.Client, clientId),
             Now);
 

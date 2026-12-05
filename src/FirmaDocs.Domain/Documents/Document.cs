@@ -21,7 +21,7 @@ public sealed class Document
     private Document()
     {
         Title = string.Empty;
-        File = null!;
+        OriginalFile = null!;
     }
 
     private Document(
@@ -30,7 +30,7 @@ public sealed class Document
         DocumentDetails details,
         SigningOrder signingOrder,
         DateTimeOffset? expiresAt,
-        DocumentFile file,
+        DocumentFile originalFile,
         DateTimeOffset now)
     {
         Id = id;
@@ -41,7 +41,7 @@ public sealed class Document
         Metadata = details.Metadata;
         SigningOrder = signingOrder;
         ExpiresAt = expiresAt;
-        File = file;
+        OriginalFile = originalFile;
         Status = DocumentStatus.Received;
         CreatedAt = now;
         UpdatedAt = now;
@@ -72,8 +72,8 @@ public sealed class Document
     /// <summary>Set when the document is FAILED.</summary>
     public FailureReason? FailureReason { get; private set; }
 
-    /// <summary>The current version of the PDF.</summary>
-    public DocumentFile File { get; private set; }
+    /// <summary>The PDF the client sent. Every signature is applied to it (ADR 0013).</summary>
+    public DocumentFile OriginalFile { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -102,13 +102,13 @@ public sealed class Document
         SigningOrder signingOrder,
         DateTimeOffset? expiresAt,
         IReadOnlyList<NewSigner> signers,
-        DocumentFile file,
+        DocumentFile originalFile,
         Actor client,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(signers);
-        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(originalFile);
         RequireActor(client, ActorType.Client);
         ArgumentException.ThrowIfNullOrWhiteSpace(details.Title);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(details.Title.Length, TitleMaxLength, nameof(details));
@@ -130,7 +130,7 @@ public sealed class Document
             throw new ArgumentOutOfRangeException(nameof(expiresAt), "The expiration date must be in the future.");
         }
 
-        var document = new Document(id, client.Id, details, signingOrder, expiresAt, file, now);
+        var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, now);
         document.signers.AddRange(signers.Select((signer, index) => new Signer(id, client.Id, signer, index + 1, now)));
         document.events.Add(new DocumentReceived(id, client.Id, client, now));
         return document;
