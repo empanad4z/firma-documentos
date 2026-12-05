@@ -1,3 +1,4 @@
 # Normalize line endings; shell scripts keep LF so they run inside Linux containers even from a Windows checkout.
 * text=auto
 *.sh text eol=lf
+*.pdf binary
