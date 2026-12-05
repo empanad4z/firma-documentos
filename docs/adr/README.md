@@ -36,3 +36,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0014](0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md) | Usar PdfPig para validar los PDFs y generar la copia firmada | 2026-12-05 |
 | [0015](0015-usar-idempotency-key-en-las-operaciones-que-crean.md) | Usar el header Idempotency-Key en las operaciones que crean | 2026-12-05 |
 | [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) | Emitir el token del firmante a pedido del cliente, con vencimiento | 2026-12-05 |
+| [0017](0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md) | Simular el proveedor de firma como un adaptador del worker | 2026-12-05 |
