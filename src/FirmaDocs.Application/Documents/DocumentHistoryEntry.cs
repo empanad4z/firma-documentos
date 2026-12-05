@@ -22,7 +22,8 @@ public sealed class DocumentHistoryEntry
         DocumentStatus? toStatus,
         Actor actor,
         DateTimeOffset occurredAt,
-        FailureReason? failureReason = null)
+        FailureReason? failureReason = null,
+        Guid? signerId = null)
     {
         Id = Guid.CreateVersion7(occurredAt);
         ClientId = clientId;
@@ -34,6 +35,7 @@ public sealed class DocumentHistoryEntry
         ActorId = actor.Type == Domain.Actors.ActorType.System ? null : actor.Id;
         OccurredAt = occurredAt;
         FailureReason = failureReason;
+        SignerId = signerId;
     }
 
     public Guid Id { get; private set; }
@@ -56,4 +58,7 @@ public sealed class DocumentHistoryEntry
     public DateTimeOffset OccurredAt { get; private set; }
 
     public FailureReason? FailureReason { get; private set; }
+
+    /// <summary>The signer the entry is about, when it is about one.</summary>
+    public Guid? SignerId { get; private set; }
 }

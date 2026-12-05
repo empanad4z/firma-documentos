@@ -6,4 +6,5 @@ public enum HistoryEvent
     DocumentReceived,
     DocumentPrepared,
     DocumentFailed,
+    SignerTokenIssued,
 }

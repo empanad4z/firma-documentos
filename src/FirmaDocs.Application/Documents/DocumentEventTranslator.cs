@@ -26,6 +26,11 @@ public static class DocumentEventTranslator
             History(failed, HistoryEvent.DocumentFailed, failed.From, DocumentStatus.Failed, failed.Reason),
             []),
 
+        // The client asked for it, so it is not notified (ADR 0016). No state changes.
+        SignerTokenIssued issued => new(
+            History(issued, HistoryEvent.SignerTokenIssued, from: null, to: null, signerId: issued.SignerId),
+            []),
+
         _ => throw new NotSupportedException($"No translation for {change.GetType().Name}."),
     };
 
@@ -33,9 +38,10 @@ public static class DocumentEventTranslator
         DocumentEvent change,
         HistoryEvent @event,
         DocumentStatus? from,
-        DocumentStatus to,
-        FailureReason? reason = null) =>
-        new(change.ClientId, change.DocumentId, @event, from, to, change.Actor, change.OccurredAt, reason);
+        DocumentStatus? to,
+        FailureReason? reason = null,
+        Guid? signerId = null) =>
+        new(change.ClientId, change.DocumentId, @event, from, to, change.Actor, change.OccurredAt, reason, signerId);
 }
 
 /// <summary>What a single domain event leaves behind.</summary>
