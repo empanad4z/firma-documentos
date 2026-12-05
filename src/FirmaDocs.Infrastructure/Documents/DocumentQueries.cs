@@ -28,7 +28,7 @@ internal sealed class DocumentQueries(FirmaDocsDbContext dbContext) : IDocumentQ
                 document.UpdatedAt,
                 Signers = document.Signers
                     .OrderBy(signer => signer.Position)
-                    .Select(signer => new { signer.Id, signer.Rut, signer.Name, signer.Email, signer.Position, signer.Status })
+                    .Select(signer => new { signer.Id, signer.Rut, signer.Name, signer.Email, signer.Position, signer.Status, signer.TokenExpiresAt })
                     .ToList(),
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -50,7 +50,8 @@ internal sealed class DocumentQueries(FirmaDocsDbContext dbContext) : IDocumentQ
                 entry.ActorType,
                 entry.ActorId,
                 entry.OccurredAt,
-                entry.FailureReason))
+                entry.FailureReason,
+                entry.SignerId))
             .ToListAsync(cancellationToken);
 
         return new DocumentView(
@@ -66,7 +67,7 @@ internal sealed class DocumentQueries(FirmaDocsDbContext dbContext) : IDocumentQ
             document.CreatedAt,
             document.UpdatedAt,
             [.. document.Signers.Select(signer => new SignerView(
-                signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Position, signer.Status))],
+                signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Position, signer.Status, signer.TokenExpiresAt))],
             history);
     }
 }

@@ -19,6 +19,11 @@ internal sealed class DocumentHistoryEntryConfiguration : IEntityTypeConfigurati
             .HasForeignKey(entry => entry.DocumentId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<Signer>()
+            .WithMany()
+            .HasForeignKey(entry => entry.SignerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(entry => new { entry.DocumentId, entry.OccurredAt });
     }
 }

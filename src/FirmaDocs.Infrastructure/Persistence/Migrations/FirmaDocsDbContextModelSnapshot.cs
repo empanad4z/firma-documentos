@@ -67,6 +67,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
 
+                    b.Property<Guid?>("SignerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("signer_id");
+
                     b.Property<string>("ToStatus")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
@@ -74,6 +78,9 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_document_history");
+
+                    b.HasIndex("SignerId")
+                        .HasDatabaseName("ix_document_history_signer_id");
 
                     b.HasIndex("DocumentId", "OccurredAt")
                         .HasDatabaseName("ix_document_history_document_id_occurred_at");
@@ -188,6 +195,65 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_outbox_messages_document_id");
 
                     b.ToTable("outbox_messages", (string)null);
+                });
+
+            modelBuilder.Entity("FirmaDocs.Application.Mailbox.MailboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("document_title");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("SignerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("signer_id");
+
+                    b.Property<string>("SignerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("signer_name");
+
+                    b.Property<string>("To")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("to");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(47)
+                        .HasColumnType("character varying(47)")
+                        .HasColumnName("token");
+
+                    b.Property<DateTimeOffset>("TokenExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("token_expires_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_demo_mailbox");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_demo_mailbox_document_id");
+
+                    b.ToTable("demo_mailbox", (string)null);
                 });
 
             modelBuilder.Entity("FirmaDocs.Domain.Clients.Client", b =>
@@ -347,8 +413,21 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<DateTimeOffset?>("TokenExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("token_expires_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
                     b.HasKey("Id")
                         .HasName("pk_signers");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_signers_token_hash");
 
                     b.HasIndex("DocumentId", "Position")
                         .IsUnique()
@@ -449,6 +528,12 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_document_history_documents_document_id");
+
+                    b.HasOne("FirmaDocs.Domain.Documents.Signer", null)
+                        .WithMany()
+                        .HasForeignKey("SignerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_document_history_signer_signer_id");
                 });
 
             modelBuilder.Entity("FirmaDocs.Application.Idempotency.IdempotencyRecord", b =>
@@ -469,6 +554,16 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_outbox_messages_documents_document_id");
+                });
+
+            modelBuilder.Entity("FirmaDocs.Application.Mailbox.MailboxMessage", b =>
+                {
+                    b.HasOne("FirmaDocs.Domain.Documents.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_demo_mailbox_documents_document_id");
                 });
 
             modelBuilder.Entity("FirmaDocs.Domain.Documents.Document", b =>

@@ -25,5 +25,9 @@ internal sealed class SignerConfiguration : IEntityTypeConfiguration<Signer>
         builder.Property(signer => signer.Name).HasMaxLength(Signer.NameMaxLength);
 
         builder.HasIndex(signer => new { signer.DocumentId, signer.Position }).IsUnique();
+
+        // A signer is found by the hash of its token (ADR 0007); only the current one is stored (ADR 0016).
+        builder.Property(signer => signer.TokenHash).HasMaxLength(Signer.TokenHashLength);
+        builder.HasIndex(signer => signer.TokenHash).IsUnique();
     }
 }

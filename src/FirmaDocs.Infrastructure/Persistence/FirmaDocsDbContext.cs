@@ -2,6 +2,7 @@ using System.Diagnostics;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Idempotency;
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Domain.Clients;
 using FirmaDocs.Domain.Documents;
@@ -36,6 +37,8 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public DbSet<IdempotencyRecord> IdempotencyKeys => Set<IdempotencyRecord>();
+
+    public DbSet<MailboxMessage> MailboxMessages => Set<MailboxMessage>();
 
     // Read on every query, so each context filters by its own client.
     private Guid? CurrentClientId => tenant.ClientId;

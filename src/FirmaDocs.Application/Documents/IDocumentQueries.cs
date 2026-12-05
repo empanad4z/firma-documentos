@@ -26,9 +26,18 @@ public sealed record DocumentView(
     IReadOnlyList<SignerView> Signers,
     IReadOnlyList<HistoryEntryView> History);
 
-public sealed record SignerView(Guid Id, string Rut, string Name, string Email, int Position, SignerStatus Status);
+/// <param name="TokenExpiresAt">When the signer's current token stops working; null if none was issued (ADR 0016).</param>
+public sealed record SignerView(
+    Guid Id,
+    string Rut,
+    string Name,
+    string Email,
+    int Position,
+    SignerStatus Status,
+    DateTimeOffset? TokenExpiresAt);
 
 /// <param name="ActorId">Null when the system did it.</param>
+/// <param name="SignerId">The signer the entry is about, when it is about one.</param>
 public sealed record HistoryEntryView(
     HistoryEvent Event,
     DocumentStatus? FromStatus,
@@ -36,4 +45,5 @@ public sealed record HistoryEntryView(
     ActorType ActorType,
     Guid? ActorId,
     DateTimeOffset OccurredAt,
-    FailureReason? FailureReason);
+    FailureReason? FailureReason,
+    Guid? SignerId);
