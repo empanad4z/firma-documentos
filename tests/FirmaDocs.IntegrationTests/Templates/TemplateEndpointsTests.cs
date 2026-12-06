@@ -1,6 +1,8 @@
 using System.Net;
+using FirmaDocs.Application.Templates;
 using FirmaDocs.IntegrationTests.Documents;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using static FirmaDocs.IntegrationTests.Documents.DocumentApi;
 
 namespace FirmaDocs.IntegrationTests.Templates;
@@ -10,6 +12,7 @@ namespace FirmaDocs.IntegrationTests.Templates;
 public sealed class TemplateEndpointsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private readonly DemoKeys keys = DemoKeys.New();
+    private readonly Hook afterTemplateRead = new();
     private string connectionString = string.Empty;
     private WebApplicationFactory<Program>? factory;
     private HttpClient client = null!;
@@ -35,8 +38,10 @@ public sealed class TemplateEndpointsTests(PostgresFixture postgres) : IAsyncLif
         connectionString = postgres.NewConnectionString("api_template");
         keys.MigrateAndSeed(connectionString);
 
-        factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Postgres", connectionString));
+        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:Postgres", connectionString)
+            .ConfigureTestServices(services => services
+                .Decorate<ITemplateRepository>(inner => new PausingTemplateRepository(inner, afterTemplateRead))));
         client = factory.CreateClient();
         api = new DocumentApi(client);
         return ValueTask.CompletedTask;
@@ -100,6 +105,36 @@ public sealed class TemplateEndpointsTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal("PARALLEL", shown["signingOrder"]!.GetValue<string>());
         Assert.Equal(["Trabajador", "Gerente"], shown["roles"]!.AsArray().Select(role => role!["name"]!.GetValue<string>()));
         Assert.Null(shown["roles"]![1]!["signer"]);
+    }
+
+    [Fact]
+    public async Task Of_two_replacements_at_the_same_time_the_last_one_wins_whole()
+    {
+        var id = await Create(keys.ClientA);
+        var firstRead = new Checkpoint();
+        afterTemplateRead.Pause = firstRead.PassAsync;
+
+        // The first replacement changes only the name, and has read the template when the second one starts.
+        var renaming = api.Put($"/templates/{id}", keys.ClientA, LaborContract("Contrato indefinido"));
+        await firstRead.Reached;
+        afterTemplateRead.Pause = null;
+
+        // The second one changes only the roles, and saves first.
+        var withOtherRoles = await api.Put($"/templates/{id}", keys.ClientA, new
+        {
+            name = "Contrato laboral",
+            signingOrder = "SEQUENTIAL",
+            roles = new object[] { new { name = "Trabajador" }, new { name = "Directora" } },
+        });
+        Assert.Equal(HttpStatusCode.OK, withOtherRoles.StatusCode);
+
+        firstRead.Release();
+        Assert.Equal(HttpStatusCode.OK, (await renaming).StatusCode);
+
+        // The last one saved is whole: its name with its own roles, not the other request's.
+        var shown = await Json(await api.Get($"/templates/{id}", keys.ClientA));
+        Assert.Equal("Contrato indefinido", shown["name"]!.GetValue<string>());
+        Assert.Equal(["Trabajador", "RR. HH.", "Gerente"], shown["roles"]!.AsArray().Select(role => role!["name"]!.GetValue<string>()));
     }
 
     [Fact]

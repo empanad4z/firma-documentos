@@ -1,7 +1,9 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Mailbox;
+using FirmaDocs.Application.Templates;
 using FirmaDocs.Domain.Documents;
+using FirmaDocs.Domain.Templates;
 
 namespace FirmaDocs.IntegrationTests;
 
@@ -110,4 +112,24 @@ internal sealed class PausingOutbox(IOutbox inner, Hook afterNoticesLocked) : IO
 
     public Task<int> DeleteFailedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
         inner.DeleteFailedBeforeAsync(cutoff, cancellationToken);
+}
+
+/// <summary>
+/// Pauses after a template is read for a change: a replacement that pauses here saves after another one that read the
+/// same template, and must still leave its own definition whole (ADR 0023).
+/// </summary>
+internal sealed class PausingTemplateRepository(ITemplateRepository inner, Hook afterRead) : ITemplateRepository
+{
+    public async Task<FlowTemplate?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var template = await inner.FindAsync(id, cancellationToken);
+        await afterRead.WaitAsync();
+        return template;
+    }
+
+    public void Add(FlowTemplate template) => inner.Add(template);
+
+    public void Update(FlowTemplate template) => inner.Update(template);
+
+    public void Remove(FlowTemplate template) => inner.Remove(template);
 }

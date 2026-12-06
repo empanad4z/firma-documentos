@@ -21,6 +21,7 @@ public sealed class ReplaceTemplate(ITemplateRepository templates, IUnitOfWork u
         }
 
         template.Replace(definition, client, time.GetUtcNow());
+        templates.Update(template);
         try
         {
             await unitOfWork.SaveChangesAsync(cancellationToken);
