@@ -15,6 +15,10 @@ public interface IDocumentQueries
 }
 
 /// <summary>The detail of a document. Not sealed: support's view adds the client and the deletion mark.</summary>
+/// <param name="Version">
+/// Grows with every change (ADR 0010). Each notice carries the version it leaves the document in, so the client
+/// discards one older than what it already knows (ADR 0020).
+/// </param>
 public record DocumentView(
     Guid Id,
     string Title,
@@ -25,6 +29,7 @@ public record DocumentView(
     DateTimeOffset? ExpiresAt,
     DocumentStatus Status,
     FailureReason? FailureReason,
+    int Version,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<SignerView> Signers,

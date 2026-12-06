@@ -34,6 +34,7 @@ internal static class DocumentReads
                 document.ExpiresAt,
                 document.Status,
                 document.FailureReason,
+                document.Version,
                 document.CreatedAt,
                 document.UpdatedAt,
                 document.DeletedAt,
@@ -88,6 +89,7 @@ internal static class DocumentReads
             document.ExpiresAt,
             document.Status,
             document.FailureReason,
+            document.Version,
             document.CreatedAt,
             document.UpdatedAt,
             [.. document.Signers.Select(signer => new SignerView(

@@ -90,6 +90,27 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
         }
     }
 
+    // ADR 0021: notices never go through Redis; the notifier reads them from the outbox.
+    [Fact]
+    public async Task Notices_are_never_published_in_the_queue()
+    {
+        var jobId = await ReceiveDocument();
+        var notice = OutboxMessage.Notice(
+            "document.status_changed", DemoData.ClientAId, (await LoadJob(jobId)).DocumentId, "{}", traceId: null, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await using (var db = TestDatabase.Open(connectionString, tenant: null))
+        {
+            db.OutboxMessages.Add(notice);
+            await db.SaveChangesAsync(Cancellation);
+        }
+
+        Assert.Equal(1, await Publish());
+
+        Assert.Equal(OutboxStatus.Sent, (await LoadJob(jobId)).Status);
+        var stored = await LoadJob(notice.Id);
+        Assert.Equal((OutboxStatus.Pending, 0), (stored.Status, stored.Attempt));
+        Assert.Empty(await EntriesOf(notice.Id));
+    }
+
     [Fact]
     public async Task The_queue_remembers_published_jobs_for_an_hour()
     {
@@ -122,7 +143,7 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
         await using var db = TestDatabase.Open(connectionString, DemoData.ClientAId);
         db.Documents.Add(document);
         await db.SaveChangesAsync(Cancellation);
-        return (await db.OutboxMessages.SingleAsync(job => job.DocumentId == document.Id, Cancellation)).Id;
+        return (await db.OutboxMessages.SingleAsync(job => job.DocumentId == document.Id && job.Kind == OutboxKind.Job, Cancellation)).Id;
     }
 
     private async Task<OutboxMessage> LoadJob(Guid jobId)

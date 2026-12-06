@@ -168,6 +168,21 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("document_id");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_error");
+
+                    b.Property<string>("Payload")
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -196,12 +211,12 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
-                    b.HasIndex("AvailableAt")
-                        .HasDatabaseName("ix_outbox_messages_available_at")
-                        .HasFilter("status = 'Pending'");
-
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_outbox_messages_document_id");
+
+                    b.HasIndex("Kind", "AvailableAt")
+                        .HasDatabaseName("ix_outbox_messages_kind_available_at")
+                        .HasFilter("status = 'Pending'");
 
                     b.ToTable("outbox_messages", (string)null);
                 });

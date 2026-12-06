@@ -100,10 +100,11 @@ internal static class JobServices
         return giveUp ? await processJob.GiveUpAsync(message, Cancellation) : await processJob.ExecuteAsync(message, Cancellation);
     }
 
-    /// <summary>The document's "document.prepare" job, as it is now in the outbox.</summary>
+    /// <summary>The document's "document.prepare" job, as it is now in the outbox; its notices are left out.</summary>
     public static async Task<OutboxMessage> JobOfAsync(string connectionString, Guid documentId)
     {
         await using var db = TestDatabase.Open(connectionString, tenant: null);
-        return await db.OutboxMessages.AsNoTracking().SingleAsync(job => job.DocumentId == documentId, Cancellation);
+        return await db.OutboxMessages.AsNoTracking()
+            .SingleAsync(job => job.DocumentId == documentId && job.Kind == OutboxKind.Job, Cancellation);
     }
 }

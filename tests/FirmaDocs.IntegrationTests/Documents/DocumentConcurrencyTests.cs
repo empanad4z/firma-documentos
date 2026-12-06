@@ -283,6 +283,28 @@ public sealed class DocumentConcurrencyTests(PostgresFixture postgres) : IAsyncL
         }
     }
 
+    // ADR 0004 and ADR 0020: the notice is saved in the change's transaction, so the cancellation that loses the race
+    // leaves none.
+    [Fact]
+    public async Task Two_cancellations_at_once_leave_a_single_notice()
+    {
+        var (documentId, _) = await ReceiveDocument();
+        var bothRead = new Rendezvous(2);
+        afterDocumentRead.Pause = bothRead.ArriveAsync;
+
+        var responses = await Task.WhenAll(
+            Task.Run(() => api.Post($"/documents/{documentId}/cancel", keys.ClientA), Cancellation),
+            Task.Run(() => api.Post($"/documents/{documentId}/cancel", keys.ClientA), Cancellation));
+        afterDocumentRead.Pause = null;
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        await using var db = TestDatabase.Open(connectionString, tenant: null);
+        var notice = await db.OutboxMessages.AsNoTracking()
+            .SingleAsync(message => message.Kind == OutboxKind.Notice && message.DocumentId == documentId, Cancellation);
+        Assert.Contains("\"status\":\"CANCELLED\"", notice.Payload, StringComparison.Ordinal);
+    }
+
     private static string TokenPath(Guid documentId, Guid signerId) => $"/documents/{documentId}/signers/{signerId}/token";
 
     /// <returns>The document's id and its signers' ids in signing order.</returns>

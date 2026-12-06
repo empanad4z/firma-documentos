@@ -10,11 +10,11 @@ internal sealed class Outbox(FirmaDocsDbContext dbContext) : IOutbox
         dbContext.OutboxMessages.SingleOrDefaultAsync(message => message.Id == jobId, cancellationToken);
 
     // The outbox is internal and serves every client, so this SQL has no client filter (ADR 0008 covers client data).
-    public async Task<IReadOnlyList<OutboxMessage>> LockDueAsync(DateTimeOffset now, int count, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<OutboxMessage>> LockDueJobsAsync(DateTimeOffset now, int count, CancellationToken cancellationToken) =>
         await dbContext.OutboxMessages
             .FromSql($"""
                 SELECT * FROM outbox_messages
-                WHERE status = 'Pending' AND available_at <= {now}
+                WHERE kind = 'Job' AND status = 'Pending' AND available_at <= {now}
                 ORDER BY available_at
                 LIMIT {count}
                 FOR UPDATE SKIP LOCKED

@@ -19,7 +19,7 @@ public sealed class PublishPendingJobs(IOutbox outbox, IJobQueue queue, IUnitOfW
 
         // If publishing fails halfway, the transaction rolls back and the published jobs are published again later;
         // the queue discards the repeated ones (ADR 0005).
-        var jobs = await outbox.LockDueAsync(now, BatchSize, cancellationToken);
+        var jobs = await outbox.LockDueJobsAsync(now, BatchSize, cancellationToken);
         foreach (var job in jobs)
         {
             await queue.PublishAsync(JobMessage.From(job), cancellationToken);
