@@ -38,6 +38,9 @@ internal sealed class DocumentApi(HttpClient client)
     public Task<HttpResponseMessage> Post(string path, string apiKey, object body) =>
         SendWithKey(HttpMethod.Post, path, apiKey, JsonContent.Create(body));
 
+    public Task<HttpResponseMessage> Put(string path, string apiKey, object body) =>
+        SendWithKey(HttpMethod.Put, path, apiKey, JsonContent.Create(body));
+
     /// <summary>A JSON Merge Patch (RFC 7396), sent as written.</summary>
     public Task<HttpResponseMessage> Patch(string path, string apiKey, string json) =>
         SendWithKey(HttpMethod.Patch, path, apiKey, new StringContent(json, Encoding.UTF8, "application/merge-patch+json"));

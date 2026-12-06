@@ -38,6 +38,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddScoped<ICurrentTenant>(_ => NoTenant.Instance);
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IClientQueries, ClientQueries>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<IDocumentQueries, DocumentQueries>();
