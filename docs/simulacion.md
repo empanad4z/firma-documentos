@@ -53,6 +53,7 @@ Los del sistema se cambian en el compose principal ([Operación](operacion.md#co
 
 ```sh
 docker compose up -d --scale worker=4                                        # más réplicas del worker
+WORKER_MAX_CONCURRENT_JOBS=16 docker compose up -d --scale worker=2          # más trabajos a la vez en cada réplica
 SIGNING_PROVIDER_FAILURE_RATE=0.5 docker compose up -d --scale worker=2      # un proveedor de firma más inestable
 ```
 
@@ -66,11 +67,11 @@ SIGNING_PROVIDER_FAILURE_RATE=0.5 docker compose up -d --scale worker=2      # u
 | Flujo | Eventos por minuto | PostgreSQL | Documentos recibidos, firmas pedidas y aplicadas, completados y rechazados, desde el historial |
 | Flujo | Tiempo de firma | PostgreSQL | p50 y p95 desde que el firmante pide firmar hasta que se aplica: espera en la cola, la firma del proveedor y los reintentos |
 | Cola de trabajos | Trabajos en `signing:jobs` | Redis | Los que esperan un worker y los que están en curso ([ADR 0005](adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)) |
-| Cola de trabajos | Trabajos en curso por réplica | Redis y cAdvisor | Cuántos tiene cada réplica del worker, que toma hasta 4 a la vez (línea roja): una réplica pegada a 4 está saturada |
+| Cola de trabajos | Trabajos en curso por réplica | Redis y cAdvisor | Cuántos tiene cada réplica del worker, que toma hasta `WORKER_MAX_CONCURRENT_JOBS` a la vez (línea roja): una réplica pegada a la línea está saturada |
 | Procesos | CPU y memoria por contenedor | cAdvisor | Cada proceso del sistema y cada réplica: API, workers, dispatcher, notifier, PostgreSQL y Redis |
 | Simulador | Solicitudes por segundo y latencia p95 | k6 | Lo que el simulador pide a la API, por ruta, y cuánto tarda en responder |
 
-Cada panel tiene una descripción en su ícono ⓘ. El consumidor de cada worker en Redis es el hostname de su contenedor, su ID corto; el panel lo cruza con el nombre que da cAdvisor.
+Cada panel tiene una descripción en su ícono ⓘ. La línea roja de los trabajos en curso es el valor de «Trabajos por réplica del worker», arriba del panel (4): si se cambia `WORKER_MAX_CONCURRENT_JOBS`, escribir ahí el mismo valor. El consumidor de cada worker en Redis es el hostname de su contenedor, su ID corto; el panel lo cruza con el nombre que da cAdvisor.
 
 ## Experimentos
 

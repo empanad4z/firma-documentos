@@ -458,7 +458,7 @@
     {
       "type": "timeseries",
       "title": "Trabajos en curso por réplica del worker",
-      "description": "Mensajes entregados a cada réplica y sin confirmar: cada una toma hasta 4 a la vez (línea roja). Los de un worker caído aparecen como «sin contenedor» hasta que otra réplica los reclama: después de 60 s sin actividad y a medida que tiene cupo (ADR 0005).",
+      "description": "Mensajes entregados a cada réplica y sin confirmar: cada una toma hasta WORKER_MAX_CONCURRENT_JOBS a la vez (línea roja, el valor de «Trabajos por réplica del worker» arriba del panel). Los de un worker caído aparecen como «sin contenedor» hasta que otra réplica los reclama: después de 60 s sin actividad y a medida que tiene cupo (ADR 0005).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -474,6 +474,17 @@
           "expr": "sum by (consumer, name) (redis_stream_group_consumer_messages_pending{group=\"workers\"} * on (consumer) group_left (name) (0 * max by (consumer, name) (label_replace(time() - container_last_seen{container_label_com_docker_compose_service=\"worker\"} < 30, \"consumer\", \"$1\", \"id\", \".*docker[-/]([0-9a-f]{12})[0-9a-f]*.*\")) + 1)) or on (consumer) label_replace(redis_stream_group_consumer_messages_pending{group=\"workers\"} > 0, \"name\", \"$1 (sin contenedor)\", \"consumer\", \"(.*)\")",
           "legendFormat": "{{name}}",
           "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "vector($max_jobs)",
+          "legendFormat": "límite",
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -483,27 +494,45 @@
             "lineWidth": 2,
             "fillOpacity": 10,
             "showPoints": "never",
-            "spanNulls": true,
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
+            "spanNulls": true
           },
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
               {
-                "color": "transparent",
-                "value": null
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
               },
               {
-                "color": "red",
-                "value": 4
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
               }
             ]
           }
-        },
-        "overrides": []
+        ]
       },
       "options": {
         "legend": {
@@ -764,7 +793,27 @@
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "type": "textbox",
+        "name": "max_jobs",
+        "label": "Trabajos por réplica del worker",
+        "description": "WORKER_MAX_CONCURRENT_JOBS del compose principal (4 por omisión): la línea roja de «Trabajos en curso por réplica del worker». Si se cambia, escribir aquí el mismo valor.",
+        "query": "4",
+        "current": {
+          "text": "4",
+          "value": "4"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "4",
+            "value": "4"
+          }
+        ],
+        "hide": 0
+      }
+    ]
   },
   "annotations": {
     "list": []
