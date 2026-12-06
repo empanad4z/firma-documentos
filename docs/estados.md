@@ -77,7 +77,7 @@ stateDiagram-v2
 
 ### Transiciones
 
-"Aviso" indica si se avisa al cliente en su URL.
+"Aviso" indica si se avisa al cliente en su URL, con `document.status_changed` ([ADR 0020](adr/0020-avisar-al-cliente-con-webhooks-firmados.md)).
 
 | Desde | Hacia | Disparador | Quién | ¿Aviso? |
 |---|---|---|---|---|
@@ -172,7 +172,7 @@ stateDiagram-v2
 | `SIGNING` | `INTERRUPTED` | El documento pasa a `CANCELLED` o `REJECTED` | Quien cancela o rechaza |
 | `FAILED` | `SIGNING` | Reintentar, antes de la fecha | Soporte |
 
-Pendiente: si los cambios del firmante también se avisan al cliente.
+De los cambios del firmante, solo la firma aplicada (`SIGNING` → `SIGNED`) se avisa al cliente, con `signature.applied`: en un flujo en orden, así sabe cuándo emitir el token del siguiente firmante. Los demás no se avisan por sí solos; los que cambian el estado del documento llegan en el aviso del documento ([ADR 0020](adr/0020-avisar-al-cliente-con-webhooks-firmados.md)).
 
 ### Cuándo puede actuar
 
@@ -240,3 +240,4 @@ _Pendiente._ Falta definir:
 - [ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md): el cliente emite el token de cada firmante, que vence en un día.
 - [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md): el motivo `SIGNING_PROVIDER_UNAVAILABLE` cuando se agotan los intentos del proveedor.
 - [ADR 0019](adr/0019-paginar-los-listados-por-cursor.md): los listados se paginan por cursor.
+- [ADR 0020](adr/0020-avisar-al-cliente-con-webhooks-firmados.md): qué cambios se avisan al cliente y con qué formato.
