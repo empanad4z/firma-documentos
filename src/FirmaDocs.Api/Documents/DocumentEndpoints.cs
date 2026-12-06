@@ -1,6 +1,8 @@
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.OpenApi;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Listing;
 using FluentValidation;
 using Microsoft.Extensions.Options;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -36,18 +38,92 @@ public static class DocumentEndpoints
         // The filter validates the JSON bodies of every route in the group (ADR 0011); the multipart POST calls its validator directly.
         var documents = routes.MapGroup("/documents")
             .RequireAuthorization(AuthorizationPolicies.Client)
-            .WithRequestValidation();
+            .WithRequestValidation()
+            .WithTags("Documents");
 
-        documents.MapPost("/", ReceiveAsync).WithName("ReceiveDocument");
-        documents.MapGet("/", ListAsync).WithName("ListDocuments");
-        documents.MapGet("/{id:guid}", GetAsync).WithName("GetDocument");
-        documents.MapPatch("/{id:guid}", UpdateAsync).WithName("UpdateDocument");
-        documents.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteDocument");
-        documents.MapPost("/{id:guid}/cancel", CancelAsync).WithName("CancelDocument");
-        documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/replace", ReplaceSignerAsync).WithName("ReplaceSigner");
-        documents.MapGet("/{id:guid}/original", DownloadOriginalAsync).WithName("DownloadOriginal");
-        documents.MapGet("/{id:guid}/signed", DownloadSignedCopyAsync).WithName("DownloadSignedCopy");
-        documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/token", IssueSignerTokenAsync).WithName("IssueSignerToken");
+        documents.MapPost("/", ReceiveAsync)
+            .WithName("ReceiveDocument")
+            .WithSummary("Send a document to sign")
+            .WithDescription(
+                "Answers 202 at once with the document in RECEIVED and its address in Location; the worker prepares it "
+                + "later, and it turns IN_PROGRESS, or FAILED if the PDF cannot be read. Its signers then need a token.")
+            .AcceptsDocumentForm()
+            .Produces<ReceivedDocument>(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem()
+            .WithIdempotencyKey();
+        documents.MapGet("/", ListAsync)
+            .WithName("ListDocuments")
+            .WithSummary("List the client's documents")
+            .WithDescription(
+                "Newest first, with optional filters, one page at a time: pass nextCursor as cursor for the next one. "
+                + "Deleted documents are not listed.")
+            .Produces<Page<DocumentSummary>>()
+            .ProducesValidationProblem();
+        documents.MapGet("/{id:guid}", GetAsync)
+            .WithName("GetDocument")
+            .WithSummary("Get a document with its signers and history")
+            .Produces<DocumentView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        documents.MapPatch("/{id:guid}", UpdateAsync)
+            .WithName("UpdateDocument")
+            .WithSummary("Update a document's data")
+            .WithDescription(
+                "Changes title, description, documentType or metadata while the document is not finished (409 once it "
+                + "is). Signers, order, date and PDF cannot change: replace a signer, or cancel and send a new document.")
+            .AcceptsDocumentPatch()
+            .Produces<DocumentView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        documents.MapDelete("/{id:guid}", DeleteAsync)
+            .WithName("DeleteDocument")
+            .WithSummary("Delete a finished document")
+            .WithDescription("Only in a final state (409 otherwise). It then answers 404 to the client; support still sees it.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        documents.MapPost("/{id:guid}/cancel", CancelAsync)
+            .WithName("CancelDocument")
+            .WithSummary("Cancel a document")
+            .WithDescription(
+                "Stops the flow of a document that is not finished and answers it in CANCELLED; a signature in progress "
+                + "turns INTERRUPTED. 409 once it is finished, or when every signer has already signed.")
+            .Produces<DocumentView>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/replace", ReplaceSignerAsync)
+            .WithName("ReplaceSigner")
+            .WithSummary("Replace a signer who has not signed")
+            .WithDescription(
+                "The new signer takes the replaced one's position and state, and needs a token of its own. It can repeat "
+                + "the replaced one's RUT, not another active signer's. 409 when the signer or the document cannot change.")
+            .WithJsonExample("""{ "rut": "10.000.013-K", "name": "Luis Perez", "email": "luis@example.com" }""")
+            .Produces<SignerView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        documents.MapGet("/{id:guid}/original", DownloadOriginalAsync)
+            .WithName("DownloadOriginal")
+            .WithSummary("Download the PDF as it was received")
+            .ProducesPdf()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        documents.MapGet("/{id:guid}/signed", DownloadSignedCopyAsync)
+            .WithName("DownloadSignedCopy")
+            .WithSummary("Download the signed copy")
+            .WithDescription("The original's pages plus a signatures page, once the document is COMPLETED (409 before).")
+            .ProducesPdf()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        documents.MapPost("/{documentId:guid}/signers/{signerId:guid}/token", IssueSignerTokenAsync)
+            .WithName("IssueSignerToken")
+            .WithSummary("Issue a signer's token")
+            .WithDescription(
+                "The token the signer sends in X-Signer-Token; it lasts a day and replaces the previous one. Only for a "
+                + "signer in WAITING or PENDING of a document in RECEIVED or IN_PROGRESS, before its date (409 otherwise). "
+                + "In the demo it also arrives at GET /demo/mailbox.")
+            .Produces<IssuedSignerToken>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return routes;
     }

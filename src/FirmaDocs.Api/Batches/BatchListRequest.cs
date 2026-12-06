@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FirmaDocs.Application.Batches;
 using FirmaDocs.Application.Listing;
 using FluentValidation;
@@ -5,10 +6,13 @@ using FluentValidation;
 namespace FirmaDocs.Api.Batches;
 
 /// <summary>Query string of GET /batches: the same paging as the other listings (ADR 0019).</summary>
-/// <param name="Limit">From 1 to 100; 20 by default.</param>
-/// <param name="Cursor">The previous page's nextCursor.</param>
-/// <param name="IncludeTotal">true to also count the client's batches.</param>
-public sealed record BatchListRequest(string? Limit, string? Cursor, string? IncludeTotal)
+public sealed record BatchListRequest(
+    [property: Description("Page size, from 1 to 100; 20 by default.")]
+    string? Limit,
+    [property: Description("The previous page's nextCursor.")]
+    string? Cursor,
+    [property: Description("true to also answer how many batches the client has, in total.")]
+    string? IncludeTotal)
 {
     /// <summary>The query of a request the validator accepted.</summary>
     public BatchListQuery ToQuery() =>

@@ -1,3 +1,4 @@
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Application.Support;
 using FluentValidation;
 
@@ -16,9 +17,30 @@ public static class SupportDocumentEndpoints
 
     public static RouteGroupBuilder MapSupportDocumentEndpoints(this RouteGroupBuilder support)
     {
-        support.MapGet("/documents", ListAsync).WithName("SupportListDocuments");
-        support.MapGet("/documents/{id:guid}", GetAsync).WithName("SupportGetDocument");
-        support.MapPost("/documents/{id:guid}/retry", RetryAsync).WithName("SupportRetryDocument");
+        support.MapGet("/documents", ListAsync)
+            .WithName("SupportListDocuments")
+            .WithSummary("List every client's documents")
+            .WithDescription(
+                "With the same filters and cursor as GET /documents, plus clientId; deleted documents included. Each one "
+                + "shows its active signers, to see who is still missing.")
+            .Produces<Page<SupportDocumentSummary>>()
+            .ProducesValidationProblem();
+        support.MapGet("/documents/{id:guid}", GetAsync)
+            .WithName("SupportGetDocument")
+            .WithSummary("Get any client's document")
+            .WithDescription("The detail with its client and deletion mark.")
+            .Produces<SupportDocumentView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        support.MapPost("/documents/{id:guid}/retry", RetryAsync)
+            .WithName("SupportRetryDocument")
+            .WithSummary("Retry a failed document")
+            .WithDescription(
+                "Only a FAILED document whose reason is the platform's (PROCESSING_ERROR or SIGNING_PROVIDER_UNAVAILABLE), "
+                + "before its date; otherwise 409, with NOT_RETRYABLE for another reason and DOCUMENT_EXPIRED after the "
+                + "date. Answers 202: the worker prepares or signs again later.")
+            .Produces<SupportDocumentView>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         return support;
     }
 

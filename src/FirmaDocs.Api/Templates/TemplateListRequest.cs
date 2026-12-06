@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FirmaDocs.Application.Listing;
 using FirmaDocs.Application.Templates;
 using FluentValidation;
@@ -5,10 +6,13 @@ using FluentValidation;
 namespace FirmaDocs.Api.Templates;
 
 /// <summary>Query string of GET /templates: the same paging as the document listings (ADR 0019).</summary>
-/// <param name="Limit">From 1 to 100; 20 by default.</param>
-/// <param name="Cursor">The previous page's nextCursor.</param>
-/// <param name="IncludeTotal">true to also count the client's templates.</param>
-public sealed record TemplateListRequest(string? Limit, string? Cursor, string? IncludeTotal)
+public sealed record TemplateListRequest(
+    [property: Description("Page size, from 1 to 100; 20 by default.")]
+    string? Limit,
+    [property: Description("The previous page's nextCursor.")]
+    string? Cursor,
+    [property: Description("true to also answer how many templates the client has, in total.")]
+    string? IncludeTotal)
 {
     /// <summary>The query of a request the validator accepted.</summary>
     public TemplateListQuery ToQuery() =>
