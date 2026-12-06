@@ -4,8 +4,8 @@ namespace FirmaDocs.Application.Notices;
 
 /// <summary>
 /// When a notice is sent again (ADR 0020): 8 attempts, at once and after 5 s, 5 min, 30 min, 2 h, 5 h, 10 h and 10 h,
-/// about 27 hours, each wait with up to 20 % more at random as in ADR 0005, so the notices a client's outage failed
-/// together are not retried together.
+/// about 27 hours, each wait with up to 20 % more at random, as the signing provider's retries, so the notices a
+/// client's outage failed together are not retried together.
 /// </summary>
 public static class NoticeSchedule
 {
