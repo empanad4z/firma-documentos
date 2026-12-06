@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FirmaDocs.Api.Documents;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Batches;
 using FirmaDocs.Domain.Batches;
 using FluentValidation;
@@ -149,6 +150,14 @@ internal static class ReceiveBatchForm
         if (!document.TryGetProperty(FileField, out var name) || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString()))
         {
             errors[prefix + FileField] = ["'file' must name the part of the request with the document's PDF."];
+            return null;
+        }
+
+        // The errors below repeat the name, and a partial answer keeps them in jsonb for the idempotency key (ADR 0015),
+        // which PostgreSQL refuses with U+0000: such a name answers as any other text with it (ADR 0011).
+        if (NulCharacter.IsIn(name))
+        {
+            errors[prefix + FileField] = [NulCharacter.MessageFor(FileField)];
             return null;
         }
 
