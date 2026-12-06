@@ -1,6 +1,7 @@
 using FirmaDocs.Application.Documents;
-using FirmaDocs.Domain.Documents;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Application.Support;
+using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Documents;
 using FirmaDocs.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +24,7 @@ internal sealed class SupportDocumentQueries(FirmaDocsDbContext dbContext) : ISu
         return detail is null ? null : new SupportDocumentView(detail.View, detail.ClientId, detail.DeletedAt);
     }
 
-    public Task<DocumentPage<SupportDocumentSummary>> ListAsync(DocumentListQuery query, Guid? clientId, CancellationToken cancellationToken)
+    public Task<Page<SupportDocumentSummary>> ListAsync(DocumentListQuery query, Guid? clientId, CancellationToken cancellationToken)
     {
         var documents = clientId is { } client ? Documents.Where(document => document.ClientId == client) : Documents;
         return DocumentReads.ListAsync(

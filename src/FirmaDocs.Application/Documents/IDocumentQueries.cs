@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
 
@@ -11,7 +12,7 @@ public interface IDocumentQueries
     Task<DocumentView?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>A page of the current client's documents, newest first, paged by cursor (ADR 0019).</summary>
-    Task<DocumentPage<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken);
+    Task<Page<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken);
 }
 
 /// <summary>The detail of a document. Not sealed: support's view adds the client and the deletion mark.</summary>

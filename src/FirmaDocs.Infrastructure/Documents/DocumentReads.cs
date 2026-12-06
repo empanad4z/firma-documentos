@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -113,7 +114,7 @@ internal static class DocumentReads
     /// A page of documents, newest first, after the cursor (ADR 0019). The total, when asked for, counts the same
     /// filters without the cursor.
     /// </summary>
-    public static async Task<DocumentPage<T>> ListAsync<T>(
+    public static async Task<Page<T>> ListAsync<T>(
         IQueryable<Document> documents,
         DocumentListQuery query,
         Func<DocumentRow, T> toItem,
@@ -176,8 +177,8 @@ internal static class DocumentReads
                 row.DeletedAt))
             .ToList();
 
-        var nextCursor = rows.Count > query.Limit ? DocumentCursor.Of(items[^1].Summary).Encode() : null;
-        return new DocumentPage<T>([.. items.Select(toItem)], nextCursor, total);
+        var nextCursor = rows.Count > query.Limit ? new PageCursor(items[^1].Summary.CreatedAt, items[^1].Summary.Id).Encode() : null;
+        return new Page<T>([.. items.Select(toItem)], nextCursor, total);
     }
 
     private static IQueryable<Document> Filter(IQueryable<Document> documents, DocumentListQuery query)

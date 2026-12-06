@@ -1,5 +1,6 @@
-using FirmaDocs.Application.Documents;
 using System.Text.Json.Serialization;
+using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Listing;
 
 namespace FirmaDocs.Application.Support;
 
@@ -12,7 +13,7 @@ public interface ISupportDocumentQueries
     Task<SupportDocumentView?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     /// <param name="clientId">Only this client's documents; null for every client.</param>
-    Task<DocumentPage<SupportDocumentSummary>> ListAsync(DocumentListQuery query, Guid? clientId, CancellationToken cancellationToken);
+    Task<Page<SupportDocumentSummary>> ListAsync(DocumentListQuery query, Guid? clientId, CancellationToken cancellationToken);
 }
 
 public sealed record SupportDocumentView : DocumentView

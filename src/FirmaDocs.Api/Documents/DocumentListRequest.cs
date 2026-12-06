@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Domain.Documents;
 using FluentValidation;
 
@@ -46,7 +47,7 @@ public record DocumentListRequest(
             DateTimeInput.TryParse(CreatedTo, out var to) ? to : null,
             SignerRut is null ? null : Rut.Parse(SignerRut),
             SignerEmail is null ? null : Email.Parse(SignerEmail),
-            DocumentCursor.TryDecode(Cursor, out var cursor) ? cursor : null,
+            PageCursor.TryDecode(Cursor, out var cursor) ? cursor : null,
             int.TryParse(Limit, out var limit) ? limit : DocumentListQuery.DefaultLimit,
             bool.TryParse(IncludeTotal, out var includeTotal) && includeTotal);
 }
@@ -89,7 +90,7 @@ internal sealed class DocumentListRequestValidator : AbstractValidator<DocumentL
             .When(request => request.Limit is not null);
 
         RuleFor(request => request.Cursor)
-            .Must(cursor => DocumentCursor.TryDecode(cursor, out _))
+            .Must(cursor => PageCursor.TryDecode(cursor, out _))
             .WithMessage("'cursor' must be the nextCursor of a previous page, unchanged.")
             .When(request => request.Cursor is not null);
 
