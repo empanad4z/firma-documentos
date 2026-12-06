@@ -118,6 +118,8 @@ services:
       SigningProvider__MinDelay: ${SIGNING_PROVIDER_MIN_DELAY:-00:00:01}
       SigningProvider__MaxDelay: ${SIGNING_PROVIDER_MAX_DELAY:-00:00:10}
       SigningProvider__FailureRate: ${SIGNING_PROVIDER_FAILURE_RATE:-0.1}
+      # Jobs each replica runs at once (ADR 0005).
+      Worker__MaxConcurrentJobs: ${WORKER_MAX_CONCURRENT_JOBS:-4}
     volumes:
       - documents:/data/documents
     depends_on:

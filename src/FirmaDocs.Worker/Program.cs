@@ -24,6 +24,7 @@ builder.Services.AddSingleton(SigningSettings.Default);
 builder.Services.AddScoped<PrepareDocument>();
 builder.Services.AddScoped<ApplySignature>();
 builder.Services.AddScoped<ProcessJob>();
+builder.Services.AddSingleton(SigningJobConsumerSettings.From(builder.Configuration));
 builder.Services.AddHostedService<SigningJobConsumer>();
 
 // Jobs in progress get up to 25 s to finish, within the 30 s stop_grace_period of docker-compose.yml (ADR 0005).
