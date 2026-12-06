@@ -37,6 +37,35 @@
               ]
             }
           }
+        },
+        {
+          "name": "API documentation is published",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 without a key', () => pm.response.to.have.status(200));",
+                  "pm.test('describes the documents', () => pm.expect(pm.response.json().paths).to.have.property('/documents'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/openapi/v1.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "openapi",
+                "v1.json"
+              ]
+            }
+          }
         }
       ]
     },
