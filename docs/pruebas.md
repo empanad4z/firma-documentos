@@ -1,6 +1,6 @@
 # Pruebas
 
-Tres niveles, que el CI ejecuta en cada pull request: `dotnet test` en el job `build-and-test` y `scripts/e2e.sh` en el job `e2e`. Las pruebas de carga, las de caos y un umbral de cobertura quedan en ["Qué haría con más tiempo"](../README.md#qué-haría-con-más-tiempo).
+Tres niveles, que el CI ejecuta en cada pull request: `dotnet test` en el job `build-and-test` y `scripts/e2e.sh` en el job `e2e`. Las pruebas de carga con umbrales, las de caos y un umbral de cobertura quedan en ["Qué haría con más tiempo"](../README.md#qué-haría-con-más-tiempo); la [simulación](simulacion.md) permite observar la carga a mano.
 
 | Nivel | Qué cubre | Cómo se ejecuta |
 |---|---|---|

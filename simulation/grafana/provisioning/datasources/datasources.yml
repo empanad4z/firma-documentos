@@ -1,0 +1,25 @@
+# Data sources of the simulation's dashboard (docs/simulacion.md).
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s
+
+  # The system's database, with the application's user: demo only.
+  - name: PostgreSQL
+    uid: postgres
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: $POSTGRES_USER
+    jsonData:
+      database: $POSTGRES_DB
+      sslmode: disable
+      postgresVersion: 1500
+    secureJsonData:
+      password: $POSTGRES_PASSWORD

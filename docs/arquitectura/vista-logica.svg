@@ -146,8 +146,8 @@
 <path d='M 790 345 A 13 13 0 0 1 790 371' fill='none' stroke='#000' stroke-width='1.2'/>
 <circle cx='790' cy='358' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <path d='M 782 358 L 740 358' fill='none' stroke='#000' stroke-width='1'/>
-<rect x='777.0' y='373' width='86.1' height='15' fill='#fff'/>
-<text x='820' y='384' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ICurrentActor</text>
+<rect x='742.0' y='404' width='86.1' height='15' fill='#fff'/>
+<text x='785' y='415' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ICurrentActor</text>
 <rect x='230' y='430' width='540' height='261' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
 <text x='245' y='452' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» worker</text>
 <rect x='260' y='465' width='480' height='211' fill='#fff' stroke='#000' stroke-width='1.2'/>
@@ -164,7 +164,7 @@
 <text x='500.0' y='547' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
 <text x='500.0' y='564' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SigningJobConsumer</text>
 <text x='500.0' y='580' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>signing:jobs, grupo workers</text>
-<text x='500.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>hasta 4 trabajos a la vez</text>
+<text x='500.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>hasta 8 trabajos a la vez</text>
 <text x='500' y='627' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>usa: ProcessJob (PrepareDocument, ApplySignature) e IJobQueue</text>
 <text x='500' y='642' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>registra: AddJobTenant, AddJobQueue, AddLocalFileStorage, AddPdfInspector,</text>
 <text x='500' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>AddSignedCopyGenerator, AddSimulatedSigningProvider</text>
@@ -337,8 +337,8 @@
 <path d='M 1527 936.5 A 13 13 0 0 0 1527 962.5' fill='none' stroke='#000' stroke-width='1.2'/>
 <circle cx='1527' cy='949.5' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <path d='M 1535 949.5 L 1550 949.5' fill='none' stroke='#000' stroke-width='1'/>
-<rect x='1287.4' y='933.5' width='221.6' height='15' fill='#fff'/>
-<text x='1509' y='944.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IPdfInspector, ISignedCopyGenerator</text>
+<rect x='1349.5' y='933.5' width='159.5' height='15' fill='#fff'/>
+<text x='1509' y='944.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>inspector y copia firmada</text>
 <rect x='1550' y='1006' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <rect x='1880' y='1012' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
 <rect x='1876' y='1015' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>

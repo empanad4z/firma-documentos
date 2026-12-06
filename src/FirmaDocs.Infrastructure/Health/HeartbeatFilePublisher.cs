@@ -4,9 +4,9 @@ using Microsoft.Extensions.Logging;
 namespace FirmaDocs.Infrastructure.Health;
 
 /// <summary>
-/// Health signal for processes without HTTP endpoints, the worker and the dispatcher (ADR 0002): while every check
-/// passes, the file is rewritten on each run; when one fails, it is deleted. Docker considers the container healthy
-/// while the file is recent.
+/// Health signal for processes without HTTP endpoints, the worker, the dispatcher and the notifier (ADRs 0002 and
+/// 0021): while every check passes, the file is rewritten on each run; when one fails, it is deleted. Docker considers
+/// the container healthy while the file is recent.
 /// </summary>
 internal sealed class HeartbeatFilePublisher(string path, ILogger<HeartbeatFilePublisher> logger) : IHealthCheckPublisher
 {

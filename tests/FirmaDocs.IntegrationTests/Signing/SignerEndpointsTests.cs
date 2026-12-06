@@ -108,15 +108,15 @@ public sealed class SignerEndpointsTests(PostgresFixture postgres) : IAsyncLifet
     }
 
     [Fact]
-    public async Task Unknown_replaced_and_expired_tokens_answer_401()
+    public async Task Unknown_voided_and_expired_tokens_answer_401()
     {
         var (id, signers) = await PreparedAsync("PARALLEL");
-        var replaced = await TokenAsync(id, signers[0]);
+        var voided = await TokenAsync(id, signers[0]);
         var current = await TokenAsync(id, signers[0]);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await AsSigner(HttpMethod.Get, "/signer/document", "fds_" + new string('A', 43))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await AsSigner(HttpMethod.Get, "/signer/document", "not-a-token")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await AsSigner(HttpMethod.Post, "/signer/sign", replaced)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AsSigner(HttpMethod.Post, "/signer/sign", voided)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await AsSigner(HttpMethod.Get, "/signer/document", current)).StatusCode);
 
         clock.Advance(TimeSpan.FromDays(1));

@@ -8,8 +8,9 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace FirmaDocs.Worker;
 
 /// <summary>
-/// Takes jobs from the Redis queue and runs them, up to four at a time (ADR 0005). Each message runs in its own DI
-/// scope with the message's client as the current one (ADR 0008), and is acknowledged once its result is saved.
+/// Takes jobs from the Redis queue and runs them, up to Worker:MaxConcurrentJobs at a time (ADR 0005, ADR 0026).
+/// Each message runs in its own DI scope with the message's client as the current one (ADR 0008), and is acknowledged
+/// once its result is saved.
 /// A message that fails stays pending: after 60 s without activity any worker claims it, and with more than three
 /// deliveries the job is given up and the document fails, so support can retry it.
 /// Public so the integration tests can run it against a real Redis and PostgreSQL.
@@ -17,10 +18,10 @@ namespace FirmaDocs.Worker;
 public sealed partial class SigningJobConsumer(
     IServiceScopeFactory scopes,
     IJobQueue queue,
+    SigningJobConsumerSettings settings,
     HealthCheckService health,
     ILogger<SigningJobConsumer> logger) : BackgroundService
 {
-    public const int MaxConcurrentJobs = 4;
     public const int MaxDeliveries = 3;
     private const int MaxConflictRetries = 3;
 
@@ -32,7 +33,7 @@ public sealed partial class SigningJobConsumer(
 
     // The container's host name: unique per replica and stable across restarts of the same container.
     private readonly string consumer = Environment.MachineName;
-    private readonly SemaphoreSlim slots = new(MaxConcurrentJobs, MaxConcurrentJobs);
+    private readonly SemaphoreSlim slots = new(settings.MaxConcurrentJobs, settings.MaxConcurrentJobs);
     private readonly ConcurrentDictionary<string, Task> inFlight = new();
 
     // Cancelled only when the host's shutdown timeout runs out; until then, jobs in progress finish.

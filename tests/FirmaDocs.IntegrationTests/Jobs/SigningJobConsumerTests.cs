@@ -38,6 +38,7 @@ public sealed class SigningJobConsumerTests(PostgresFixture postgres, RedisFixtu
         {
             // What the worker's Program registers, plus the dispatcher's relay to publish the job.
             s.AddWorkerJobs()
+                .AddSingleton(SigningJobConsumerSettings.Default)
                 .AddScoped<PublishPendingJobs>();
             s.AddHealthChecks().AddDatabaseCheck();
         });

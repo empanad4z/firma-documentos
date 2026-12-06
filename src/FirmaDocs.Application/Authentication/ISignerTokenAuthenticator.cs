@@ -1,8 +1,8 @@
 namespace FirmaDocs.Application.Authentication;
 
 /// <summary>
-/// Resolves a signer token to its signer (ADR 0007). Returns null for an unknown or replaced token; the caller checks
-/// the expiration, so an expired token can be told apart (ADR 0016).
+/// Resolves a signer token to its signer (ADR 0007). Returns null for an unknown token or one voided by a newer one;
+/// the caller checks the expiration, so an expired token can be told apart (ADR 0016).
 /// </summary>
 public interface ISignerTokenAuthenticator
 {

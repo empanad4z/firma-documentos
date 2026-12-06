@@ -38,6 +38,10 @@ curl -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" http://loca
 
 `docker compose down` lo detiene y conserva los datos; con `-v`, borra también la base de datos, la cola y los PDFs. La configuración, los health checks y los logs están en [Operación](docs/operacion.md).
 
+### Simulación de carga
+
+Con el sistema arriba, `docker compose -f docker-compose.simulation.yml up -d` deja a los clientes enviando documentos sin parar y a personas simuladas firmándolos, y muestra en [`http://localhost:3000`](http://localhost:3000) un panel de Grafana con la cola, la outbox y la CPU y memoria de cada proceso. Los parámetros y los experimentos están en [Simulación](docs/simulacion.md).
+
 ### Claves de demo
 
 La carga inicial crea dos clientes y dos personas de soporte. La clave viaja en el header `X-Api-Key`, y la base guarda solo su hash ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).
@@ -135,7 +139,8 @@ src/
   FirmaDocs.Notifier/        ejecutable: envía los avisos al cliente
 tests/                       pruebas de dominio y de integración
 postman/, scripts/e2e.sh     pruebas end-to-end
-docs/                        ADRs, estados, guía de uso, operación, pruebas y diagramas
+simulation/                  simulación de carga con k6 y su panel de Grafana (docker-compose.simulation.yml)
+docs/                        ADRs, estados, guía de uso, operación, pruebas, simulación y diagramas
 ```
 
 ## Falencias y mitigaciones
@@ -150,7 +155,7 @@ docs/                        ADRs, estados, guía de uso, operación, pruebas y 
 | **PostgreSQL también hace de cola** (outbox), consultada a intervalos: hasta 1 s para publicar un trabajo y 1 min para vencer documentos o terminar lotes | `FOR UPDATE SKIP LOCKED` y limpieza periódica de la outbox | `LISTEN/NOTIFY` para despertar al dispatcher, y particionar la outbox |
 | **El aislamiento entre clientes lo aplica solo la aplicación** | Filtro global cerrado por defecto, SQL a mano que filtra por cliente y pruebas de aislamiento | Row-Level Security y un usuario de base de datos sin permisos sobre el esquema |
 | **Una caída larga del proveedor de firma** deja documentos en `FAILED` | 5 intentos con espera (unos 7,5 min) y reintento desde soporte | Un circuit breaker que pause el consumo sin gastar intentos |
-| **Solo hay logs**: no hay métricas del atraso de la cola ni alertas | Logs en JSON con el `TraceId` de cada solicitud | OpenTelemetry con métricas, trazas y alertas |
+| **Los procesos solo escriben logs**: no exponen métricas ni hay alertas | Logs en JSON con el `TraceId` de cada solicitud; para la demo, un [panel de Grafana](docs/simulacion.md) que mide la cola, la outbox y cada contenedor desde fuera | OpenTelemetry con métricas de cada proceso, trazas y alertas |
 
 ## Decisiones principales
 
@@ -171,7 +176,7 @@ El [índice de ADRs](docs/adr/README.md) tiene cada decisión con su contexto, s
 
 Lo que el enunciado no especifica, con el valor que se asumió:
 
-- **Hora punta de 1 firma por segundo**: con 5,5 s de promedio por firma hacen falta unas 6 simultáneas, y dos workers cubren 8 ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
+- **Hora punta de 1 firma por segundo**: con 5,5 s de promedio por firma hacen falta unas 6 simultáneas. Cada worker procesa 8, así que uno solo cubre la punta si el otro cae ([ADR 0026](docs/adr/0026-procesar-hasta-8-trabajos-por-replica-del-worker.md)).
 - **El proveedor de firma puede caer hasta 7,5 minutos**: se intenta 5 veces, con esperas de 30 s, 1, 2 y 4 min más hasta un 20 %; después, `FAILED`, y soporte reintenta ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
 - **El proveedor simulado vive en el worker y falla 1 de cada 10 veces** en el compose (0 % en el end-to-end), detrás de un puerto que admite uno real ([ADR 0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)).
 - **Soporte es el equipo de la plataforma**: ve los documentos de todos los clientes y reintenta los que fallaron por la plataforma, no los de PDF ilegible ([estados](docs/estados.md#actores)).
@@ -231,7 +236,7 @@ Las reglas que sigue el asistente en este repositorio están en [CLAUDE.md](CLAU
 - Cerrar las [falencias](#falencias-y-mitigaciones): réplica de PostgreSQL con respaldos, Redis con Sentinel, almacenamiento tipo S3, un orquestador, un balanceador con límite de solicitudes, un circuit breaker y OpenTelemetry.
 - Un reconciliador que vuelva a publicar los trabajos sin avance si Redis pierde sus datos y PostgreSQL no ([ADR 0006](docs/adr/0006-usar-redis-8-6-con-aof-en-cada-escritura.md)).
 - Una tarea que borre los PDFs huérfanos, que quedan si el guardado en la base falla después de escribir el archivo ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
-- Pruebas de carga del pico de fin de mes (k6 o NBomber), de caos (detener workers, Redis y PostgreSQL a mitad de un lote) y un umbral de cobertura en el CI.
+- Pruebas de carga del pico de fin de mes con umbrales en el CI, sobre la [simulación](docs/simulacion.md) que hoy se observa a mano; pruebas de caos (detener workers, Redis y PostgreSQL a mitad de un lote) y un umbral de cobertura en el CI.
 
 **Seguridad**
 - OAuth 2.0 client credentials para los clientes y SSO con MFA para soporte, en vez de API keys que no vencen ([ADR 0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)).

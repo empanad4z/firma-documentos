@@ -1,0 +1,109 @@
+# Load simulation and monitoring for the demo (docs/simulacion.md). Start the system first, then:
+#   docker compose -f docker-compose.simulation.yml up -d
+# A separate project in the system's network: it starts, changes and stops without touching the system, and the
+# end-to-end tests and the CI never use it. Grafana at http://localhost:3000.
+# Every variable has the same default as in docker-compose.yml, so it also works with a .env file.
+
+name: firmadocs-simulation
+
+services:
+  # Clients sending documents at a constant rate and people signing them (simulation/simulation.js). Changing a
+  # variable and running "up -d" again recreates only this service.
+  simulator:
+    image: grafana/k6:2.4.0
+    command: ["run", "--quiet", "--no-usage-report", "--out", "opentelemetry", "/simulation/simulation.js"]
+    environment:
+      API_URL: http://api:8080
+      CLIENT_A_API_KEY: ${DEMO_CLIENT_A_API_KEY:-fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4}
+      CLIENT_B_API_KEY: ${DEMO_CLIENT_B_API_KEY:-fdk_cWAXvtrGc08G-vvdfIFTJPs3tmmBj7b9dMfRaz1_Dc0}
+      WEBHOOK_RECEIVER_URL: http://webhook-receiver:8080
+      WEBHOOK_RECEIVER_PUBLIC_URL: http://localhost:${WEBHOOK_RECEIVER_PORT:-8081}
+      DOCS_PER_MINUTE: ${DOCS_PER_MINUTE:-30}
+      MAX_SIGNERS: ${MAX_SIGNERS:-3}
+      SEQUENTIAL_RATE: ${SEQUENTIAL_RATE:-0.5}
+      SIGNERS: ${SIGNERS:-4}
+      SIGNER_PAUSE: ${SIGNER_PAUSE:-2}
+      REJECT_RATE: ${REJECT_RATE:-0.05}
+      DURATION: ${DURATION:-24h}
+      # k6's own metrics and the simulation's go to Prometheus through its OTLP receiver.
+      K6_OTEL_EXPORTER_PROTOCOL: http/protobuf
+      K6_OTEL_HTTP_EXPORTER_ENDPOINT: prometheus:9090
+      K6_OTEL_HTTP_EXPORTER_URL_PATH: /api/v1/otlp/v1/metrics
+      K6_OTEL_HTTP_EXPORTER_INSECURE: "true"
+      K6_OTEL_METRIC_PREFIX: k6_
+      K6_OTEL_SERVICE_NAME: simulator
+      K6_OTEL_FLUSH_INTERVAL: 5s
+    volumes:
+      - ./simulation/simulation.js:/simulation/simulation.js:ro
+      - ./postman/fixtures/valid.pdf:/simulation/valid.pdf:ro
+    depends_on:
+      - prometheus
+    restart: "no"
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=1d
+      - --web.enable-otlp-receiver
+    volumes:
+      - ./simulation/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+  # CPU and memory of each container, one series per replica.
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=5s
+      - --enable_metrics=cpu,memory
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    restart: unless-stopped
+
+  # The job stream: its length, the group's pending messages and each worker's, that is, the jobs in progress of each
+  # replica (ADR 0005).
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.99.0
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me-redis}
+      REDIS_EXPORTER_CHECK_STREAMS: signing:jobs
+    restart: unless-stopped
+
+  # Demo only: anonymous access and the application's database user, read through the dashboard's queries.
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/firmadocs.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      POSTGRES_DB: ${POSTGRES_DB:-firmadocs}
+      POSTGRES_USER: ${POSTGRES_USER:-firmadocs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres}
+    volumes:
+      - ./simulation/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./simulation/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+# The system's network, created by "docker compose up": db, redis, api and webhook-receiver answer by their names.
+networks:
+  default:
+    name: firmadocs_default
+    external: true

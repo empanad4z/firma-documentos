@@ -7,7 +7,7 @@ name: firmadocs
 x-database-connection: &database-connection
   ConnectionStrings__Postgres: Host=db;Port=5432;Database=${POSTGRES_DB:-firmadocs};Username=${POSTGRES_USER:-firmadocs};Password=${POSTGRES_PASSWORD:-change-me-postgres};GSS Encryption Mode=Disable
 
-# The worker and the dispatcher use the job queue (ADR 0005); the API does not.
+# The worker and the dispatcher use the job queue (ADR 0005); the API and the notifier do not (ADR 0021).
 x-redis-connection: &redis-connection
   ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-change-me-redis}
 
@@ -118,6 +118,8 @@ services:
       SigningProvider__MinDelay: ${SIGNING_PROVIDER_MIN_DELAY:-00:00:01}
       SigningProvider__MaxDelay: ${SIGNING_PROVIDER_MAX_DELAY:-00:00:10}
       SigningProvider__FailureRate: ${SIGNING_PROVIDER_FAILURE_RATE:-0.1}
+      # Jobs each replica runs at once (ADR 0026).
+      Worker__MaxConcurrentJobs: ${WORKER_MAX_CONCURRENT_JOBS:-8}
     volumes:
       - documents:/data/documents
     depends_on:
@@ -134,7 +136,8 @@ services:
     # Time to finish the jobs in progress before stopping (ADR 0005).
     stop_grace_period: 30s
     restart: unless-stopped
-    # Two replicas cover the peak of signatures assumed in the README (ADR 0005); --scale worker=N changes it.
+    # One replica alone covers the peak of signatures assumed in the README, and two keep it covered while one is down
+    # or restarting (ADR 0026); --scale worker=N changes it.
     deploy:
       replicas: 2
 

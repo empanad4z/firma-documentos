@@ -7,7 +7,7 @@ namespace FirmaDocs.Infrastructure.Persistence;
 
 /// <summary>
 /// Used only by the EF Core tools: to create migrations and inside the migrations bundle (ADR 0012).
-/// The API, the worker and the dispatcher never use it, so they never run seeding code.
+/// The API, the worker, the dispatcher and the notifier never use it, so they never run seeding code.
 /// </summary>
 public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<FirmaDocsDbContext>
 {
