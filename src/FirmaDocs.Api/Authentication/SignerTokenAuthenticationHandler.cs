@@ -7,8 +7,9 @@ using Microsoft.Extensions.Options;
 namespace FirmaDocs.Api.Authentication;
 
 /// <summary>
-/// Validates the X-Signer-Token header and turns its signer into the request's actor (ADR 0007). An unknown or replaced
-/// token answers 401; an expired one too, saying so, so the signer asks the client for a new one (ADR 0016).
+/// Validates the X-Signer-Token header and turns its signer into the request's actor (ADR 0007). An unknown token, or
+/// one voided by a newer one, answers 401; an expired one too, saying so, so the signer asks the client for a new one
+/// (ADR 0016).
 /// </summary>
 public sealed class SignerTokenAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -37,8 +38,8 @@ public sealed class SignerTokenAuthenticationHandler(
         var signer = await authenticator.AuthenticateAsync(values[0]!, Context.RequestAborted);
         if (signer is null)
         {
-            Logger.LogInformation("Rejected an unknown or replaced signer token.");
-            return AuthenticateResult.Fail("Unknown or replaced signer token.");
+            Logger.LogInformation("Rejected an unknown or voided signer token.");
+            return AuthenticateResult.Fail("Unknown or voided signer token.");
         }
 
         if (time.GetUtcNow() >= signer.ExpiresAt)
