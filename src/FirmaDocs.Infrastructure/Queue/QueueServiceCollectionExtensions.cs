@@ -10,7 +10,7 @@ public static class QueueServiceCollectionExtensions
 {
     /// <summary>
     /// The Redis job queue (ADR 0005), from ConnectionStrings:Redis. The worker and the dispatcher use it; the API
-    /// does not, so it keeps receiving documents while Redis is down (ADR 0004).
+    /// does not, so it keeps receiving documents while Redis is down (ADR 0004), nor does the notifier (ADR 0021).
     /// </summary>
     public static IServiceCollection AddJobQueue(this IServiceCollection services)
     {
