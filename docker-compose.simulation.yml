@@ -1,0 +1,37 @@
+# Load simulation for the demo (docs/simulacion.md). Start the system first, then:
+#   docker compose -f docker-compose.simulation.yml up -d
+# A separate project in the system's network: it starts, changes and stops without touching the system, and the
+# end-to-end tests and the CI never use it.
+# Every variable has the same default as in docker-compose.yml, so it also works with a .env file.
+
+name: firmadocs-simulation
+
+services:
+  # Clients sending documents at a constant rate and people signing them (simulation/simulation.js). Changing a
+  # variable and running "up -d" again recreates only this service.
+  simulator:
+    image: grafana/k6:2.4.0
+    command: ["run", "--quiet", "--no-usage-report", "/simulation/simulation.js"]
+    environment:
+      API_URL: http://api:8080
+      CLIENT_A_API_KEY: ${DEMO_CLIENT_A_API_KEY:-fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4}
+      CLIENT_B_API_KEY: ${DEMO_CLIENT_B_API_KEY:-fdk_cWAXvtrGc08G-vvdfIFTJPs3tmmBj7b9dMfRaz1_Dc0}
+      WEBHOOK_RECEIVER_URL: http://webhook-receiver:8080
+      WEBHOOK_RECEIVER_PUBLIC_URL: http://localhost:${WEBHOOK_RECEIVER_PORT:-8081}
+      DOCS_PER_MINUTE: ${DOCS_PER_MINUTE:-30}
+      MAX_SIGNERS: ${MAX_SIGNERS:-3}
+      SEQUENTIAL_RATE: ${SEQUENTIAL_RATE:-0.5}
+      SIGNERS: ${SIGNERS:-4}
+      SIGNER_PAUSE: ${SIGNER_PAUSE:-2}
+      REJECT_RATE: ${REJECT_RATE:-0.05}
+      DURATION: ${DURATION:-24h}
+    volumes:
+      - ./simulation/simulation.js:/simulation/simulation.js:ro
+      - ./postman/fixtures/valid.pdf:/simulation/valid.pdf:ro
+    restart: "no"
+
+# The system's network, created by "docker compose up": db, redis, api and webhook-receiver answer by their names.
+networks:
+  default:
+    name: firmadocs_default
+    external: true
