@@ -3454,6 +3454,607 @@
           }
         }
       ]
+    },
+    {
+      "name": "Batches",
+      "item": [
+        {
+          "name": "Register the notice URL for batches",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A new receiver session for this folder: any path /<uuid> creates one that answers 200.",
+                  "pm.collectionVariables.set('batchSession', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('batchWebhookSecret', pm.response.json().secret);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"http://webhook-receiver:8080/{{batchSession}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Send a batch with an invalid document",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('batchIdempotencyKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('batchSignerEmail', `lote-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const batch = pm.response.json();",
+                  "pm.test('the valid documents are received, by their place in the batch', () => {",
+                  "    pm.expect(batch.documents.map(d => d.index)).to.eql([0, 2]);",
+                  "    pm.expect(batch.documents.map(d => d.status)).to.eql(['RECEIVED', 'RECEIVED']);",
+                  "});",
+                  "pm.test('the invalid one is answered with its field', () => pm.expect(Object.keys(batch.errors)).to.eql(['documents[1].signers[0].rut']));",
+                  "pm.test('Location points to the batch', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/batches/${batch.id}`));",
+                  "pm.collectionVariables.set('batchId', batch.id);",
+                  "pm.collectionVariables.set('batchDocumentA', batch.documents[0].id);",
+                  "pm.collectionVariables.set('batchDocumentB', batch.documents[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{batchIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "finiquito-1",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "finiquito-2",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "batch",
+                  "type": "text",
+                  "value": "{\"documents\": [{\"file\": \"finiquito-1\", \"title\": \"Finiquito Juan Rojas\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}, {\"file\": \"finiquito-1\", \"title\": \"Finiquito con RUT inválido\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-2\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}, {\"file\": \"finiquito-2\", \"title\": \"Finiquito Ana Soto\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"12.345.678-5\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same Idempotency-Key returns the same batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "pm.test('the same batch, with the same errors', () => {",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('batchId'));",
+                  "    pm.expect(Object.keys(pm.response.json().errors)).to.eql(['documents[1].signers[0].rut']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{batchIdempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "finiquito-1",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "finiquito-2",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "batch",
+                  "type": "text",
+                  "value": "{\"documents\": [{\"file\": \"finiquito-1\", \"title\": \"Finiquito Juan Rojas\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}, {\"file\": \"finiquito-1\", \"title\": \"Finiquito con RUT inválido\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-2\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}, {\"file\": \"finiquito-2\", \"title\": \"Finiquito Ana Soto\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"12.345.678-5\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A batch without valid documents is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('the error names the document and its field', () => pm.expect(pm.response.json().errors).to.have.property('documents[0].file'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "finiquito-1",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "batch",
+                  "type": "text",
+                  "value": "{\"documents\": [{\"file\": \"missing\", \"title\": \"Sin PDF\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{batchSignerEmail}}\"}]}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The batch shows its documents by state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker prepares the documents after the 202: ask again until both are IN_PROGRESS.",
+                  "const batch = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('batchPreparedAttempts') || 0) + 1;",
+                  "if (!(batch.statusCounts && batch.statusCounts.IN_PROGRESS === 2) && attempts < 60) {",
+                  "    pm.collectionVariables.set('batchPreparedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('batchPreparedAttempts');",
+                  "    pm.test('both documents are in progress', () => {",
+                  "        pm.expect(batch.status).to.eql('IN_PROGRESS');",
+                  "        pm.expect(batch.statusCounts.IN_PROGRESS).to.eql(2);",
+                  "    });",
+                  "    pm.test('it counts the documents created and the invalid one', () => {",
+                  "        pm.expect(batch.documentCount).to.eql(2);",
+                  "        pm.expect(batch.invalidCount).to.eql(1);",
+                  "        pm.expect(batch.deletedCount).to.eql(0);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches/{{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "{{batchId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List the batch's documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only the documents of the batch', () => pm.expect(pm.response.json().items.map(d => d.id).sort())",
+                  "    .to.eql([pm.collectionVariables.get('batchDocumentA'), pm.collectionVariables.get('batchDocumentB')].sort()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents?batchId={{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{batchId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The batch is listed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the newest batch first', () => pm.expect(pm.response.json().items[0].id).to.eql(pm.collectionVariables.get('batchId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches?limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Another client's batch is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches/{{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "{{batchId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel the first document of the batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{batchDocumentA}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{batchDocumentA}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel the second document of the batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{batchDocumentB}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{batchDocumentB}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The batch is finished",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const batch = pm.response.json();",
+                  "pm.test('every document settled', () => {",
+                  "    pm.expect(batch.status).to.eql('FINISHED');",
+                  "    pm.expect(batch.statusCounts.CANCELLED).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/batches/{{batchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "batches",
+                "{{batchId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The receiver gets batch.finished, signed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The dispatcher records the notice in its next check; the notifier sends it.",
+                  "const requests = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const header = (request, name) => (request.headers.find(h => h.name.toLowerCase() === name) || {}).value;",
+                  "const notices = requests.map(request => {",
+                  "    const body = CryptoJS.enc.Base64.parse(request.request_payload_base64);",
+                  "    return { request, body, payload: JSON.parse(body.toString(CryptoJS.enc.Utf8)) };",
+                  "}).filter(notice => notice.payload.type === 'batch.finished' && notice.payload.data.batchId === pm.collectionVariables.get('batchId'));",
+                  "const attempts = (pm.collectionVariables.get('batchNoticeAttempts') || 0) + 1;",
+                  "if (!(notices.length > 0) && attempts < 60) {",
+                  "    pm.collectionVariables.set('batchNoticeAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('batchNoticeAttempts');",
+                  "    pm.test('batch.finished is signed as Standard Webhooks says', () => {",
+                  "        const key = CryptoJS.enc.Base64.parse(pm.collectionVariables.get('batchWebhookSecret').substring('whsec_'.length));",
+                  "        pm.expect(notices).to.not.be.empty;",
+                  "        notices.forEach(({ request, body }) => {",
+                  "            const signed = CryptoJS.enc.Utf8.parse(`${header(request, 'webhook-id')}.${header(request, 'webhook-timestamp')}.`).concat(body);",
+                  "            pm.expect(header(request, 'webhook-signature')).to.eql('v1,' + CryptoJS.HmacSHA256(signed, key).toString(CryptoJS.enc.Base64));",
+                  "        });",
+                  "    });",
+                  "    pm.test('it counts the documents by state', () => {",
+                  "        const data = notices[0].payload.data;",
+                  "        pm.expect(data.documentCount).to.eql(2);",
+                  "        pm.expect(data.statusCounts.CANCELLED).to.eql(2);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{receiverUrl}}/api/session/{{batchSession}}/requests",
+              "host": [
+                "{{receiverUrl}}"
+              ],
+              "path": [
+                "api",
+                "session",
+                "{{batchSession}}",
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the notice URL for batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
