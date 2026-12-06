@@ -233,9 +233,11 @@ curl -X DELETE http://localhost:8080/documents/<id> -H "X-Api-Key: fdk_viys1rFPs
 
 ## 14. Soporte
 
-Soporte lista los documentos de todos los clientes, con los mismos filtros y el cursor más `clientId`, ve el detalle de cualquiera, incluidos los eliminados, y reintenta un documento en `FAILED` cuya causa es de la plataforma (`PROCESSING_ERROR` o `SIGNING_PROVIDER_UNAVAILABLE`) y no venció. El reintento responde `202` y vuelve a preparar el documento o a aplicar las firmas que fallaron, con trabajos nuevos.
+Soporte lista los clientes, con su `clientId`, y los documentos de todos, con los mismos filtros y el cursor más `clientId`; ve el detalle de cualquiera, incluidos los eliminados, y reintenta un documento en `FAILED` cuya causa es de la plataforma (`PROCESSING_ERROR` o `SIGNING_PROVIDER_UNAVAILABLE`) y no venció. El reintento responde `202` y vuelve a preparar el documento o a aplicar las firmas que fallaron, con trabajos nuevos.
 
 ```sh
+curl http://localhost:8080/support/clients -H "X-Api-Key: fdk_NZPPewgOVeY2zz3p8bjp7zagQtyeim9ny5zOjeWtlfQ"
+# [{"id":"11111111-1111-1111-1111-111111111111","name":"Empresa Demo A","createdAt":"…"}, …]
 curl "http://localhost:8080/support/documents?status=FAILED&clientId=11111111-1111-1111-1111-111111111111" \
   -H "X-Api-Key: fdk_NZPPewgOVeY2zz3p8bjp7zagQtyeim9ny5zOjeWtlfQ"
 curl -X POST http://localhost:8080/support/documents/<id>/retry -H "X-Api-Key: fdk_NZPPewgOVeY2zz3p8bjp7zagQtyeim9ny5zOjeWtlfQ"
@@ -251,6 +253,6 @@ Los errores responden con [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) e i
 |---|---|
 | `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`), o `body` si el cuerpo no es JSON, falta o trae un campo de otro tipo. Un texto con el carácter nulo (U+0000), que PostgreSQL no guarda, también responde `400` con su campo. |
 | `401` / `403` | Sin clave ni token, con una clave inválida o revocada, con un token anulado por uno más nuevo o vencido (`detail` dice si venció), o sin el rol: por ejemplo, un token de firmante en `/documents`. |
-| `404` | El documento, el firmante, la plantilla o el lote no existe, es de otro cliente ([ADR 0008](adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)) o el cliente lo eliminó; en `/webhook`, el cliente no tiene una URL de avisos. |
+| `404` | El documento, el firmante, la plantilla o el lote no existe, es de otro cliente ([ADR 0008](adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)) o el cliente lo eliminó; en `GET /webhook`, el cliente no tiene una URL de avisos. |
 | `409` | El estado actual no permite la operación; `code` dice por qué: `INVALID_DOCUMENT_STATE`, `INVALID_SIGNER_STATE`, `DOCUMENT_EXPIRED`, `DUPLICATE_SIGNER` (el reemplazo repite el RUT de otro firmante) o `NOT_RETRYABLE` (el documento falló por su PDF, que no cambia al reintentar). Con `CONCURRENCY_CONFLICT`, otra operación cambió el documento al mismo tiempo: se puede consultar y reintentar ([ADR 0010](adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)). |
 | `422` | La `Idempotency-Key` ya se usó con otra solicitud. |
