@@ -104,7 +104,7 @@ curl -i http://localhost:8080/documents -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2Ur
       }'
 ```
 
-El documento queda con los tres firmantes en el orden de la plantilla, cada uno con su `role`, y con el `templateId` que usó. Con plantilla no se envían `signingOrder` ni `position`; un rol desconocido, repetido o que falta, o un RUT repetido, responden `400` con el campo, y una plantilla que no existe o es de otro cliente, `400` en `templateId`. Una plantilla tiene un nombre de hasta 200 caracteres y de 1 a 10 roles, cuyos nombres, de hasta 100 caracteres, no se repiten; dos roles no tienen el mismo firmante fijo. `GET /templates` las lista por cursor, como los documentos ([paso 10](#10-listar-los-documentos)), y `GET`, `PUT` (la reemplaza completa) y `DELETE /templates/{id}` leen, cambian y borran una. Cambiarla o borrarla no toca los documentos ya enviados, que guardan su propia copia.
+El documento queda con los tres firmantes en el orden de la plantilla, cada uno con su `role`, y con el `templateId` que usó. Con plantilla no se envían `signingOrder` ni `position`; un rol desconocido, repetido o que falta, o un RUT repetido, responden `400` con el campo, y una plantilla que no existe o es de otro cliente, `400` en `templateId`. Una plantilla tiene un nombre de hasta 200 caracteres y de 1 a 10 roles, cuyos nombres, de hasta 100 caracteres, no se repiten; un RUT no es el firmante fijo de dos roles. `GET /templates` las lista por cursor, como los documentos ([paso 10](#10-listar-los-documentos)), y `GET`, `PUT` (la reemplaza completa) y `DELETE /templates/{id}` leen, cambian y borran una. Cambiarla o borrarla no toca los documentos ya enviados, que guardan su propia copia.
 
 ## 4. Enviar un lote de documentos
 
