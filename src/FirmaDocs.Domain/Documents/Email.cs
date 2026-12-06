@@ -3,10 +3,10 @@ using System.Diagnostics.CodeAnalysis;
 namespace FirmaDocs.Domain.Documents;
 
 /// <summary>
-/// Email address of a signer. Only its shape is checked: one "@" between a local part and a domain with a dot.
-/// Whether the mailbox exists is out of scope, because no real emails are sent. It is kept in lowercase, so the same
-/// address matches in the listings, the mailbox and the idempotency fingerprint however it was written: RFC 5321 lets
-/// the local part tell case apart, but in practice no provider does.
+/// Email address of a signer. Only its shape is checked: one "@" between a local part and a domain with a dot, without
+/// spaces or control characters. Whether the mailbox exists is out of scope, because no real emails are sent. It is
+/// kept in lowercase, so the same address matches in the listings, the mailbox and the idempotency fingerprint however
+/// it was written: RFC 5321 lets the local part tell case apart, but in practice no provider does.
 /// </summary>
 public sealed record Email
 {
@@ -32,7 +32,7 @@ public sealed record Email
         var isValid = trimmed.Length <= MaxLength
             && at > 0
             && at == trimmed.LastIndexOf('@')
-            && !trimmed.Any(char.IsWhiteSpace)
+            && !trimmed.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))
             && domain.Contains('.', StringComparison.Ordinal)
             && !domain.StartsWith('.')
             && !domain.EndsWith('.');
