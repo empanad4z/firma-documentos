@@ -212,7 +212,7 @@
 <rect x='931' y='562' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
 <text x='620' y='563' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
 <text x='620' y='580' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Dispatcher</text>
-<text x='620' y='596' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · publica, avisa y vence · 1 réplica (escalable a 2)</text>
+<text x='620' y='596' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · publica, vence y limpia · 1 réplica (escalable a 2)</text>
 <rect x='290' y='606' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <rect x='470' y='612' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
 <rect x='466' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
@@ -225,16 +225,16 @@
 <rect x='691' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
 <rect x='691' y='623' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
 <text x='620' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='620' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>WebhookNotifier</text>
-<text x='620' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>reintentos + HMAC</text>
+<text x='620' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>ExpirationCheck</text>
+<text x='620' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>revisión periódica</text>
 <rect x='740' y='606' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <rect x='920' y='612' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
 <rect x='916' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
 <rect x='916' y='623' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
 <text x='845' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='845' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>ExpirationChecker</text>
-<text x='845' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>revisión periódica</text>
-<text x='620' y='706' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: ISigningWorkflow, IOutbox, IJobQueue, IWebhookSender</text>
+<text x='845' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Housekeeping</text>
+<text x='845' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>limpia outbox e idempotencia</text>
+<text x='620' y='706' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: ISigningWorkflow, IOutbox, IJobQueue</text>
 <rect x='250' y='760' width='470' height='235' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
 <text x='265' y='782' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» worker</text>
 <rect x='275' y='790' width='425' height='185' fill='#fff' stroke='#000' stroke-width='1.2'/>
@@ -252,6 +252,23 @@
 <text x='487' y='888' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SigningJobConsumer</text>
 <text x='487' y='904' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>cola signing:jobs</text>
 <text x='487' y='955' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: ISigningWorkflow, IJobQueue</text>
+<rect x='750' y='760' width='470' height='235' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='765' y='782' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» notifier</text>
+<rect x='775' y='790' width='420' height='185' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1165' y='796' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1161' y='799' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1161' y='807' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='985' y='808' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='985' y='825' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Notifier</text>
+<text x='985' y='841' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · envía los avisos · 1 réplica (--scale notifier=N)</text>
+<rect x='880' y='853' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1060' y='859' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1056' y='862' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1056' y='870' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='985' y='871' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='985' y='888' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>NoticeRelay</text>
+<text x='985' y='904' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>reintentos + Standard Webhooks</text>
+<text x='985' y='955' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: IOutbox, IWebhookSender</text>
 <path d='M 930 545 L 930 400' fill='none' stroke='#000' stroke-width='1'/>
 <circle cx='930' cy='400' r='3' fill='#000'/>
 <path d='M 275 880 L 238 880 L 238 500 L 930 500' fill='none' stroke='#000' stroke-width='1'/>
@@ -259,11 +276,13 @@
 <path d='M 965 555 L 1460 555 L 1460 460' fill='none' stroke='#000' stroke-width='1'/>
 <circle cx='1460' cy='460' r='3' fill='#000'/>
 <path d='M 965 585 L 1557 585' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 965 690 L 1414 690 A 6 6 0 0 1 1426 690 L 1557 690' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 700 810 L 1420 810 L 1420 585' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 640 790 L 640 748 L 1420 748 L 1420 585' fill='none' stroke='#000' stroke-width='1'/>
 <circle cx='1420' cy='585' r='3' fill='#000'/>
-<text x='20' y='1030' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista lógica: componentes de código y el ejecutable que los contiene. Domain, Application e Infrastructure son bibliotecas que se compilan dentro de api, worker y dispatcher; no son procesos aparte (ADR 0009).</text>
+<path d='M 1195 810 L 1460 810 L 1460 591 A 6 6 0 0 1 1460 579 L 1460 555' fill='none' stroke='#000' stroke-width='1'/>
+<circle cx='1460' cy='555' r='3' fill='#000'/>
+<path d='M 1195 900 L 1520 900 L 1520 690 L 1557 690' fill='none' stroke='#000' stroke-width='1'/>
+<text x='20' y='1030' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista lógica: componentes de código y el ejecutable que los contiene. Domain, Application e Infrastructure son bibliotecas que se compilan dentro de api, worker, dispatcher y notifier; no son procesos aparte (ADR 0009).</text>
 <text x='20' y='1050' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Application es la única que llama al proveedor de firma: el worker solo consume la cola e invoca ISigningWorkflow. Los eventos del agregado se guardan como historial y outbox, no como event sourcing (ADR 0010).</text>
-<text x='20' y='1070' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los puertos se declaran en Application. IJobQueue e IWebhookSender los usan directamente el worker y el dispatcher; ICurrentActor lo implementan la api, con la clave o el token, y el worker, con el cliente del mensaje (ADR 0008).</text>
-<text x='20' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Círculo = interfaz provista; semicírculo = requerida; punto = unión de conexiones; salto = cruce sin conexión; flecha punteada = dependencia. Los procesos no se llaman entre sí: se comunican a través de PostgreSQL y Redis.</text>
+<text x='20' y='1070' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los puertos se declaran en Application. IJobQueue lo usan directamente el worker y el dispatcher, e IWebhookSender, el notifier; ICurrentActor lo implementan la api, con la clave o el token, y el worker, con el cliente del mensaje (ADR 0008).</text>
+<text x='20' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Círculo = interfaz provista; semicírculo = requerida; punto = unión de conexiones; salto = cruce sin conexión; flecha punteada = dependencia. Los procesos no se llaman entre sí: se comunican a través de PostgreSQL y Redis (el notifier, solo PostgreSQL).</text>
 </svg>

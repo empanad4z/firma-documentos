@@ -12,7 +12,7 @@ Requisito: Docker con Docker Compose v2. No hace falta el SDK de .NET, porque to
 docker compose up --build --wait
 ```
 
-Levanta PostgreSQL, Redis, las migraciones con la carga inicial, la API, dos réplicas del worker y el dispatcher. Con `--wait`, el comando termina cuando todos los servicios están sanos; sin `--wait`, queda mostrando los logs. La API queda en `http://localhost:8080`.
+Levanta PostgreSQL, Redis, las migraciones con la carga inicial, la API, dos réplicas del worker, el dispatcher y el notifier. Con `--wait`, el comando termina cuando todos los servicios están sanos; sin `--wait`, queda mostrando los logs. La API queda en `http://localhost:8080`.
 
 Para comprobar que funciona:
 
@@ -47,7 +47,7 @@ Los procesos leen además estas variables, con un valor por omisión en el códi
 
 ### Salud y logs
 
-- **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. La API no usa Redis, así que sigue recibiendo documentos aunque Redis esté caído: los trabajos esperan en la outbox ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). El worker y el dispatcher no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md)): mientras llegan a PostgreSQL y a Redis, renuevan un archivo de latido que Docker revisa.
+- **Health checks.** `GET /health/live` responde si el proceso está vivo y `GET /health/ready`, si además llega a PostgreSQL. No piden clave. La API no usa Redis, así que sigue recibiendo documentos aunque Redis esté caído: los trabajos esperan en la outbox ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)). El worker, el dispatcher y el notifier no exponen endpoints ([ADR 0002](docs/adr/0002-separar-api-worker-y-dispatcher.md), [ADR 0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)): mientras llegan a PostgreSQL y, el worker y el dispatcher, también a Redis, renuevan un archivo de latido que Docker revisa.
 - **Logs.** En JSON por la salida estándar (`docker compose logs`). Las líneas que se escriben durante una solicitud llevan su `TraceId` y, si está autenticada, el actor. Las respuestas de error ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) incluyen el mismo `traceId`, para buscarlo en los logs. Ninguna clave ni token aparece en ellos.
 - **Primer arranque.** En una base nueva, `migrations` registra un error al consultar `__EFMigrationsHistory`, porque el proveedor de PostgreSQL consulta esa tabla antes de crearla. Es esperado: el proceso aplica las migraciones y termina con código 0.
 
@@ -211,7 +211,8 @@ src/
   FirmaDocs.Infrastructure/  PostgreSQL, Redis, almacenamiento, proveedor simulado y avisos
   FirmaDocs.Api/             ejecutable: endpoints HTTP
   FirmaDocs.Worker/          ejecutable: consume la cola y firma
-  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, envía avisos y detecta vencimientos
+  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, detecta vencimientos y limpia la outbox
+  FirmaDocs.Notifier/        ejecutable: envía los avisos al cliente
 tests/
   FirmaDocs.Domain.Tests/        pruebas del dominio, sin Docker
   FirmaDocs.IntegrationTests/    pruebas contra PostgreSQL y Redis reales, con Testcontainers
@@ -245,7 +246,7 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 - **El correo del firmante no distingue mayúsculas.** El enunciado identifica al firmante por su correo, entre otros datos, pero no dice si `Ana@Empresa.cl` y `ana@empresa.cl` son el mismo. La norma de correo (RFC 5321) permite que la parte antes de la `@` distinga mayúsculas, pero en la práctica ningún proveedor lo hace. Se asume que son el mismo: el correo se guarda en minúsculas, así que se encuentra igual en el listado y en el buzón simulado, y dos solicitudes que solo difieren en eso tienen la misma huella de idempotencia ([ADR 0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)).
 - **Un PDF pesa hasta 10 MB.** El enunciado no fija un tamaño máximo. Se asume que 10 MB alcanza para contratos, anexos y finiquitos; un archivo más grande responde 400 ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
 - **Se puede cancelar un documento recién recibido.** El enunciado permite cancelar "un flujo en curso", sin decir si eso incluye un documento que todavía no se prepara. Se asume que sí: un documento en `RECEIVED` se puede cancelar, porque ningún firmante ha actuado ([estados](docs/estados.md#operaciones-permitidas-por-estado)).
-- **La cola en Redis es para procesar documentos, no para los avisos.** El enunciado exige que el procesamiento ocurra a través de una cola en Redis, pero no dice si eso incluye los avisos al cliente. Se asume que se refiere a preparar y firmar documentos; los avisos los envía el dispatcher leyéndolos directamente de la tabla outbox en PostgreSQL ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)).
+- **La cola en Redis es para procesar documentos, no para los avisos.** El enunciado exige que el procesamiento ocurra a través de una cola en Redis, pero no dice si eso incluye los avisos al cliente. Se asume que se refiere a preparar y firmar documentos; los avisos los envía el notifier, un proceso aparte, leyéndolos directamente de la tabla outbox en PostgreSQL ([ADR 0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md), [ADR 0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)).
 - **Recibir un documento no genera aviso.** El enunciado pide avisar al cliente cuando uno de sus documentos cambia de estado. Se asume que recibirlo no cuenta como un cambio, porque la respuesta a la solicitud ya informa que se recibió. Los avisos empiezan con el siguiente cambio de estado ([estados](docs/estados.md#transiciones)).
 - **Eliminar es un borrado lógico, y solo de documentos terminados.** El enunciado pide eliminar documentos y también ver su historial. Se asume que eliminar oculta el documento al cliente sin borrar su estado, su historial ni sus PDFs, y que soporte lo sigue viendo. Solo se elimina un documento en un estado final (`COMPLETED`, `REJECTED`, `CANCELLED` o `EXPIRED`): uno en curso se cancela antes, para que ningún flujo siga corriendo sin que el cliente lo vea ([estados](docs/estados.md#estados)).
 - **Actualizar cambia solo los datos del documento, mientras no haya terminado.** El enunciado pide actualizar documentos, pero no dice qué. Se asume que el cliente cambia el título, la descripción, el tipo y los metadatos en `RECEIVED`, `IN_PROGRESS` o `FAILED`. Los campos siguen JSON Merge Patch, salvo `metadata`, que se reemplaza completa en vez de combinarse clave por clave: la API no interpreta los metadatos del cliente, y así el límite de 4 KB se revisa sobre lo que llega, sin leer antes el documento. El PDF, los firmantes y el orden definen lo que se firma, así que no se actualizan: los firmantes se reemplazan de a uno, y para otro PDF se cancela y se envía un documento nuevo ([estados](docs/estados.md#operaciones-permitidas-por-estado)).

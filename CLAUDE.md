@@ -4,7 +4,7 @@ Guía para Claude Code al trabajar con el código de este repositorio.
 
 ## Proyecto
 
-API de firma de documentos PDF en .NET 10, con procesamiento asíncrono a través de una cola en Redis. Se construye por cortes verticales: hoy existen el compose completo, las migraciones con carga inicial, la autenticación por API key, los health checks, la recepción de documentos (con `Idempotency-Key`), su preparación asíncrona (outbox → dispatcher → Redis → worker), la emisión del token del firmante con el buzón simulado, la firma y el rechazo con ese token (en orden y en paralelo, con un proveedor simulado y reintentos en la outbox), la descarga del original y del documento firmado, y la gestión: listar por cursor con filtros, actualizar, cancelar, eliminar, reemplazar firmantes, vencer (dispatcher) y las rutas `/support` con el reintento. Los avisos, los lotes y las plantillas están decididos en las ADRs, pero aún no implementados.
+API de firma de documentos PDF en .NET 10, con procesamiento asíncrono a través de una cola en Redis. Se construye por cortes verticales: hoy existen el compose completo, las migraciones con carga inicial, la autenticación por API key, los health checks, la recepción de documentos (con `Idempotency-Key`), su preparación asíncrona (outbox → dispatcher → Redis → worker), la emisión del token del firmante con el buzón simulado, la firma y el rechazo con ese token (en orden y en paralelo, con un proveedor simulado y reintentos en la outbox), la descarga del original y del documento firmado, y la gestión: listar por cursor con filtros, actualizar, cancelar, eliminar, reemplazar firmantes, vencer (dispatcher) y las rutas `/support` con el reintento. También existe el proceso `notifier`, que enviará los avisos, pero todavía no envía nada. Los avisos, los lotes y las plantillas están decididos en las ADRs, pero aún no implementados.
 
 Fuentes de verdad del diseño, que conviene leer antes de implementar una funcionalidad:
 
@@ -33,7 +33,7 @@ dotnet test --project tests/FirmaDocs.IntegrationTests --filter-class "*SeedTest
 Sistema completo y pruebas end-to-end, solo con Docker:
 
 ```sh
-docker compose up --build --wait    # db, redis, migrations, api (localhost:8080), worker (2 réplicas) y dispatcher
+docker compose up --build --wait    # db, redis, migrations, api (localhost:8080), worker (2 réplicas), dispatcher y notifier
 docker compose down -v              # borra también los volúmenes
 scripts/e2e.sh                      # proyecto aparte firmadocs-e2e (API en :18080), Newman sobre postman/ y down -v
 ```
@@ -49,15 +49,16 @@ El CI (`.github/workflows/ci.yml`) ejecuta en cada pull request `build-and-test`
 
 ## Arquitectura
 
-### Procesos (ADR 0002)
+### Procesos (ADRs 0002 y 0021)
 
-Un `Dockerfile` con un target por ejecutable: `migrations`, `api`, `worker` y `dispatcher`.
+Un `Dockerfile` con un target por ejecutable: `migrations`, `api`, `worker`, `dispatcher` y `notifier`.
 
 - `migrations`: bundle de EF Core de un solo uso. Aplica el esquema y la carga inicial, y termina; los demás procesos arrancan después (`service_completed_successfully`).
 - `FirmaDocs.Api`: Minimal APIs, sin estado entre solicitudes.
 - `FirmaDocs.Worker` (2 réplicas en el compose, `--scale worker=N` para cambiarlo): `SigningJobConsumer` consume el stream `signing:jobs` con el grupo `workers`, hasta 4 trabajos a la vez, y ejecuta `ProcessJob` en un scope por mensaje con el cliente del mensaje (ADR 0005).
-- `FirmaDocs.Dispatcher`: `OutboxRelay` publica la outbox en Redis, `Housekeeping` borra la outbox completada y las claves de idempotencia vencidas (ADR 0004) y `ExpirationCheck` vence los documentos pasada su fecha cada `Expiration__Interval` (1 min; 1 s en el e2e): los busca en todos los clientes y vence cada uno en su propio scope con `SetJobClient`, como el worker. Enviará los avisos.
-- Los procesos no se llaman entre sí: solo comparten PostgreSQL y Redis. El worker y el dispatcher no exponen HTTP; su salud es el archivo `/tmp/healthy`, que `HeartbeatFilePublisher` renueva mientras los chequeos pasan y Docker revisa.
+- `FirmaDocs.Dispatcher`: `OutboxRelay` publica la outbox en Redis, `Housekeeping` borra la outbox completada y las claves de idempotencia vencidas (ADR 0004) y `ExpirationCheck` vence los documentos pasada su fecha cada `Expiration__Interval` (1 min; 1 s en el e2e): los busca en todos los clientes y vence cada uno en su propio scope con `SetJobClient`, como el worker.
+- `FirmaDocs.Notifier` (ADR 0021): enviará los avisos al cliente; hoy solo publica su latido. Está aparte del dispatcher para que una falla al llamar a la URL de un cliente no detenga la publicación ni el vencimiento, y escala solo (`--scale notifier=N`). Usa solo PostgreSQL, sin la conexión a Redis, y en el compose está en la red `notices`, que solo comparte con `db`: no llega a Redis ni a la API.
+- Los procesos no se llaman entre sí: solo comparten PostgreSQL y Redis (el notifier, solo PostgreSQL). El worker, el dispatcher y el notifier no exponen HTTP; su salud es el archivo `/tmp/healthy`, que `HeartbeatFilePublisher` renueva mientras los chequeos pasan y Docker revisa.
 
 ### Capas (ADR 0009)
 
@@ -82,7 +83,7 @@ Domain ← Application ← Infrastructure ← ejecutables.
 ### Persistencia (ADRs 0003 y 0012)
 
 - `FirmaDocsDbContext.Configure` es la única configuración del proveedor (Npgsql y nombres en snake_case). La usan los procesos, la fábrica de diseño y las pruebas, para que todos vean el mismo modelo. Cada entidad se configura con `IEntityTypeConfiguration` en la carpeta de su funcionalidad (por ejemplo, `Infrastructure/Clients/ClientConfiguration.cs`).
-- La carga inicial (`DemoDataSeeder`) corre solo con `UseSeeding` en `DesignTimeDbContextFactory`, es decir, dentro del bundle de migraciones; la API, el worker y el dispatcher nunca la ejecutan. Es idempotente y, si una clave de demo cambia en el entorno, agrega la nueva y revoca la anterior.
+- La carga inicial (`DemoDataSeeder`) corre solo con `UseSeeding` en `DesignTimeDbContextFactory`, es decir, dentro del bundle de migraciones; la API, el worker, el dispatcher y el notifier nunca la ejecutan. Es idempotente y, si una clave de demo cambia en el entorno, agrega la nueva y revoca la anterior.
 - Configuración por variables de entorno (`ConnectionStrings__Postgres`, `Seed__Enabled`, `Seed__ApiKeys__*`). `docker-compose.yml` trae un valor por omisión para cada una (`${VAR:-demo}`), así que no hace falta un `.env`.
 - En una base nueva, el bundle registra un error al consultar `__EFMigrationsHistory` antes de crearla. Es esperado: termina con código 0.
 
@@ -91,7 +92,7 @@ Domain ← Application ← Infrastructure ← ejecutables.
 Las que ya tienen código se aplican igual a lo que falta implementar.
 
 - **Agregado `Document`** (ADR 0010): un método por operación de `docs/estados.md`, que recibe el actor y la hora (`TimeProvider` en el caso de uso). Una operación no permitida lanza una excepción de dominio con código, que un solo manejador de la API traduce a 409. La columna `Version` es el token de concurrencia (no `xmin`). Cada cambio registra un evento, y una sola pieza de Application los traduce a historial y outbox en la misma transacción. Cada evento lleva la `Version` en que deja al documento (1 al recibirlo, sin huecos); el historial la guarda con un índice único `(document_id, version)` y se ordena por ella, porque los eventos de un mismo guardado comparten la hora. EF Core inserta el historial antes de actualizar el documento, así que el segundo de dos guardados simultáneos choca primero con ese índice: `UnitOfWork` traduce esa violación a `ConcurrencyConflictException`, igual que el control de `Version`.
-- **Outbox** (ADR 0004): tabla en PostgreSQL para trabajos y avisos, tomada con `FOR UPDATE SKIP LOCKED`. Los avisos no pasan por Redis.
+- **Outbox** (ADR 0004): tabla en PostgreSQL para trabajos y avisos, tomada con `FOR UPDATE SKIP LOCKED`. Los avisos no pasan por Redis: los envía el notifier, que los lee de la outbox (ADR 0021).
 - **Cola** (ADRs 0005, 0006 y 0018): Redis Streams con `XADD … IDMP` y `XACKDEL`. Una falla transitoria del proveedor de firma reprograma el trabajo en la outbox (`OutboxMessage.Reschedule`: sube el intento, vuelve a `Pending` con `AvailableAt` futuro y el worker confirma el mensaje); si un trabajo falla por la plataforma, el mensaje queda pendiente, otro worker lo reclama tras 60 s sin actividad y, con más de 3 entregas, el documento pasa a `FAILED` con `PROCESSING_ERROR`. Redis corre con AOF, `appendfsync always` y `noeviction`. Solo el dispatcher configura la ventana de `IDMP` (configurarla la vacía). El worker procesa un mensaje si su trabajo no está `Completed` y el intento coincide, es decir, en `Pending` o `Sent`: el dispatcher marca `Sent` en la misma transacción que publica, así que un worker rápido puede ver todavía `Pending` (ADR 0018, comentario en `ProcessJob` y prueba en `ProcessJobTests`).
 - **Aislamiento** (ADR 0008): filtro global de EF Core con nombre `Tenant`, cerrado por defecto. El cliente sale siempre de la clave, nunca del cuerpo ni de la ruta. Un documento de otro cliente responde 404. Se omite con `IgnoreQueryFilters(["Tenant"])` solo en los tres casos de la ADR: soporte (`SupportDocumentQueries`, `DocumentRepository.FindForSupportAsync`), el dispatcher (`ExpiringDocuments`) y el token del firmante (`SignerTokenAuthenticator`); el SQL escrito a mano filtra por cliente explícitamente. El borrado lógico es un segundo filtro con nombre, `Deleted` (`DeletedAt == null`), que solo soporte omite. La outbox no es un dato del cliente: no tiene filtro y su SQL (`Outbox.LockDueAsync`) recorre todos los clientes.
 - **Validación** (ADRs 0011 y 0014): forma de la solicitud con FluentValidation (400), con un filtro de endpoint en el grupo para los cuerpos JSON y los parámetros de los listados, e invocando el validador directamente en un multipart. Un cuerpo JSON que no se puede enlazar responde 400 con `body` en `BadRequestExceptionHandler`, en todo entorno (`ThrowOnBadRequest`; `MalformedBodyTests` corre en Production, como el compose); operación permitida en el dominio (409); PDF legible en el worker (`FAILED` con `PDF_UNREADABLE`, que no se reintenta). La API solo revisa que el archivo no esté vacío, no supere los 10 MB y empiece con `%PDF-`; nunca interpreta el PDF.
