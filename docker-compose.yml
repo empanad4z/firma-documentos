@@ -91,6 +91,9 @@ services:
       <<: *database-connection
       # The simulated mailbox shows signer tokens in clear: off in the code, on in this demo (ADR 0007, ADR 0016).
       DemoMailbox__Enabled: ${DEMO_MAILBOX_ENABLED:-true}
+      # OpenAPI document at /openapi/v1.json and Swagger UI at /swagger, to browse and try the API: off in the code, on in
+      # this demo.
+      OpenApi__Enabled: ${OPENAPI_ENABLED:-true}
     ports:
       - "${API_PORT:-8080}:8080"
     volumes:
