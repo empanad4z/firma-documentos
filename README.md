@@ -34,7 +34,7 @@ La carga inicial crea dos clientes y dos personas de soporte con estas claves, q
 
 ### Configuración
 
-Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están los puertos de la API y del receptor de avisos, las credenciales de PostgreSQL y Redis, la demora y la tasa de fallas del proveedor de firma simulado ([ADR 0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), cada cuánto se revisan los vencimientos, la activación de la carga inicial y del buzón simulado, el permiso del notifier para enviar avisos a redes internas, que el receptor de la demo necesita ([ADR 0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)), y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
+Cada variable tiene un valor de demo en `docker-compose.yml`. Para cambiar alguno, copiar [`.env.example`](.env.example) a `.env` y editarlo: ahí están los puertos de la API y del receptor de avisos, las credenciales de PostgreSQL y Redis, la demora y la tasa de fallas del proveedor de firma simulado ([ADR 0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), cada cuánto se revisan los vencimientos y los lotes terminados, la activación de la carga inicial y del buzón simulado, el permiso del notifier para enviar avisos a redes internas, que el receptor de la demo necesita ([ADR 0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)), y las claves de demo. Si una clave de demo cambia, la carga inicial agrega la nueva y revoca la anterior ([ADR 0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)).
 
 Los procesos leen además estas variables, con un valor por omisión en el código:
 
@@ -44,6 +44,7 @@ Los procesos leen además estas variables, con un valor por omisión en el códi
 | `SignerTokens__Lifetime` | API | `1.00:00:00` (un día) | Cuánto dura un token de firmante ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)) |
 | `DemoMailbox__Enabled` | API | `false` (el compose lo activa) | Si se guardan las invitaciones, con el token en claro, y existe `GET /demo/mailbox`, que las muestra |
 | `Expiration__Interval` | Dispatcher | `00:01:00` (un minuto) | Cada cuánto se pasan a `EXPIRED` los documentos vencidos ([estados](docs/estados.md#vencimiento)) |
+| `BatchFinish__Interval` | Dispatcher | `00:01:00` (un minuto) | Cada cuánto se buscan los lotes terminados para avisar con `batch.finished` ([ADR 0025](docs/adr/0025-calcular-el-avance-del-lote-desde-sus-documentos.md)) |
 | `Webhooks__AllowPrivateNetworks` | Notifier | `false` (el compose lo activa) | Si se envían avisos a direcciones de redes internas, como la del receptor de la demo ([ADR 0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)) |
 | `Webhooks__MaxConcurrency` | Notifier | `8` | Cuántos avisos envía cada réplica a la vez ([ADR 0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)) |
 | `Webhooks__MaxConcurrencyPerClient` | Notifier | `2` | De esos, cuántos a un mismo cliente, entre 1 y `Webhooks__MaxConcurrency` |
