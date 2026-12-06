@@ -124,7 +124,7 @@ curl -i http://localhost:8080/documents \
 | `signingOrder` | `SEQUENTIAL` (en orden) o `PARALLEL`. No se envía con `templateId`. |
 | `expiresAt` | Opcional, fecha futura en ISO 8601 con zona horaria (`Z` o `-03:00`). |
 | `signers` | De 1 a 10, con RUT válido y sin repetir (con o sin puntos), nombre y correo, que se guarda en minúsculas. En `SEQUENTIAL`, `position` es obligatoria y va de 1 a n; en `PARALLEL`, se indica en todos o en ninguno. `role` es opcional: una etiqueta de hasta 100 caracteres, como `Arrendatario`. |
-| `templateId` | Opcional, una plantilla del cliente: da el orden y los roles, y cada firmante indica su `role` (paso 3). |
+| `templateId` | Opcional, una plantilla del cliente, que da el orden y los roles: no se envían `signingOrder` ni `position`, y `signers` lleva solo los roles que se completan, cada uno con su `role` (paso 3). |
 
 El PDF no puede estar vacío, pesa hasta 10 MB y debe empezar con `%PDF-`. Que se pueda leer lo revisa el worker: si no, el documento pasa a `FAILED` con `failureReason` `PDF_UNREADABLE` ([ADR 0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)).
 
