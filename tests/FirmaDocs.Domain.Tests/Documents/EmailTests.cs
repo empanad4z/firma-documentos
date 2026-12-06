@@ -18,6 +18,8 @@ public class EmailTests
     [InlineData("ana@@example.com")]
     [InlineData("ana perez@example.com")]
     [InlineData("ana@.example.com")]
+    [InlineData("ana\0@example.com")]
+    [InlineData("ana@example.com\u0007")]
     [InlineData("")]
     [InlineData(null)]
     public void Rejects_a_malformed_address(string? value) => Assert.False(Email.TryParse(value, out _));
