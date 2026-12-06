@@ -304,12 +304,12 @@ Componentes de código, sus interfaces y el ejecutable que los contiene.
 
 ```text
 src/
-  FirmaDocs.Domain/          agregados Documento y Plantilla de flujo, reglas de estado y eventos
+  FirmaDocs.Domain/          agregados Documento, Plantilla de flujo y Lote, reglas de estado y eventos
   FirmaDocs.Application/     casos de uso y puertos
   FirmaDocs.Infrastructure/  PostgreSQL, Redis, almacenamiento, proveedor simulado y avisos
   FirmaDocs.Api/             ejecutable: endpoints HTTP y su documento OpenAPI
   FirmaDocs.Worker/          ejecutable: consume la cola y firma
-  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, detecta vencimientos y limpia la outbox
+  FirmaDocs.Dispatcher/      ejecutable: publica trabajos, detecta vencimientos y lotes terminados, y limpia la outbox
   FirmaDocs.Notifier/        ejecutable: envía los avisos al cliente
 tests/
   FirmaDocs.Domain.Tests/        pruebas del dominio, sin Docker
