@@ -8,6 +8,7 @@ using FirmaDocs.Api.Mailbox;
 using FirmaDocs.Api.Me;
 using FirmaDocs.Api.Signing;
 using FirmaDocs.Api.Support;
+using FirmaDocs.Api.Templates;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Api.Webhooks;
 using FirmaDocs.Infrastructure.Health;
@@ -30,6 +31,7 @@ builder.Services.AddDocumentEndpoints(builder.Configuration);
 builder.Services.AddSignerEndpoints();
 builder.Services.AddSupportEndpoints();
 builder.Services.AddWebhookEndpoints();
+builder.Services.AddTemplateEndpoints();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
@@ -61,6 +63,7 @@ app.MapMeEndpoints();
 app.MapDocumentEndpoints();
 app.MapSignerEndpoints();
 app.MapWebhookEndpoints();
+app.MapTemplateEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()

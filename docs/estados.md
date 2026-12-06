@@ -17,7 +17,8 @@ Los estados se escriben como aparecen en la API.
 
 | Operación | Quién | Descripción |
 |---|---|---|
-| Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. |
+| Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. Con una plantilla de flujo, el orden y los roles salen de ella, y los firmantes enviados completan los roles ([ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). |
+| Guardar plantilla | Cliente | Crea, lista, reemplaza o borra una plantilla de flujo: el orden y los roles, cada uno con un firmante fijo opcional. No es un documento: no tiene estados, historial ni avisos, y cambiarla o borrarla no toca los documentos ya enviados, que guardan su propia copia ([ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
 | Consultar | Cliente, soporte, firmante | Detalle del documento, sus firmantes y su historial. El firmante, con su token, ve el documento y solo sus propios datos. |
 | Listar | Cliente, soporte | Los documentos, con filtros por estado, fecha de creación y firmante, paginados por cursor ([ADR 0019](adr/0019-paginar-los-listados-por-cursor.md)). Soporte ve los de todos los clientes, incluidos los eliminados. |
@@ -25,7 +26,7 @@ Los estados se escriben como aparecen en la API.
 | Actualizar | Cliente | Cambia los datos del documento: título, descripción, tipo y metadatos. No cambia el PDF, los firmantes, el orden ni la fecha de vencimiento. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. Solo en un estado final. |
 | Cancelar | Cliente | Detiene el flujo. |
-| Reemplazar firmante | Cliente | Cambia a un firmante que aún no ha firmado. El nuevo toma su posición y su estado. |
+| Reemplazar firmante | Cliente | Cambia a un firmante que aún no ha firmado. El nuevo toma su posición, su estado y su rol. |
 | Emitir token | Cliente | Genera el token de un firmante y anula el anterior. Vence en un día y queda en el historial, sin aviso ([ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)). |
 | Firmar | Firmante | Pide aplicar su firma. |
 | Aplicar firma (`signature.apply`) | Sistema | Llama al proveedor con el SHA-256 del PDF original y guarda su comprobante. La firma que completa el documento genera la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). |
@@ -241,3 +242,4 @@ _Pendiente._ Falta definir:
 - [ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md): el motivo `SIGNING_PROVIDER_UNAVAILABLE` cuando se agotan los intentos del proveedor.
 - [ADR 0019](adr/0019-paginar-los-listados-por-cursor.md): los listados se paginan por cursor.
 - [ADR 0020](adr/0020-avisar-al-cliente-con-webhooks-firmados.md): qué cambios se avisan al cliente y con qué formato.
+- [ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md): un documento enviado con una plantilla copia su orden y sus roles.

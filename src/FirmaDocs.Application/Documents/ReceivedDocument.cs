@@ -15,7 +15,8 @@ public sealed record ReceivedDocument(Guid Id, DocumentStatus Status, IReadOnlyL
             [.. document.Signers
                 .OrderBy(signer => signer.Position)
                 .Select(signer => new ReceivedSigner(
-                    signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Position, signer.Status))]);
+                    signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Role, signer.Position, signer.Status))]);
 }
 
-public sealed record ReceivedSigner(Guid Id, string Rut, string Name, string Email, int Position, SignerStatus Status);
+/// <param name="Role">The signer's place in the flow, such as "RR. HH." (ADR 0023).</param>
+public sealed record ReceivedSigner(Guid Id, string Rut, string Name, string Email, string? Role, int Position, SignerStatus Status);

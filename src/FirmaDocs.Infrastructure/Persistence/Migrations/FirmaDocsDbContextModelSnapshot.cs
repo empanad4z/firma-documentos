@@ -369,6 +369,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("template_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -477,6 +481,11 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("replaced_by_id");
 
+                    b.Property<string>("Role")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("role");
+
                     b.Property<string>("Rut")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -562,6 +571,50 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_support_agents_email");
 
                     b.ToTable("support_agents", (string)null);
+                });
+
+            modelBuilder.Entity("FirmaDocs.Domain.Templates.FlowTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Roles")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("roles");
+
+                    b.Property<string>("SigningOrder")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("signing_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_templates");
+
+                    b.HasIndex("ClientId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_templates_client_id_created_at_id");
+
+                    b.ToTable("templates", (string)null);
                 });
 
             modelBuilder.Entity("FirmaDocs.Infrastructure.Authentication.ApiKey", b =>
@@ -680,6 +733,16 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_signers_documents_document_id");
+                });
+
+            modelBuilder.Entity("FirmaDocs.Domain.Templates.FlowTemplate", b =>
+                {
+                    b.HasOne("FirmaDocs.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_templates_clients_client_id");
                 });
 
             modelBuilder.Entity("FirmaDocs.Infrastructure.Authentication.ApiKey", b =>

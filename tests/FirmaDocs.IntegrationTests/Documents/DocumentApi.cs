@@ -35,8 +35,8 @@ internal sealed class DocumentApi(HttpClient client)
 
     public Task<HttpResponseMessage> Post(string path, string apiKey) => SendWithKey(HttpMethod.Post, path, apiKey);
 
-    public Task<HttpResponseMessage> Post(string path, string apiKey, object body) =>
-        SendWithKey(HttpMethod.Post, path, apiKey, JsonContent.Create(body));
+    public Task<HttpResponseMessage> Post(string path, string apiKey, object body, string? idempotencyKey = null) =>
+        SendWithKey(HttpMethod.Post, path, apiKey, JsonContent.Create(body), idempotencyKey);
 
     public Task<HttpResponseMessage> Put(string path, string apiKey, object body) =>
         SendWithKey(HttpMethod.Put, path, apiKey, JsonContent.Create(body));
@@ -82,10 +82,16 @@ internal sealed class DocumentApi(HttpClient client)
         return $$"""{"title":"{{title}}","description":"Contrato a plazo fijo","documentType":"Contrato","metadata":{{metadata}},"signingOrder":"{{signingOrder}}","expiresAt":"{{expiresAt}}","signers":{{signers}}}""";
     }
 
-    private Task<HttpResponseMessage> SendWithKey(HttpMethod method, string path, string apiKey, HttpContent? content = null)
+    private Task<HttpResponseMessage> SendWithKey(
+        HttpMethod method, string path, string apiKey, HttpContent? content = null, string? idempotencyKey = null)
     {
         var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Add("X-Api-Key", apiKey);
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
+
         return client.SendAsync(request, Cancellation);
     }
 }

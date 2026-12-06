@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
 
@@ -11,7 +12,7 @@ public interface IDocumentQueries
     Task<DocumentView?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>A page of the current client's documents, newest first, paged by cursor (ADR 0019).</summary>
-    Task<DocumentPage<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken);
+    Task<Page<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken);
 }
 
 /// <summary>The detail of a document. Not sealed: support's view adds the client and the deletion mark.</summary>
@@ -19,6 +20,7 @@ public interface IDocumentQueries
 /// Grows with every change (ADR 0010). Each notice carries the version it leaves the document in, so the client
 /// discards one older than what it already knows (ADR 0020).
 /// </param>
+/// <param name="TemplateId">The template the document was sent with; it may no longer exist (ADR 0023).</param>
 public record DocumentView(
     Guid Id,
     string Title,
@@ -26,6 +28,7 @@ public record DocumentView(
     string? DocumentType,
     JsonElement? Metadata,
     SigningOrder SigningOrder,
+    Guid? TemplateId,
     DateTimeOffset? ExpiresAt,
     DocumentStatus Status,
     FailureReason? FailureReason,
@@ -35,6 +38,7 @@ public record DocumentView(
     IReadOnlyList<SignerView> Signers,
     IReadOnlyList<HistoryEntryView> History);
 
+/// <param name="Role">The signer's place in the flow, such as "RR. HH."; a replacement keeps it (ADR 0023).</param>
 /// <param name="TokenExpiresAt">When the signer's current token stops working; null if none was issued (ADR 0016).</param>
 /// <param name="SignedAt">When the signer signed; the signature may still be in progress (SIGNING).</param>
 /// <param name="SignatureReceipt">The provider's receipt, once the signature is applied (ADR 0013).</param>
@@ -44,6 +48,7 @@ public sealed record SignerView(
     string Rut,
     string Name,
     string Email,
+    string? Role,
     int Position,
     SignerStatus Status,
     DateTimeOffset? TokenExpiresAt,
@@ -60,6 +65,7 @@ public sealed record SignerView(
             signer.Rut.ToString(),
             signer.Name,
             signer.Email.Value,
+            signer.Role,
             signer.Position,
             signer.Status,
             signer.TokenExpiresAt,

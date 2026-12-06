@@ -7,6 +7,7 @@ using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Domain.Clients;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Domain.Support;
+using FirmaDocs.Domain.Templates;
 using FirmaDocs.Infrastructure.Authentication;
 using FirmaDocs.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,8 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<DocumentHistoryEntry> DocumentHistory => Set<DocumentHistoryEntry>();
+
+    public DbSet<FlowTemplate> Templates => Set<FlowTemplate>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -86,6 +89,8 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
             TenantFilter, signer => CurrentClientId != null && signer.ClientId == CurrentClientId);
         modelBuilder.Entity<DocumentHistoryEntry>().HasQueryFilter(
             TenantFilter, entry => CurrentClientId != null && entry.ClientId == CurrentClientId);
+        modelBuilder.Entity<FlowTemplate>().HasQueryFilter(
+            TenantFilter, template => CurrentClientId != null && template.ClientId == CurrentClientId);
     }
 
     /// <summary>

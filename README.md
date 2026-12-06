@@ -2,7 +2,7 @@
 
 Servicio backend que recibe documentos PDF para firma, los procesa de forma asíncrona mediante una cola en Redis y permite administrarlos.
 
-**Estado:** en desarrollo. El sistema se levanta completo, autentica a clientes y soporte, recibe documentos, los prepara de forma asíncrona a través de la cola en Redis y emite el token de cada firmante. Los firmantes firman o rechazan con su token, en orden o en paralelo; el worker aplica cada firma con un proveedor simulado lento y con fallas, que se reintentan, y el cliente descarga el original y el documento firmado. El cliente lista sus documentos con filtros, los actualiza, cancela y elimina, y reemplaza firmantes; el dispatcher vence los documentos pasada su fecha, y soporte ve los documentos de todos los clientes y reintenta los que fallaron. Cada cliente registra una URL y recibe ahí un aviso firmado con cada cambio de estado de sus documentos y con cada firma aplicada. Los lotes y las plantillas llegan en los próximos cambios.
+**Estado:** en desarrollo. El sistema se levanta completo, autentica a clientes y soporte, recibe documentos, los prepara de forma asíncrona a través de la cola en Redis y emite el token de cada firmante. Los firmantes firman o rechazan con su token, en orden o en paralelo; el worker aplica cada firma con un proveedor simulado lento y con fallas, que se reintentan, y el cliente descarga el original y el documento firmado. El cliente lista sus documentos con filtros, los actualiza, cancela y elimina, y reemplaza firmantes; el dispatcher vence los documentos pasada su fecha, y soporte ve los documentos de todos los clientes y reintenta los que fallaron. Cada cliente registra una URL y recibe ahí un aviso firmado con cada cambio de estado de sus documentos y con cada firma aplicada, y guarda plantillas de flujo con las que envía documentos indicando solo los firmantes que cambian. Los lotes llegan en el próximo cambio.
 
 ## Cómo levantar
 
@@ -121,21 +121,49 @@ curl -i http://localhost:8080/documents \
 | `title` | Obligatorio, hasta 200 caracteres. |
 | `description`, `documentType` | Opcionales, texto libre de hasta 2.000 y 100 caracteres. |
 | `metadata` | Opcional, un objeto JSON de hasta 4 KB con los datos propios del cliente. |
-| `signingOrder` | `SEQUENTIAL` (en orden) o `PARALLEL`. |
+| `signingOrder` | `SEQUENTIAL` (en orden) o `PARALLEL`. No se envía con `templateId`. |
 | `expiresAt` | Opcional, fecha futura en ISO 8601 con zona horaria (`Z` o `-03:00`). |
-| `signers` | De 1 a 10, con RUT válido y sin repetir (con o sin puntos), nombre y correo, que se guarda en minúsculas. En `SEQUENTIAL`, `position` es obligatoria y va de 1 a n; en `PARALLEL`, se indica en todos o en ninguno. |
+| `signers` | De 1 a 10, con RUT válido y sin repetir (con o sin puntos), nombre y correo, que se guarda en minúsculas. En `SEQUENTIAL`, `position` es obligatoria y va de 1 a n; en `PARALLEL`, se indica en todos o en ninguno. `role` es opcional: una etiqueta de hasta 100 caracteres, como `Arrendatario`. |
+| `templateId` | Opcional, una plantilla del cliente, que da el orden y los roles: no se envían `signingOrder` ni `position`, y `signers` lleva solo los roles que se completan, cada uno con su `role` (paso 3). |
 
 El PDF no puede estar vacío, pesa hasta 10 MB y debe empezar con `%PDF-`. Que se pueda leer lo revisa el worker: si no, el documento pasa a `FAILED` con `failureReason` `PDF_UNREADABLE` ([ADR 0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)).
 
 El header `Idempotency-Key` es opcional pero recomendado: un UUID por documento. Si la respuesta se pierde, repetir la solicitud con la misma clave devuelve el mismo documento en vez de crear otro ([ADR 0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)).
 
-**3. Consultar el documento**, con sus firmantes y su historial. Pasa de `RECEIVED` a `IN_PROGRESS` cuando el worker lo prepara.
+**3. Guardar una plantilla de flujo y enviar documentos con ella.** Una plantilla guarda el orden y los roles, en orden, y cada rol puede traer un firmante fijo. Al enviar un documento con `templateId`, el orden y las posiciones salen de la plantilla, y cada firmante enviado indica el `role` que ocupa, sin distinguir mayúsculas: un rol con firmante fijo se puede omitir o reemplazar, y uno sin firmante fijo hay que enviarlo ([ADR 0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)).
+
+```sh
+curl -X POST http://localhost:8080/templates -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" \
+  -H "Idempotency-Key: $(uuidgen)" -H "Content-Type: application/json" -d '{
+    "name": "Contrato laboral",
+    "signingOrder": "SEQUENTIAL",
+    "roles": [
+      { "name": "Trabajador" },
+      { "name": "RR. HH.", "signer": { "rut": "12.345.678-5", "name": "Ana Soto", "email": "rrhh@example.com" } },
+      { "name": "Gerente", "signer": { "rut": "10.000.013-K", "name": "Luis Pérez", "email": "gerente@example.com" } }
+    ]
+  }'
+# 201 {"id":"…","name":"Contrato laboral","signingOrder":"SEQUENTIAL","roles":[…],"createdAt":"…","updatedAt":"…"}
+
+curl -i http://localhost:8080/documents -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" \
+  -F "file=@contrato.pdf;type=application/pdf" \
+  -F 'document={
+        "title": "Contrato Juan Rojas",
+        "templateId": "<templateId>",
+        "expiresAt": "2027-12-31T23:59:00-03:00",
+        "signers": [ { "role": "Trabajador", "rut": "11.111.111-1", "name": "Juan Rojas", "email": "juan@example.com" } ]
+      }'
+```
+
+El documento queda con los tres firmantes en el orden de la plantilla, cada uno con su `role`, y con el `templateId` que usó. Con plantilla no se envían `signingOrder` ni `position`; un rol desconocido, repetido o que falta, o un RUT repetido, responden `400` con el campo, y una plantilla que no existe o es de otro cliente, `400` en `templateId`. Una plantilla tiene un nombre de hasta 200 caracteres y de 1 a 10 roles, cuyos nombres, de hasta 100 caracteres, no se repiten; dos roles no tienen el mismo firmante fijo. `GET /templates` las lista por cursor, como los documentos (paso 9), y `GET`, `PUT` (la reemplaza completa) y `DELETE /templates/{id}` leen, cambian y borran una. Cambiarla o borrarla no toca los documentos ya enviados, que guardan su propia copia.
+
+**4. Consultar el documento**, con sus firmantes y su historial. Pasa de `RECEIVED` a `IN_PROGRESS` cuando el worker lo prepara.
 
 ```sh
 curl http://localhost:8080/documents/<id> -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
 ```
 
-**4. Emitir el token de un firmante** cuando se le va a hacer llegar. Vence en un día, y pedir uno nuevo anula el anterior ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)).
+**5. Emitir el token de un firmante** cuando se le va a hacer llegar. Vence en un día, y pedir uno nuevo anula el anterior ([ADR 0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)).
 
 ```sh
 curl -X POST http://localhost:8080/documents/<id>/signers/<signerId>/token \
@@ -143,13 +171,13 @@ curl -X POST http://localhost:8080/documents/<id>/signers/<signerId>/token \
 # {"token":"fds_…","expiresAt":"…"}
 ```
 
-**5. Ver el buzón simulado del firmante**, con la invitación que recibiría por correo. No pide clave, porque representa la casilla del firmante.
+**6. Ver el buzón simulado del firmante**, con la invitación que recibiría por correo. No pide clave, porque representa la casilla del firmante.
 
 ```sh
 curl "http://localhost:8080/demo/mailbox?email=ana@example.com"
 ```
 
-**6. Firmar o rechazar, como firmante**, con el token en el header `X-Signer-Token`. Las rutas no llevan IDs: el token dice qué firmante y qué documento son.
+**7. Firmar o rechazar, como firmante**, con el token en el header `X-Signer-Token`. Las rutas no llevan IDs: el token dice qué firmante y qué documento son.
 
 ```sh
 TOKEN=fds_…
@@ -162,14 +190,14 @@ curl -X POST http://localhost:8080/signer/reject -H "X-Signer-Token: $TOKEN" \
 
 Firmar responde `202` con el firmante en `SIGNING`. El worker llama al proveedor simulado, que tarda de 1 a 10 s y falla una de cada diez veces; una falla se reintenta con espera ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)). Cuando la firma queda aplicada, el firmante pasa a `SIGNED`; en `SEQUENTIAL`, el siguiente pasa a `PENDING`, y la última firma lleva el documento a `COMPLETED`. Rechazar exige un motivo de hasta 500 caracteres y deja el documento en `REJECTED` de inmediato. El PDF se descarga, y se firma o rechaza, solo con el firmante en `PENDING`, el documento en `IN_PROGRESS` y antes del vencimiento; si no, `409`.
 
-**7. Descargar, como cliente**, el original en cualquier estado y el documento firmado, con su hoja de firmas, cuando está `COMPLETED` (antes, `409`).
+**8. Descargar, como cliente**, el original en cualquier estado y el documento firmado, con su hoja de firmas, cuando está `COMPLETED` (antes, `409`).
 
 ```sh
 curl -o original.pdf http://localhost:8080/documents/<id>/original -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
 curl -o firmado.pdf http://localhost:8080/documents/<id>/signed -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
 ```
 
-**8. Listar los documentos**, del más nuevo al más antiguo, con filtros opcionales: `status` (uno o varios, repetido o separado por comas), `createdFrom` y `createdTo` (ISO 8601 con zona horaria; `createdFrom` incluye ese momento y `createdTo` no), `signerRut` y `signerEmail` (de un firmante activo; el correo, sin distinguir mayúsculas). Cada página trae hasta `limit` documentos (de 1 a 100, 20 por omisión) con sus firmantes activos, para ver quién falta por firmar, y `nextCursor`, que se envía como `cursor` para pedir la siguiente; en la última es `null`. Con `includeTotal=true` agrega `total`, la cantidad que cumple los filtros ([ADR 0019](docs/adr/0019-paginar-los-listados-por-cursor.md)).
+**9. Listar los documentos**, del más nuevo al más antiguo, con filtros opcionales: `status` (uno o varios, repetido o separado por comas), `createdFrom` y `createdTo` (ISO 8601 con zona horaria; `createdFrom` incluye ese momento y `createdTo` no), `signerRut` y `signerEmail` (de un firmante activo; el correo, sin distinguir mayúsculas). Cada página trae hasta `limit` documentos (de 1 a 100, 20 por omisión) con sus firmantes activos, para ver quién falta por firmar, y `nextCursor`, que se envía como `cursor` para pedir la siguiente; en la última es `null`. Con `includeTotal=true` agrega `total`, la cantidad que cumple los filtros ([ADR 0019](docs/adr/0019-paginar-los-listados-por-cursor.md)).
 
 ```sh
 curl "http://localhost:8080/documents?status=IN_PROGRESS&signerRut=11.111.111-1&limit=50&includeTotal=true" \
@@ -179,14 +207,14 @@ curl "http://localhost:8080/documents?status=IN_PROGRESS&signerRut=11.111.111-1&
   -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
 ```
 
-**9. Actualizar los datos** del documento mientras no haya terminado: `title`, `description`, `documentType` y `metadata`, como [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). Un campo que no se envía no cambia, y uno en `null` se borra (salvo `title`, que es obligatorio). `metadata` es la excepción: se reemplaza completa, así que para cambiar una clave se envía el objeto entero. Responde el documento actualizado.
+**10. Actualizar los datos** del documento mientras no haya terminado: `title`, `description`, `documentType` y `metadata`, como [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). Un campo que no se envía no cambia, y uno en `null` se borra (salvo `title`, que es obligatorio). `metadata` es la excepción: se reemplaza completa, así que para cambiar una clave se envía el objeto entero. Responde el documento actualizado.
 
 ```sh
 curl -X PATCH http://localhost:8080/documents/<id> -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4" \
   -H "Content-Type: application/merge-patch+json" -d '{"title": "Contrato indefinido", "description": null}'
 ```
 
-**10. Reemplazar a un firmante** que aún no firma (`WAITING` o `PENDING`), con el documento en `RECEIVED` o `IN_PROGRESS` y antes de su vencimiento. El nuevo toma su posición y su estado, y necesita su propio token; el reemplazado queda en `REPLACED`, con `replacedBy`, y su token ya no le permite actuar.
+**11. Reemplazar a un firmante** que aún no firma (`WAITING` o `PENDING`), con el documento en `RECEIVED` o `IN_PROGRESS` y antes de su vencimiento. El nuevo toma su posición, su estado y su rol, y necesita su propio token; el reemplazado queda en `REPLACED`, con `replacedBy`, y su token ya no le permite actuar.
 
 ```sh
 curl -X POST http://localhost:8080/documents/<id>/signers/<signerId>/replace \
@@ -194,14 +222,14 @@ curl -X POST http://localhost:8080/documents/<id>/signers/<signerId>/replace \
   -H "Content-Type: application/json" -d '{"rut": "15.555.555-6", "name": "Jefa de RR. HH.", "email": "jefa@example.com"}'
 ```
 
-**11. Cancelar y eliminar.** Cancelar detiene el flujo mientras quede alguien por firmar; una firma en curso queda `INTERRUPTED`. Eliminar solo se puede con el documento terminado (`COMPLETED`, `REJECTED`, `CANCELLED` o `EXPIRED`) y lo oculta al cliente, que desde ahí recibe `404`; soporte lo sigue viendo, con `deletedAt`.
+**12. Cancelar y eliminar.** Cancelar detiene el flujo mientras quede alguien por firmar; una firma en curso queda `INTERRUPTED`. Eliminar solo se puede con el documento terminado (`COMPLETED`, `REJECTED`, `CANCELLED` o `EXPIRED`) y lo oculta al cliente, que desde ahí recibe `404`; soporte lo sigue viendo, con `deletedAt`.
 
 ```sh
 curl -X POST http://localhost:8080/documents/<id>/cancel -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"
 curl -X DELETE http://localhost:8080/documents/<id> -H "X-Api-Key: fdk_viys1rFPstk7mfSK0G2UrFvFrH3Ns5hVboEfp8FajG4"   # 204
 ```
 
-**12. Soporte** lista los documentos de todos los clientes, con los mismos filtros y el cursor más `clientId`, ve el detalle de cualquiera, incluidos los eliminados, y reintenta un documento en `FAILED` cuya causa es de la plataforma (`PROCESSING_ERROR` o `SIGNING_PROVIDER_UNAVAILABLE`) y no venció. El reintento responde `202` y vuelve a preparar el documento o a aplicar las firmas que fallaron, con trabajos nuevos.
+**13. Soporte** lista los documentos de todos los clientes, con los mismos filtros y el cursor más `clientId`, ve el detalle de cualquiera, incluidos los eliminados, y reintenta un documento en `FAILED` cuya causa es de la plataforma (`PROCESSING_ERROR` o `SIGNING_PROVIDER_UNAVAILABLE`) y no venció. El reintento responde `202` y vuelve a preparar el documento o a aplicar las firmas que fallaron, con trabajos nuevos.
 
 ```sh
 curl "http://localhost:8080/support/documents?status=FAILED&clientId=11111111-1111-1111-1111-111111111111" \
@@ -217,7 +245,7 @@ Los errores responden con [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) e i
 |---|---|
 | `400` | La solicitud no tiene la forma esperada; `errors` nombra cada campo (por ejemplo, `signers[0].rut`), o `body` si el cuerpo no es JSON, falta o trae un campo de otro tipo. |
 | `401` / `403` | Sin clave ni token, con una clave inválida o revocada, con un token anulado por uno más nuevo o vencido (`detail` dice si venció), o sin el rol: por ejemplo, un token de firmante en `/documents`. |
-| `404` | El documento o el firmante no existe, es de otro cliente ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)) o el cliente lo eliminó; en `/webhook`, el cliente no tiene una URL de avisos. |
+| `404` | El documento, el firmante o la plantilla no existe, es de otro cliente ([ADR 0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)) o el cliente lo eliminó; en `/webhook`, el cliente no tiene una URL de avisos. |
 | `409` | El estado actual no permite la operación; `code` dice por qué: `INVALID_DOCUMENT_STATE`, `INVALID_SIGNER_STATE`, `DOCUMENT_EXPIRED`, `DUPLICATE_SIGNER` (el reemplazo repite el RUT de otro firmante) o `NOT_RETRYABLE` (el documento falló por su PDF, que no cambia al reintentar). Con `CONCURRENCY_CONFLICT`, otra operación cambió el documento al mismo tiempo: se puede consultar y reintentar ([ADR 0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)). |
 | `422` | La `Idempotency-Key` ya se usó con otra solicitud. |
 
@@ -239,7 +267,7 @@ Componentes de código, sus interfaces y el ejecutable que los contiene.
 
 ```text
 src/
-  FirmaDocs.Domain/          agregado Documento, reglas de estado y eventos
+  FirmaDocs.Domain/          agregados Documento y Plantilla de flujo, reglas de estado y eventos
   FirmaDocs.Application/     casos de uso y puertos
   FirmaDocs.Infrastructure/  PostgreSQL, Redis, almacenamiento, proveedor simulado y avisos
   FirmaDocs.Api/             ejecutable: endpoints HTTP
@@ -275,6 +303,8 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 - **El cliente descarga el original siempre y el documento firmado al completarse; el firmante, el original mientras puede firmar.** El enunciado pide que el documento firmado se pueda descargar, pero no quién descarga qué. Se asume que el cliente baja el original en cualquier estado y el firmado solo en `COMPLETED`, y que el firmante baja el original solo cuando puede firmarlo ([estados](docs/estados.md#operaciones-permitidas-por-estado), nota 6).
 - **El firmante ve el documento y solo sus propios datos.** El enunciado no dice qué ve el firmante. Se asume que ve el título, la descripción, el tipo, el estado, el orden y el vencimiento del documento, y su propio estado, pero no el RUT ni el correo de los otros firmantes.
 - **Los datos del documento son un título, una descripción, un tipo y metadatos libres.** El enunciado dice que el PDF llega "junto con sus datos", pero no dice cuáles. Se asume un título obligatorio, una descripción y un tipo de documento en texto libre, y un objeto JSON de hasta 4 KB para los datos propios del cliente, como el identificador del trabajador. Las reglas de cada campo están en [Cómo usar](#cómo-usar).
+- **Una plantilla de flujo guarda el orden y los roles, cada uno con un firmante fijo opcional.** El enunciado pide plantillas de flujo reutilizables, como "Contrato laboral: trabajador → RR. HH. → gerente", sin decir qué guardan. Se asume que guardan el orden y los roles, y que cada rol puede traer una persona fija, como RR. HH. o el gerente, mientras que el trabajador, que cambia en cada contrato, se indica al enviar, por el nombre de su rol. El título, los datos y el vencimiento se envían con cada documento ([ADR 0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)).
+- **Un documento copia la plantilla al enviarse.** El enunciado no dice qué pasa con los documentos ya enviados cuando una plantilla cambia. Se asume que cada documento guarda su propia copia del flujo y el id de la plantilla que usó, así que cambiarla o borrarla no toca documentos en curso, cuyos firmantes ya pueden tener un token o haber firmado ([ADR 0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)).
 - **Un documento tiene hasta 10 firmantes.** El enunciado dice "uno o más", sin máximo. Se asume que 10 cubre los contratos y anexos habituales, y acota el trabajo de cada documento.
 - **El correo del firmante no distingue mayúsculas.** El enunciado identifica al firmante por su correo, entre otros datos, pero no dice si `Ana@Empresa.cl` y `ana@empresa.cl` son el mismo. La norma de correo (RFC 5321) permite que la parte antes de la `@` distinga mayúsculas, pero en la práctica ningún proveedor lo hace. Se asume que son el mismo: el correo se guarda en minúsculas, así que se encuentra igual en el listado y en el buzón simulado, y dos solicitudes que solo difieren en eso tienen la misma huella de idempotencia ([ADR 0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)).
 - **Un PDF pesa hasta 10 MB.** El enunciado no fija un tamaño máximo. Se asume que 10 MB alcanza para contratos, anexos y finiquitos; un archivo más grande responde 400 ([ADR 0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)).
@@ -296,9 +326,9 @@ Puntos que el enunciado no especifica, con el valor que se asumió:
 
 | Nivel | Qué cubre | Cómo se ejecuta |
 |---|---|---|
-| Dominio (`FirmaDocs.Domain.Tests`) | Las reglas de [estados](docs/estados.md) completas: cada transición y cada caso límite, a medida que llegan al agregado `Document`. Hoy cubre recibir, preparar y fallar un documento, emitir el token del firmante, firmar, aplicar y fallar una firma, rechazar, cancelar, eliminar, actualizar, reemplazar firmantes, vencer, reintentar, el RUT y el correo, y que el dominio no dependa de otras capas. Una prueba lee la tabla de operaciones por estado de [estados](docs/estados.md#operaciones-permitidas-por-estado) y recorre cada operación en cada estado. Sin base de datos. | `dotnet test` |
-| Integración (`FirmaDocs.IntegrationTests`) | Solo lo que las ADRs prometen verificar, contra PostgreSQL y Redis reales con Testcontainers: 401 y 403 ([0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)), carga inicial idempotente ([0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)), aislamiento entre clientes, documentos eliminados y lo que soporte ve de todos los clientes ([0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)), 409 por estado y por concurrencia, también al cancelar y firmar a la vez, y el historial en el orden de los cambios aunque ocurran en el mismo instante ([0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)), listados por cursor que no repiten ni omiten documentos mientras llegan otros, con sus filtros y el total ([0019](docs/adr/0019-paginar-los-listados-por-cursor.md)), el vencimiento de los documentos de todos los clientes, que espera a una firma en curso, el reintento desde soporte con trabajos nuevos, atomicidad de la outbox, dos dispatchers a la vez y limpieza de los trabajos completados y de los avisos fallidos ([0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)), publicación sin duplicados, reclamo de mensajes, el mensaje leído antes del commit del dispatcher ([0018](docs/adr/0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md)), dos workers con el mismo mensaje y el worker que al arrancar reclama lo que dejó uno caído y lo abandona tras 3 entregas ([0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)), almacenamiento de PDFs ([0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)), PDFs ilegibles ([0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)), `Idempotency-Key`, también con envíos simultáneos y claves vencidas ([0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)), tokens de firmante, también emitidos a la vez o mientras el worker prepara el documento, y tokens desconocidos, anulados por uno más nuevo o vencidos ([0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)), reintentos del proveedor con espera, intentos agotados y límite de tiempo ([0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), y la copia firmada con su hoja de firmas, también cuando dos firmas en paralelo se guardan a la vez o un rechazo llega mientras se aplica una firma ([0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)), y los avisos: la URL de cada cliente y su secreto, un aviso por cada cambio que avisa, en la misma transacción y en orden de versión, uno solo con dos cancelaciones a la vez, los tres headers con una firma que la prueba calcula por su cuenta, los reintentos por un 500, una redirección o el límite de tiempo hasta quedar fallido, el cliente sin URL y el cambio de URL entre intentos ([0020](docs/adr/0020-avisar-al-cliente-con-webhooks-firmados.md)), la reserva vencida con el mismo `webhook-id`, dos notifiers sin duplicados y los envíos simultáneos en total y por cliente ([0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)), y los destinos en redes internas, rechazados sin reintentos ([0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)). Las carreras se fuerzan en el mismo orden en cada ejecución, sin esperas fijas. | `dotnet test` (necesita Docker) |
-| End-to-end ([`postman`](postman)) | Colección de Postman ejecutada con Newman contra el sistema levantado con `docker compose`: health checks, 401 y 403; recibir un documento y consultarlo hasta verlo en `IN_PROGRESS`, un PDF ilegible hasta verlo en `FAILED`, la misma `Idempotency-Key`, 400, 404 entre clientes, el token y el buzón; firmar en orden hasta ver `COMPLETED` y descargar el documento firmado, rechazar en paralelo, y 401, 403 y 409 del firmante; actualizar, reemplazar un firmante, listar por cursor y con filtros, cancelar, eliminar, lo que ve soporte, un reintento no permitido y un documento que vence hasta verlo en `EXPIRED`; registrar la URL de avisos en el receptor de la demo, firmar un documento, verificar en el receptor la firma de cada aviso con CryptoJS y su orden por versión, y borrar la URL. Lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija. | `scripts/e2e.sh` (solo Docker) |
+| Dominio (`FirmaDocs.Domain.Tests`) | Las reglas de [estados](docs/estados.md) completas: cada transición y cada caso límite, a medida que llegan al agregado `Document`. Hoy cubre recibir, preparar y fallar un documento, emitir el token del firmante, firmar, aplicar y fallar una firma, rechazar, cancelar, eliminar, actualizar, reemplazar firmantes, vencer, reintentar, el RUT y el correo, las plantillas de flujo y cómo las completan los firmantes enviados, y que el dominio no dependa de otras capas. Una prueba lee la tabla de operaciones por estado de [estados](docs/estados.md#operaciones-permitidas-por-estado) y recorre cada operación en cada estado. Sin base de datos. | `dotnet test` |
+| Integración (`FirmaDocs.IntegrationTests`) | Solo lo que las ADRs prometen verificar, contra PostgreSQL y Redis reales con Testcontainers: 401 y 403 ([0007](docs/adr/0007-usar-api-keys-y-token-por-firmante.md)), carga inicial idempotente ([0012](docs/adr/0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md)), aislamiento entre clientes, documentos eliminados y lo que soporte ve de todos los clientes ([0008](docs/adr/0008-aislar-clientes-con-filtro-global-de-ef-core.md)), 409 por estado y por concurrencia, también al cancelar y firmar a la vez, y el historial en el orden de los cambios aunque ocurran en el mismo instante ([0010](docs/adr/0010-aplicar-las-transiciones-en-el-agregado-documento.md)), listados por cursor que no repiten ni omiten documentos mientras llegan otros, con sus filtros y el total ([0019](docs/adr/0019-paginar-los-listados-por-cursor.md)), el vencimiento de los documentos de todos los clientes, que espera a una firma en curso, el reintento desde soporte con trabajos nuevos, atomicidad de la outbox, dos dispatchers a la vez y limpieza de los trabajos completados y de los avisos fallidos ([0004](docs/adr/0004-usar-tabla-outbox-para-cola-y-avisos.md)), publicación sin duplicados, reclamo de mensajes, el mensaje leído antes del commit del dispatcher ([0018](docs/adr/0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md)), dos workers con el mismo mensaje y el worker que al arrancar reclama lo que dejó uno caído y lo abandona tras 3 entregas ([0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)), almacenamiento de PDFs ([0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)), PDFs ilegibles ([0014](docs/adr/0014-usar-pdfpig-para-validar-pdfs-y-generar-la-copia-firmada.md)), `Idempotency-Key`, también con envíos simultáneos y claves vencidas ([0015](docs/adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)), tokens de firmante, también emitidos a la vez o mientras el worker prepara el documento, y tokens desconocidos, anulados por uno más nuevo o vencidos ([0016](docs/adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)), reintentos del proveedor con espera, intentos agotados y límite de tiempo ([0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)), y la copia firmada con su hoja de firmas, también cuando dos firmas en paralelo se guardan a la vez o un rechazo llega mientras se aplica una firma ([0013](docs/adr/0013-guardar-los-pdfs-en-un-volumen-local.md)), y los avisos: la URL de cada cliente y su secreto, un aviso por cada cambio que avisa, en la misma transacción y en orden de versión, uno solo con dos cancelaciones a la vez, los tres headers con una firma que la prueba calcula por su cuenta, los reintentos por un 500, una redirección o el límite de tiempo hasta quedar fallido, el cliente sin URL y el cambio de URL entre intentos ([0020](docs/adr/0020-avisar-al-cliente-con-webhooks-firmados.md)), la reserva vencida con el mismo `webhook-id`, dos notifiers sin duplicados y los envíos simultáneos en total y por cliente ([0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)), y los destinos en redes internas, rechazados sin reintentos ([0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)), y las plantillas: aisladas por cliente, con `Idempotency-Key` y listadas por cursor, dos reemplazos a la vez sin mezclarlos, el documento enviado con una que sigue su orden con sus roles, sin cambiar si después se reemplaza o borra, el reintento con la misma clave después de cambiarla y los 400 cuando los firmantes no la completan ([0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). Las carreras se fuerzan en el mismo orden en cada ejecución, sin esperas fijas. | `dotnet test` (necesita Docker) |
+| End-to-end ([`postman`](postman)) | Colección de Postman ejecutada con Newman contra el sistema levantado con `docker compose`: health checks, 401 y 403; recibir un documento y consultarlo hasta verlo en `IN_PROGRESS`, un PDF ilegible hasta verlo en `FAILED`, la misma `Idempotency-Key`, 400, 404 entre clientes, el token y el buzón; firmar en orden hasta ver `COMPLETED` y descargar el documento firmado, rechazar en paralelo, y 401, 403 y 409 del firmante; actualizar, reemplazar un firmante, listar por cursor y con filtros, cancelar, eliminar, lo que ve soporte, un reintento no permitido y un documento que vence hasta verlo en `EXPIRED`; registrar la URL de avisos en el receptor de la demo, firmar un documento, verificar en el receptor la firma de cada aviso con CryptoJS y su orden por versión, y borrar la URL; guardar la plantilla del ejemplo, enviar un documento indicando solo al trabajador hasta verlo en `IN_PROGRESS` con los roles en orden, los 400 de un rol desconocido y de la plantilla de otro cliente, y reemplazarla y borrarla sin que el documento cambie. Lo asíncrono se comprueba consultando el estado hasta verlo, nunca con una espera fija. | `scripts/e2e.sh` (solo Docker) |
 
 `scripts/e2e.sh` levanta el sistema desde cero en un proyecto de Compose aparte (`firmadocs-e2e`, con la API en el puerto 18080 y el receptor de avisos en el 18081) con los valores de `.env.example`, salvo el proveedor de firma, que ahí responde en menos de un segundo y sin fallas, y la revisión de vencimientos, que corre cada segundo, ejecuta la colección y lo baja con sus volúmenes, así que no toca el entorno de desarrollo. Para usar la colección en Postman, importar también `postman/local.postman_environment.json`.
 
@@ -336,4 +366,6 @@ Se usó un asistente de IA (Claude Code) en la implementación del código, para
 - **Respetar 429 y `Retry-After`.** Hoy un 429 es una falla más y sigue el calendario de reintentos. Esperar lo que pide el cliente, sin gastar intentos, y pausar mientras tanto sus otros envíos.
 - **Un límite global de envíos por cliente.** El límite de 2 envíos simultáneos es de cada réplica del notifier: con N réplicas, un cliente recibe hasta 2N avisos a la vez ([ADR 0021](docs/adr/0021-enviar-los-avisos-desde-un-proceso-propio.md)).
 - **Exigir https y un proxy de salida para los avisos.** Hoy se acepta una URL `http`, que expone solo identificadores y estados. En producción, exigir `https`, y si el notifier comparte red con más servicios internos o hay que limitar los destinos por dominio, enviar a través de un proxy de salida ([ADR 0022](docs/adr/0022-rechazar-los-destinos-en-redes-internas.md)).
+- **Plantillas versionadas.** Hoy un documento copia el flujo de la plantilla y guarda su id, pero no con qué contenido de la plantilla se creó. Guardar una versión inmutable por cada cambio y que el documento apunte a la que usó, para saber qué plantilla generó cada documento aunque después cambie ([ADR 0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)).
+- **Firmantes adicionales con plantilla en paralelo.** Hoy un documento enviado con plantilla tiene exactamente sus roles: un firmante puntual de más obliga a enviarlo sin plantilla, repitiendo los firmantes fijos. Una lista aparte de firmantes adicionales, solo para `PARALLEL`, permitiría agregarlo sin que un `role` olvidado en `signers` deje de responder `400` ([ADR 0023](docs/adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)).
 - **Administración de clientes y claves.** Hoy los clientes y las personas de soporte se crean con una carga inicial. Agregar endpoints de soporte para crear clientes y emitir, rotar y revocar claves.

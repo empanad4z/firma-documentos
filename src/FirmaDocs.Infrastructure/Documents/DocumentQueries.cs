@@ -1,4 +1,5 @@
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Infrastructure.Persistence;
 
 namespace FirmaDocs.Infrastructure.Documents;
@@ -12,6 +13,6 @@ internal sealed class DocumentQueries(FirmaDocsDbContext dbContext) : IDocumentQ
     public async Task<DocumentView?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         (await DocumentReads.GetDetailAsync(dbContext.Documents, dbContext.DocumentHistory, id, cancellationToken))?.View;
 
-    public Task<DocumentPage<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken) =>
+    public Task<Page<DocumentSummary>> ListAsync(DocumentListQuery query, CancellationToken cancellationToken) =>
         DocumentReads.ListAsync(dbContext.Documents, query, row => row.Summary, cancellationToken);
 }

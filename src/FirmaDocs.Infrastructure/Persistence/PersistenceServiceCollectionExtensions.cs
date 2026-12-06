@@ -5,12 +5,14 @@ using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Persistence;
 using FirmaDocs.Application.Signing;
 using FirmaDocs.Application.Support;
+using FirmaDocs.Application.Templates;
 using FirmaDocs.Application.Tenancy;
 using FirmaDocs.Infrastructure.Clients;
 using FirmaDocs.Infrastructure.Documents;
 using FirmaDocs.Infrastructure.Idempotency;
 using FirmaDocs.Infrastructure.Jobs;
 using FirmaDocs.Infrastructure.Support;
+using FirmaDocs.Infrastructure.Templates;
 using FirmaDocs.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +47,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ISupportDocumentQueries, SupportDocumentQueries>();
         services.AddScoped<IExpiringDocuments, ExpiringDocuments>();
         services.AddScoped<ISignerQueries, SignerQueries>();
+        services.AddScoped<ITemplateRepository, TemplateRepository>();
+        services.AddScoped<ITemplateQueries, TemplateQueries>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IOutbox, Outbox>();
 

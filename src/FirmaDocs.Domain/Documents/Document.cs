@@ -31,6 +31,7 @@ public sealed class Document
         SigningOrder signingOrder,
         DateTimeOffset? expiresAt,
         DocumentFile originalFile,
+        Guid? templateId,
         DateTimeOffset now)
     {
         Id = id;
@@ -42,6 +43,7 @@ public sealed class Document
         SigningOrder = signingOrder;
         ExpiresAt = expiresAt;
         OriginalFile = originalFile;
+        TemplateId = templateId;
         Status = DocumentStatus.Received;
         CreatedAt = now;
         UpdatedAt = now;
@@ -62,6 +64,12 @@ public sealed class Document
     public string? Metadata { get; private set; }
 
     public SigningOrder SigningOrder { get; private set; }
+
+    /// <summary>
+    /// The template the document was sent with, if any. The document keeps its own copy of the flow, so the template
+    /// may change or no longer exist (ADR 0023).
+    /// </summary>
+    public Guid? TemplateId { get; private set; }
 
     /// <summary>After this moment nothing new starts: signers can no longer sign or reject (docs/estados.md, "Vencimiento").</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
@@ -105,6 +113,7 @@ public sealed class Document
     /// already validated by the API (ADR 0011), so a broken rule here is a programming error.
     /// </summary>
     /// <param name="signers">In signing order: the first one signs first in a sequential flow.</param>
+    /// <param name="templateId">The template whose flow the signers and the order were copied from (ADR 0023).</param>
     public static Document Receive(
         Guid id,
         DocumentDetails details,
@@ -113,7 +122,8 @@ public sealed class Document
         IReadOnlyList<NewSigner> signers,
         DocumentFile originalFile,
         Actor client,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? templateId = null)
     {
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(signers);
@@ -136,7 +146,7 @@ public sealed class Document
             throw new ArgumentOutOfRangeException(nameof(expiresAt), "The expiration date must be in the future.");
         }
 
-        var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, now);
+        var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, templateId, now);
         document.signers.AddRange(signers.Select((signer, index) => new Signer(id, client.Id, signer, index + 1, now)));
         document.Changed(new DocumentReceived(id, client.Id, client, now));
         return document;
@@ -429,7 +439,7 @@ public sealed class Document
     /// <summary>
     /// The client replaces a signer who has not signed yet, with the same rules as issuing a token: the signer in
     /// WAITING or PENDING, the document in RECEIVED or IN_PROGRESS and before its expiration date. The new signer takes
-    /// the position and the state of the replaced one, which is REPLACED, so its token can no longer act (ADR 0016).
+    /// the position, the state and the role of the replaced one, which is REPLACED, so its token can no longer act (ADR 0016).
     /// The new signer may have the replaced one's RUT, to fix the name or the email, but not another active signer's.
     /// </summary>
     /// <returns>The new signer.</returns>
@@ -463,7 +473,7 @@ public sealed class Document
                 "Another signer of this document has the same RUT.");
         }
 
-        var newSigner = new Signer(Id, ClientId, replacement, signer.Position, now, signer.Status);
+        var newSigner = new Signer(Id, ClientId, replacement with { Role = signer.Role }, signer.Position, now, signer.Status);
         signer.Replace(newSigner.Id);
         signers.Add(newSigner);
         Changed(new SignerReplaced(Id, ClientId, actor, now, signer.Id, newSigner.Id));
