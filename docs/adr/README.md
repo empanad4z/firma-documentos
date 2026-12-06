@@ -24,7 +24,7 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) |
 | [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 | |
 | [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) |
-| [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 | [0013](0013-guardar-los-pdfs-en-un-volumen-local.md), [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) |
+| [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 | [0013](0013-guardar-los-pdfs-en-un-volumen-local.md), [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md), [0026](0026-procesar-hasta-8-trabajos-por-replica-del-worker.md) |
 | [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 | |
 | [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 | [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) |
 | [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 | [0025](0025-calcular-el-avance-del-lote-desde-sus-documentos.md) |
@@ -45,3 +45,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0023](0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md) | Guardar plantillas de flujo con roles y copiarlas a cada documento | 2026-12-06 | |
 | [0024](0024-recibir-un-lote-y-aceptar-sus-documentos-validos.md) | Recibir un lote en una solicitud y aceptar sus documentos válidos | 2026-12-06 | |
 | [0025](0025-calcular-el-avance-del-lote-desde-sus-documentos.md) | Calcular el avance del lote a partir de sus documentos y avisar cuando termina | 2026-12-06 | |
+| [0026](0026-procesar-hasta-8-trabajos-por-replica-del-worker.md) | Procesar hasta 8 trabajos a la vez en cada réplica del worker | 2026-12-06 | |
