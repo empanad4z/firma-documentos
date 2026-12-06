@@ -67,11 +67,15 @@ public sealed class OutboxMessage
     /// <summary>The dispatcher publishes the job, or the notifier sends the notice, from this moment on.</summary>
     public DateTimeOffset AvailableAt { get; private set; }
 
+    /// <summary>When the dispatcher published the job, or when the notice's last attempt started.</summary>
     public DateTimeOffset? SentAt { get; private set; }
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    /// <summary>Why the last attempt to send a notice failed, without the URL or the secret.</summary>
+    /// <summary>
+    /// Why the last attempt to send a notice failed, or why it was discarded, without the URL or the secret. Null once
+    /// delivered.
+    /// </summary>
     public string? LastError { get; private set; }
 
     /// <summary>The trace of the request that caused the job, so the worker's logs can be followed back to it.</summary>
@@ -103,6 +107,41 @@ public sealed class OutboxMessage
     }
 
     /// <summary>
+    /// The notifier takes the notice for one attempt (ADR 0021): counts the attempt and moves its availability to
+    /// <paramref name="until"/>, past the attempt's time limit. If the notifier stops before recording the result, the
+    /// notice is available again from then on, with the same ID.
+    /// </summary>
+    public void Reserve(DateTimeOffset now, DateTimeOffset until)
+    {
+        Attempt++;
+        SentAt = now;
+        AvailableAt = until;
+    }
+
+    /// <summary>The attempt failed: the notice is sent again from <paramref name="availableAt"/> on (ADR 0020).</summary>
+    public void RetryAt(DateTimeOffset availableAt, string error)
+    {
+        Status = OutboxStatus.Pending;
+        AvailableAt = availableAt;
+        LastError = Truncate(error);
+    }
+
+    /// <summary>Delivered or discarded: done, with why it was discarded, if it was.</summary>
+    public void Complete(DateTimeOffset completedAt, string? note)
+    {
+        Complete(completedAt);
+        LastError = note is null ? null : Truncate(note);
+    }
+
+    /// <summary>The notice is not sent again: it ran out of attempts or its destination is rejected (ADR 0022).</summary>
+    public void GiveUp(DateTimeOffset now, string error)
+    {
+        Status = OutboxStatus.Failed;
+        CompletedAt = now;
+        LastError = Truncate(error);
+    }
+
+    /// <summary>
     /// A transient failure: the job waits until <paramref name="availableAt"/> and is published again with the next
     /// attempt, because Redis Streams cannot schedule deliveries (ADR 0005). A message of the previous attempt that
     /// is still around is skipped.
@@ -114,4 +153,6 @@ public sealed class OutboxMessage
         AvailableAt = availableAt;
         SentAt = null;
     }
+
+    private static string Truncate(string error) => error.Length <= LastErrorMaxLength ? error : error[..LastErrorMaxLength];
 }

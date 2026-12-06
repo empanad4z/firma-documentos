@@ -1,4 +1,5 @@
 using FirmaDocs.Application.Documents;
+using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Domain.Documents;
 
@@ -83,4 +84,30 @@ internal sealed class PausingDocumentRepository(IDocumentRepository inner, Hook 
     }
 
     public void Add(Document document) => inner.Add(document);
+}
+
+/// <summary>
+/// Pauses after the due notices are locked: a notifier that pauses here holds their rows, with its reservation not yet
+/// committed, while another notifier looks for notices.
+/// </summary>
+internal sealed class PausingOutbox(IOutbox inner, Hook afterNoticesLocked) : IOutbox
+{
+    public Task<OutboxMessage?> FindAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindAsync(jobId, cancellationToken);
+
+    public Task<IReadOnlyList<OutboxMessage>> LockDueJobsAsync(DateTimeOffset now, int count, CancellationToken cancellationToken) =>
+        inner.LockDueJobsAsync(now, count, cancellationToken);
+
+    public async Task<IReadOnlyList<OutboxMessage>> LockDueNoticesAsync(
+        DateTimeOffset now, int count, IReadOnlyDictionary<Guid, int> sendingByClient, int perClient, CancellationToken cancellationToken)
+    {
+        var notices = await inner.LockDueNoticesAsync(now, count, sendingByClient, perClient, cancellationToken);
+        await afterNoticesLocked.WaitAsync();
+        return notices;
+    }
+
+    public Task<int> DeleteCompletedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
+        inner.DeleteCompletedBeforeAsync(cutoff, cancellationToken);
+
+    public Task<int> DeleteFailedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
+        inner.DeleteFailedBeforeAsync(cutoff, cancellationToken);
 }
