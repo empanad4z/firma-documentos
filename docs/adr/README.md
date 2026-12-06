@@ -41,3 +41,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0019](0019-paginar-los-listados-por-cursor.md) | Paginar los listados por cursor, con el total a pedido | 2026-12-05 | |
 | [0020](0020-avisar-al-cliente-con-webhooks-firmados.md) | Avisar al cliente con webhooks firmados según Standard Webhooks | 2026-12-05 | |
 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) | Enviar los avisos desde un proceso propio | 2026-12-05 | |
+| [0022](0022-rechazar-los-destinos-en-redes-internas.md) | Rechazar los destinos en redes internas al enviar un aviso | 2026-12-05 | |
