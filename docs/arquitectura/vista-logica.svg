@@ -38,7 +38,7 @@
 <text x='272' y='214' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/support  (soporte, X-Api-Key)</text>
 <text x='272' y='229' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/signer  (firmante, X-Signer-Token; sin IDs en la ruta)</text>
 <text x='272' y='244' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/demo/mailbox  (buzón simulado, solo en la demo)</text>
-<text x='272' y='259' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/health/live · /health/ready · /openapi/v1.json · /swagger</text>
+<text x='272' y='259' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/me · /health/live · /health/ready · /openapi/v1.json · /swagger</text>
 <text x='272' y='274' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«required interfaces»</text>
 <text x='272' y='289' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>casos de uso (escrituras) y puertos de consulta (lecturas)</text>
 <line x1='260' y1='296' x2='740' y2='296' stroke='#000' stroke-width='0.8'/>
