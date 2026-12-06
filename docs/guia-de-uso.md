@@ -2,7 +2,7 @@
 
 Recorrido completo de la API, con un ejemplo de cada operación. Para levantar el sistema, ver el [README](../README.md#cómo-levantar).
 
-Los ejemplos usan la clave de Empresa Demo A, y los de soporte, la de Soporte Demo 1 (las [claves de demo](../README.md#claves-de-demo) están en el README). La colección [`postman/`](../postman) tiene las mismas solicitudes, listas para importar en Postman.
+Los ejemplos usan la clave de Empresa Demo A, y los de soporte, la de Soporte Demo 1 (las [claves de demo](../README.md#claves-de-demo) están en el README). `GET /me` responde a quién pertenece una clave o un token. La colección [`postman/`](../postman) tiene las mismas solicitudes, listas para importar en Postman.
 
 ## Con Swagger UI
 

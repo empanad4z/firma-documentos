@@ -197,7 +197,7 @@ Un firmante puede firmar o rechazar si está en `PENDING`, el documento está en
 ## Concurrencia
 
 - El documento y sus firmantes se guardan como una unidad, con un solo control de concurrencia: cualquier cambio en un firmante cambia la versión del documento. Si dos operaciones leen el mismo estado, solo la primera en guardar se confirma; la otra responde 409.
-- Antes de guardar una firma aplicada, el worker vuelve a revisar el estado en la misma transacción. La guarda solo si el firmante sigue en `SIGNING` y el documento está en `IN_PROGRESS` o `FAILED`; si no, descarta el resultado.
+- Una firma aplicada se guarda con el mismo control de concurrencia. Si otra operación cambió el documento mientras el proveedor firmaba, el worker lo vuelve a leer y guarda la firma solo si el firmante sigue en `SIGNING` y el documento está en `IN_PROGRESS` o `FAILED`; si no, descarta el resultado.
 
 ## Lote
 
@@ -228,7 +228,7 @@ El aviso `batch.finished` lo registra una revisión periódica del dispatcher, c
 | Operación | Quién | Descripción |
 |---|---|---|
 | Recibir lote | Cliente | Hasta 100 documentos y 50 MB por solicitud. Acepta `Idempotency-Key` ([ADR 0015](adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)). |
-| Consultar lote | Cliente | El estado, los documentos creados y rechazados al recibirlo, cuántos hay en cada estado y cuántos se eliminaron. Sus documentos se listan con `GET /documents?batchId=`. |
+| Consultar lote | Cliente | El estado, cuántos documentos se crearon y cuántos se rechazaron al recibirlo, cuántos hay en cada estado y cuántos se eliminaron. Sus documentos se listan con `GET /documents?batchId=`. |
 | Listar lotes | Cliente | Los lotes del cliente, paginados por cursor ([ADR 0019](adr/0019-paginar-los-listados-por-cursor.md)). |
 
 Un lote no se cancela, no se actualiza ni se elimina: sus documentos sí, uno por uno. Eliminar un documento del lote lo saca de los conteos por estado y lo suma a los eliminados; como solo se elimina en un estado final, no cambia el estado del lote.
@@ -249,7 +249,7 @@ Un lote no se cancela, no se actualiza ni se elimina: sus documentos sí, uno po
 | El firmante reemplazado usa su token | Su token sigue identificándolo, pero no puede firmar, rechazar ni descargar (409): está en `REPLACED` ([ADR 0016](adr/0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md)). |
 | Eliminar un documento en curso (`RECEIVED`, `IN_PROGRESS` o `FAILED`) | No se permite (409): el cliente lo cancela antes y después lo elimina. |
 | Dos firmantes en paralelo firman en el mismo instante | Solo una se confirma; la otra falla por concurrencia y responde 409 (`CONCURRENCY_CONFLICT`). Ese firmante sigue en `PENDING` y puede volver a firmar. |
-| Se aplican a la vez las firmas de dos firmantes en paralelo | Ambas firmas se aplican. Como las dos firman el PDF original, la que guarda después solo repite el guardado, sin volver a llamar al proveedor ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED` y genera la copia firmada. |
+| Se aplican a la vez las firmas de dos firmantes en paralelo | Ambas firmas se aplican. Como las dos firman el PDF original, la que guarda después solo repite el guardado, sin volver a llamar al proveedor ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). Solo si el guardado choca tres veces seguidas, el worker repite el trabajo completo y vuelve a llamar al proveedor, con el mismo identificador de solicitud ([ADR 0017](adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)). Si eran las últimas, la segunda deja el documento en `COMPLETED` y genera la copia firmada. |
 | Firmar después de la fecha de vencimiento, antes de que el sistema marque el documento como vencido | No se permite (409): se compara con la fecha, no con el estado. |
 | El firmante envía su firma dos veces | La segunda responde 409: el firmante ya no está en `PENDING`. |
 | El proveedor falla en todos los reintentos | El firmante y el documento pasan a `FAILED`, con aviso al cliente. |
