@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Documents;
@@ -9,26 +10,31 @@ namespace FirmaDocs.Api.Documents;
 
 /// <summary>
 /// Query string of GET /documents, which GET /support/documents extends with clientId (requirement "5. Gestión de
-/// documentos"). Every value is read as sent, so the validator can answer each wrong one by name (ADR 0011).
+/// documentos"). Every value is read as sent, so the validator can answer each wrong one by name (ADR 0011). Each
+/// description is the parameter's in the OpenAPI document; on the properties, so GET /support/documents inherits them.
+/// Signers are active ones, not REPLACED; emails are stored in lowercase; the cursor follows ADR 0019 and the batch,
+/// ADR 0025.
 /// </summary>
-/// <param name="Status">One or more states, repeated (status=FAILED&amp;status=EXPIRED) or comma-separated.</param>
-/// <param name="CreatedFrom">Created at or after this moment, ISO 8601 with a time zone.</param>
-/// <param name="CreatedTo">Created before this moment, ISO 8601 with a time zone.</param>
-/// <param name="SignerRut">Has an active signer with this RUT, with or without dots.</param>
-/// <param name="SignerEmail">Has an active signer with this email, whatever its case (emails are stored in lowercase).</param>
-/// <param name="BatchId">Sent in this batch (ADR 0025).</param>
-/// <param name="Limit">From 1 to 100; 20 by default.</param>
-/// <param name="Cursor">The previous page's nextCursor, with the same filters (ADR 0019).</param>
-/// <param name="IncludeTotal">true to also count the documents that match.</param>
 public record DocumentListRequest(
+    [property: Description(
+        "One or more states, repeated (status=FAILED&status=EXPIRED) or comma-separated (status=FAILED,EXPIRED): "
+        + "RECEIVED, IN_PROGRESS, COMPLETED, REJECTED, CANCELLED, EXPIRED or FAILED.")]
     string[]? Status,
+    [property: Description("Created at or after this moment: ISO 8601 with a time zone, e.g. " + DateTimeInput.Example + ".")]
     string? CreatedFrom,
+    [property: Description("Created before this moment: ISO 8601 with a time zone.")]
     string? CreatedTo,
+    [property: Description("Has an active signer with this RUT, with or without dots, e.g. 12.345.678-5.")]
     string? SignerRut,
+    [property: Description("Has an active signer with this email, whatever its case.")]
     string? SignerEmail,
+    [property: Description("Sent in this batch: the batch's id.")]
     string? BatchId,
+    [property: Description("Page size, from 1 to 100; 20 by default.")]
     string? Limit,
+    [property: Description("The previous page's nextCursor, sent with the same filters.")]
     string? Cursor,
+    [property: Description("true to also answer how many documents match, in total.")]
     string? IncludeTotal)
 {
     private static readonly Dictionary<string, DocumentStatus> StatusNames = Enum.GetValues<DocumentStatus>()

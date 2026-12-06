@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FirmaDocs.Api.Documents;
 using FluentValidation;
 
@@ -7,7 +8,6 @@ namespace FirmaDocs.Api.Support;
 /// Query string of GET /support/documents: the client's listing filters plus clientId. It is read as sent too, so a
 /// malformed one answers 400 naming it along with the other parameters, instead of failing to bind (ADR 0011).
 /// </summary>
-/// <param name="ClientId">Only this client's documents; every client's when absent.</param>
 public sealed record SupportDocumentListRequest(
     string[]? Status,
     string? CreatedFrom,
@@ -18,6 +18,7 @@ public sealed record SupportDocumentListRequest(
     string? Limit,
     string? Cursor,
     string? IncludeTotal,
+    [property: Description("Only this client's documents, by its id; every client's when absent.")]
     string? ClientId)
     : DocumentListRequest(Status, CreatedFrom, CreatedTo, SignerRut, SignerEmail, BatchId, Limit, Cursor, IncludeTotal)
 {

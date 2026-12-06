@@ -1,7 +1,9 @@
 using FirmaDocs.Api.Authentication;
 using FirmaDocs.Api.Documents;
+using FirmaDocs.Api.OpenApi;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Batches;
+using FirmaDocs.Application.Listing;
 using FluentValidation;
 using Microsoft.Extensions.Options;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
@@ -27,11 +29,34 @@ public static class BatchEndpoints
         // The filter validates the listing's query string (ADR 0011); the multipart POST calls the validator directly.
         var batches = routes.MapGroup("/batches")
             .RequireAuthorization(AuthorizationPolicies.Client)
-            .WithRequestValidation();
+            .WithRequestValidation()
+            .WithTags("Batches");
 
-        batches.MapPost("/", ReceiveAsync).WithName("ReceiveBatch");
-        batches.MapGet("/", ListAsync).WithName("ListBatches");
-        batches.MapGet("/{id:guid}", GetAsync).WithName("GetBatch");
+        batches.MapPost("/", ReceiveAsync)
+            .WithName("ReceiveBatch")
+            .WithSummary("Send a batch of documents")
+            .WithDescription(
+                "Creates the valid documents and answers 202 with them, each with its index, and the errors of the rest "
+                + "under documents[i]; 400 when none is valid. A batch is not cancelled, updated or deleted: its "
+                + "documents are, one by one. GET /documents?batchId={id} lists them.")
+            .AcceptsBatchForm()
+            .Produces<BatchReceived>(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem()
+            .WithIdempotencyKey();
+        batches.MapGet("/", ListAsync)
+            .WithName("ListBatches")
+            .WithSummary("List the client's batches")
+            .WithDescription("Newest first, with their progress, one page at a time: pass nextCursor as cursor for the next one.")
+            .Produces<Page<BatchView>>()
+            .ProducesValidationProblem();
+        batches.MapGet("/{id:guid}", GetAsync)
+            .WithName("GetBatch")
+            .WithSummary("Get a batch and its progress")
+            .WithDescription(
+                "How many of its documents are in each state, and how many the client deleted. It is FINISHED once every "
+                + "document is settled: in a final state, or FAILED without a possible retry.")
+            .Produces<BatchView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
     }

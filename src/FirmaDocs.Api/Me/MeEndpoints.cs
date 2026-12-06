@@ -13,7 +13,10 @@ public static class MeEndpoints
                     ? Results.Ok(new MeResponse(actor.Type, actor.Id))
                     : Results.Unauthorized())
             .RequireAuthorization()
-            .WithName("GetMe");
+            .WithName("GetMe")
+            .WithTags("Account")
+            .WithSummary("Who the key or token belongs to")
+            .Produces<MeResponse>();
 
         return routes;
     }

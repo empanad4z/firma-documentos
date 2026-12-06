@@ -1,5 +1,7 @@
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.OpenApi;
 using FirmaDocs.Api.Validation;
+using FirmaDocs.Application.Listing;
 using FirmaDocs.Application.Templates;
 using FluentValidation;
 
@@ -25,13 +27,59 @@ public static class TemplateEndpoints
     {
         var templates = routes.MapGroup("/templates")
             .RequireAuthorization(AuthorizationPolicies.Client)
-            .WithRequestValidation();
+            .WithRequestValidation()
+            .WithTags("Templates");
 
-        templates.MapPost("/", CreateAsync).WithName("CreateTemplate");
-        templates.MapGet("/", ListAsync).WithName("ListTemplates");
-        templates.MapGet("/{id:guid}", GetAsync).WithName("GetTemplate");
-        templates.MapPut("/{id:guid}", ReplaceAsync).WithName("ReplaceTemplate");
-        templates.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteTemplate");
+        templates.MapPost("/", CreateAsync)
+            .WithName("CreateTemplate")
+            .WithSummary("Save a flow template")
+            .WithDescription(
+                "A name, the signing order and 1 to 10 roles in order, each with an optional fixed signer. A document sent "
+                + "with its templateId takes the order and roles from it.")
+            .Produces<TemplateView>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .WithIdempotencyKey()
+            .WithJsonExample("""
+                {
+                  "name": "Contrato laboral",
+                  "signingOrder": "SEQUENTIAL",
+                  "roles": [
+                    { "name": "Trabajador" },
+                    { "name": "RR. HH.", "signer": { "rut": "12.345.678-5", "name": "Ana Soto", "email": "rrhh@example.com" } }
+                  ]
+                }
+                """);
+        templates.MapGet("/", ListAsync)
+            .WithName("ListTemplates")
+            .WithSummary("List the client's templates")
+            .WithDescription("Newest first, one page at a time: pass nextCursor as cursor for the next one.")
+            .Produces<Page<TemplateView>>()
+            .ProducesValidationProblem();
+        templates.MapGet("/{id:guid}", GetAsync)
+            .WithName("GetTemplate")
+            .WithSummary("Get a template")
+            .Produces<TemplateView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        templates.MapPut("/{id:guid}", ReplaceAsync)
+            .WithName("ReplaceTemplate")
+            .WithSummary("Replace a template")
+            .WithDescription("Replaces it whole. Documents already sent keep their own copy.")
+            .WithJsonExample("""
+                {
+                  "name": "Contrato laboral",
+                  "signingOrder": "PARALLEL",
+                  "roles": [ { "name": "Trabajador" }, { "name": "Gerente" } ]
+                }
+                """)
+            .Produces<TemplateView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        templates.MapDelete("/{id:guid}", DeleteAsync)
+            .WithName("DeleteTemplate")
+            .WithSummary("Delete a template")
+            .WithDescription("For good; documents sent with it are not affected.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
     }

@@ -9,7 +9,9 @@ public static class ClientEndpoints
     {
         support.MapGet("/clients", async (IClientQueries clients, CancellationToken cancellationToken) =>
                 Results.Ok(await clients.ListAsync(cancellationToken)))
-            .WithName("ListClients");
+            .WithName("ListClients")
+            .WithSummary("List every client")
+            .Produces<IReadOnlyList<ClientSummary>>();
 
         return support;
     }

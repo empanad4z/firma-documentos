@@ -73,6 +73,7 @@ app.MapBatchEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()
+    .WithTags("Support")
     .MapClientEndpoints()
     .MapSupportDocumentEndpoints();
 app.MapDemoMailbox();

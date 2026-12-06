@@ -1,4 +1,5 @@
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.OpenApi;
 using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Actors;
 using FirmaDocs.Application.Documents;
@@ -26,12 +27,42 @@ public static class SignerEndpoints
     {
         var signer = routes.MapGroup("/signer")
             .RequireAuthorization(AuthorizationPolicies.Signer)
-            .WithRequestValidation();
+            .WithRequestValidation()
+            .WithTags("Signer");
 
-        signer.MapGet("/document", GetDocumentAsync).WithName("GetSignerDocument");
-        signer.MapGet("/document/pdf", DownloadAsync).WithName("DownloadDocumentToSign");
-        signer.MapPost("/sign", SignAsync).WithName("SignDocument");
-        signer.MapPost("/reject", RejectAsync).WithName("RejectDocument");
+        signer.MapGet("/document", GetDocumentAsync)
+            .WithName("GetSignerDocument")
+            .WithSummary("Get the document to sign")
+            .WithDescription("The document and only this signer's own data: the token says which signer and document.")
+            .Produces<SignerDocumentView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        signer.MapGet("/document/pdf", DownloadAsync)
+            .WithName("DownloadDocumentToSign")
+            .WithSummary("Download the PDF to sign")
+            .WithDescription("The original, while the signer can still sign it (409 otherwise).")
+            .ProducesPdf()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        signer.MapPost("/sign", SignAsync)
+            .WithName("SignDocument")
+            .WithSummary("Sign the document")
+            .WithDescription(
+                "Answers 202 with the signer in SIGNING; the worker applies the signature later and the signer turns "
+                + "SIGNED. 409 when it is not the signer's turn, it already signed, or the document cannot be signed.")
+            .Produces<SignerDocumentView>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+        signer.MapPost("/reject", RejectAsync)
+            .WithName("RejectDocument")
+            .WithSummary("Reject the document")
+            .WithDescription(
+                "With a reason of up to 500 characters; the document turns REJECTED at once. 409 when the signer cannot "
+                + "reject now.")
+            .WithJsonExample("""{ "reason": "The amount is not the one agreed." }""")
+            .Produces<SignerDocumentView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return routes;
     }

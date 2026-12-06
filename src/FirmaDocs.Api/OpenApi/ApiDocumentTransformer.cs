@@ -24,7 +24,8 @@ internal sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
 
         **Conventions.** Enums travel as `SNAKE_CASE_UPPER` (`IN_PROGRESS`, `SEQUENTIAL`). Errors are problem details
         (RFC 9457) with the request's `traceId`; a 400 names each wrong field as the JSON does (`signers[0].rut`), and a
-        409 (an operation the document's state does not allow) carries a `code`. Another client's resource answers 404.
+        409 carries a `code`: the document's state does not allow the operation, or `CONCURRENCY_CONFLICT` when another
+        one changed it at the same time. Another client's resource answers 404.
         """;
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)

@@ -1,15 +1,19 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace FirmaDocs.IntegrationTests;
 
 // The OpenAPI document and Swagger UI exist only with OpenApi:Enabled, which Development and the demo compose turn on.
-// They are public even though the fallback policy closes every other route (ADR 0007), and each operation asks for the
-// credential its route group's policy takes.
-public sealed class OpenApiTests(PostgresFixture postgres) : IAsyncLifetime
+// They are public even though the fallback policy closes every other route (ADR 0007), each operation asks for the
+// credential its route group's policy takes, and every endpoint is described, including what the API reads by hand.
+public sealed partial class OpenApiTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string DocumentPath = "/openapi/v1.json";
 
@@ -72,7 +76,10 @@ public sealed class OpenApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         foreach (var (path, method, operation) in Operations(document))
         {
-            var schemes = operation["security"]?.AsArray().SelectMany(requirement => requirement!.AsObject().Select(scheme => scheme.Key)).Order().ToList() ?? [];
+            var schemes = operation["security"]?.AsArray()
+                .SelectMany(requirement => requirement!.AsObject().Select(scheme => scheme.Key))
+                .Order()
+                .ToList() ?? [];
             string[] expected = path switch
             {
                 _ when path.StartsWith("/signer/", StringComparison.Ordinal) => ["SignerToken"],
@@ -88,6 +95,64 @@ public sealed class OpenApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("X-Api-Key", (string?)securitySchemes["ApiKey"]!["name"]);
         Assert.Equal("X-Signer-Token", (string?)securitySchemes["SignerToken"]!["name"]);
     }
+
+    [Fact]
+    public async Task Every_endpoint_is_in_the_document_with_a_summary()
+    {
+        var factory = Api(enabled: true);
+        var document = await DocumentAsync(factory);
+        var operations = Operations(document).ToDictionary(operation => (operation.Path, operation.Method), operation => operation.Operation);
+
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IExcludeFromDescriptionMetadata>() is not { ExcludeFromDescription: true })
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+                .Select(method => (Path: OpenApiPath(endpoint.RoutePattern.RawText!), Method: method)))
+            .ToList();
+
+        Assert.NotEmpty(endpoints);
+        foreach (var endpoint in endpoints)
+        {
+            Assert.True(operations.TryGetValue(endpoint, out var operation), $"{endpoint.Method} {endpoint.Path} is not in the document");
+            Assert.False(string.IsNullOrWhiteSpace((string?)operation["summary"]), $"{endpoint.Method} {endpoint.Path} has no summary");
+            Assert.NotEmpty(operation["tags"]!.AsArray());
+        }
+    }
+
+    [Fact]
+    public async Task What_the_API_reads_by_hand_is_described()
+    {
+        var document = await DocumentAsync();
+        var paths = document["paths"]!;
+
+        Assert.Equal(["document", "file"], MultipartParts(paths["/documents"]!["post"]!));
+        Assert.Contains("batch", MultipartParts(paths["/batches"]!["post"]!));
+        var patch = paths["/documents/{id}"]!["patch"]!["requestBody"]!["content"]!["application/json"]!["schema"]!["properties"]!;
+        Assert.Equal(["description", "documentType", "metadata", "title"], patch.AsObject().Select(property => property.Key).Order());
+
+        foreach (var path in new[] { "/documents", "/templates", "/batches" })
+        {
+            var parameters = paths[path]!["post"]!["parameters"]!.AsArray();
+            Assert.Contains(parameters, parameter => (string?)parameter!["name"] == "Idempotency-Key" && (string?)parameter["in"] == "header");
+        }
+
+        // As the README and the validation errors name them, though the listings bind them from PascalCase properties.
+        var query = paths["/documents"]!["get"]!["parameters"]!.AsArray().Select(parameter => (string?)parameter!["name"]);
+        Assert.Contains("createdFrom", query);
+    }
+
+    private static string[] MultipartParts(JsonNode operation) =>
+        [.. operation["requestBody"]!["content"]!["multipart/form-data"]!["schema"]!["properties"]!.AsObject().Select(part => part.Key).Order()];
+
+    // /documents/{id:guid}/ → /documents/{id}
+    private static string OpenApiPath(string pattern)
+    {
+        var path = RouteConstraint().Replace(pattern, "{$1}");
+        return path.Length > 1 ? path.TrimEnd('/') : path;
+    }
+
+    [GeneratedRegex(@"\{(\w+)(:[^}]*)?\}")]
+    private static partial Regex RouteConstraint();
 
     private WebApplicationFactory<Program> Api(bool enabled)
     {
@@ -108,9 +173,9 @@ public sealed class OpenApiTests(PostgresFixture postgres) : IAsyncLifetime
         return factory;
     }
 
-    private async Task<JsonNode> DocumentAsync()
+    private async Task<JsonNode> DocumentAsync(WebApplicationFactory<Program>? factory = null)
     {
-        using var client = Api(enabled: true).CreateClient();
+        using var client = (factory ?? Api(enabled: true)).CreateClient();
         var response = await client.GetAsync(DocumentPath, Cancellation);
         response.EnsureSuccessStatusCode();
         return JsonNode.Parse(await response.Content.ReadAsStringAsync(Cancellation))!;

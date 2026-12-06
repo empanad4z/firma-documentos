@@ -16,6 +16,7 @@ public static class ApiDocumentationExtensions
         {
             options.AddDocumentTransformer<ApiDocumentTransformer>();
             options.AddOperationTransformer<SecurityRequirementTransformer>();
+            options.AddOperationTransformer<QueryParameterNameTransformer>();
         });
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Mailbox;
@@ -19,7 +20,7 @@ public static class MailboxEndpoints
             return routes;
         }
 
-        routes.MapGet("/demo/mailbox", async (string? email, IDemoMailbox mailbox, HttpContext context, CancellationToken cancellationToken) =>
+        routes.MapGet("/demo/mailbox", async ([Description("The signer's email.")] string? email, IDemoMailbox mailbox, HttpContext context, CancellationToken cancellationToken) =>
             {
                 if (!Email.TryParse(email, out var address))
                 {
@@ -39,7 +40,14 @@ public static class MailboxEndpoints
                     message.SentAt)));
             })
             .AllowAnonymous()
-            .WithName("ReadDemoMailbox");
+            .WithName("ReadDemoMailbox")
+            .WithTags("Demo")
+            .WithSummary("Read a signer's simulated mailbox")
+            .WithDescription(
+                "Demo only: the invitations a signer would have received by email, with the token in clear, newest "
+                + "first. Anonymous, because it stands for the signer's own inbox.")
+            .Produces<IReadOnlyList<MailboxMessageView>>()
+            .ProducesValidationProblem();
 
         return routes;
     }
