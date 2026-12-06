@@ -17,6 +17,10 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.DocumentType).HasMaxLength(Document.DocumentTypeMaxLength);
         builder.Property(document => document.Metadata).HasColumnType("jsonb");
 
+        // ADR 0023: only a reference, without a foreign key. The document keeps its own copy of the flow, and the
+        // template can be deleted.
+        builder.Property(document => document.TemplateId);
+
         // ADR 0010: the version grows with every change to the document or its signers. xmin would not do,
         // because it does not change when only a signer's row changes.
         builder.Property(document => document.Version).IsConcurrencyToken();

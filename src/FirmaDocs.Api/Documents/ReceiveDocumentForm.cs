@@ -146,19 +146,31 @@ internal static class ReceiveDocumentForm
             ? parsed.ToUniversalTime()
             : null;
 
+        var details = new DocumentDetails(request.Title!.Trim(), request.Description, request.DocumentType, metadata);
+
+        // With a template, as sent: the template gives the order, and each signer's index names its errors (ADR 0023).
+        if (request.TemplateId is not null)
+        {
+            return new ReceiveDocumentCommand(
+                details, null, expiresAt, [.. (request.Signers ?? []).Select(ToNewSigner)], Guid.Parse(request.TemplateId));
+        }
+
         // In signing order: by position when given, otherwise as sent.
         var signers = request.Signers!
             .Select((signer, index) => (signer, order: signer.Position ?? index + 1))
             .OrderBy(pair => pair.order)
-            .Select(pair => new NewSigner(Rut.Parse(pair.signer.Rut!), pair.signer.Name!.Trim(), Email.Parse(pair.signer.Email!)))
+            .Select(pair => ToNewSigner(pair.signer))
             .ToList();
 
         return new ReceiveDocumentCommand(
-            new DocumentDetails(request.Title!.Trim(), request.Description, request.DocumentType, metadata),
+            details,
             request.SigningOrder == DocumentRequestValidator.Sequential ? SigningOrder.Sequential : SigningOrder.Parallel,
             expiresAt,
             signers);
     }
+
+    private static NewSigner ToNewSigner(SignerRequest signer) =>
+        new(Rut.Parse(signer.Rut!), signer.Name!.Trim(), Email.Parse(signer.Email!), signer.Role?.Trim());
 
     /// <summary>
     /// Compact JSON with the keys of every object sorted, nested ones included; arrays keep their order. The metadata

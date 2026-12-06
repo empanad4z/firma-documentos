@@ -32,6 +32,7 @@ internal static class DocumentReads
                 document.DocumentType,
                 document.Metadata,
                 document.SigningOrder,
+                document.TemplateId,
                 document.ExpiresAt,
                 document.Status,
                 document.FailureReason,
@@ -48,6 +49,7 @@ internal static class DocumentReads
                         signer.Rut,
                         signer.Name,
                         signer.Email,
+                        signer.Role,
                         signer.Position,
                         signer.Status,
                         signer.TokenExpiresAt,
@@ -87,6 +89,7 @@ internal static class DocumentReads
             document.DocumentType,
             document.Metadata is null ? null : JsonSerializer.Deserialize<JsonElement>(document.Metadata),
             document.SigningOrder,
+            document.TemplateId,
             document.ExpiresAt,
             document.Status,
             document.FailureReason,
@@ -98,6 +101,7 @@ internal static class DocumentReads
                 signer.Rut.ToString(),
                 signer.Name,
                 signer.Email.Value,
+                signer.Role,
                 signer.Position,
                 signer.Status,
                 signer.TokenExpiresAt,
@@ -153,7 +157,7 @@ internal static class DocumentReads
                 Signers = document.Signers
                     .Where(signer => signer.Status != SignerStatus.Replaced)
                     .OrderBy(signer => signer.Position)
-                    .Select(signer => new { signer.Id, signer.Rut, signer.Name, signer.Email, signer.Position, signer.Status })
+                    .Select(signer => new { signer.Id, signer.Rut, signer.Name, signer.Email, signer.Role, signer.Position, signer.Status })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -172,7 +176,7 @@ internal static class DocumentReads
                     row.CreatedAt,
                     row.UpdatedAt,
                     [.. row.Signers.Select(signer => new SignerSummary(
-                        signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Position, signer.Status))]),
+                        signer.Id, signer.Rut.ToString(), signer.Name, signer.Email.Value, signer.Role, signer.Position, signer.Status))]),
                 row.ClientId,
                 row.DeletedAt))
             .ToList();

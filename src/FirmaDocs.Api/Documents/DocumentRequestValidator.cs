@@ -9,7 +9,7 @@ namespace FirmaDocs.Api.Documents;
 /// <summary>
 /// Shape of a document sent by a client (ADR 0011, first level): 400 with the error of each field. The RUT and the
 /// email use the domain's own rules, so each rule exists once. Whether the PDF is readable is checked later, by the
-/// worker (ADR 0014).
+/// worker (ADR 0014). With a template, whether the signers fill its roles is checked when it is read (ADR 0023).
 /// </summary>
 public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest>
 {
@@ -32,10 +32,21 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
             .WithMessage($"'metadata' must have at most {MetadataMaxBytes} bytes.")
             .When(request => request.Metadata is { ValueKind: not JsonValueKind.Null });
 
+        RuleFor(request => request.TemplateId)
+            .Must(id => Guid.TryParse(id, out _))
+            .WithMessage("'templateId' must be the id of one of your templates.")
+            .When(request => request.TemplateId is not null);
+
         RuleFor(request => request.SigningOrder)
             .NotEmpty()
             .Must(order => order is Sequential or Parallel)
-            .WithMessage($"'signingOrder' must be {Sequential} or {Parallel}.");
+            .WithMessage($"'signingOrder' must be {Sequential} or {Parallel}.")
+            .When(request => request.TemplateId is null);
+
+        RuleFor(request => request.SigningOrder)
+            .Null()
+            .WithMessage("Do not send 'signingOrder' with 'templateId': the template gives it.")
+            .When(request => request.TemplateId is not null);
 
         RuleFor(request => request.ExpiresAt)
             .Must(value => TryParseExpiration(value, out _))
@@ -47,7 +58,14 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
         RuleFor(request => request.Signers)
             .NotNull()
             .Must(signers => signers!.Count is >= 1 and <= Document.MaxSigners)
-            .WithMessage($"A document has between 1 and {Document.MaxSigners} signers.");
+            .WithMessage($"A document has between 1 and {Document.MaxSigners} signers.")
+            .When(request => request.TemplateId is null);
+
+        // With a template, the roles with a fixed signer may be left out, so no signer at all is valid.
+        RuleFor(request => request.Signers)
+            .Must(signers => signers is null || signers.Count <= Document.MaxSigners)
+            .WithMessage($"A document has between 1 and {Document.MaxSigners} signers.")
+            .When(request => request.TemplateId is not null);
 
         RuleForEach(request => request.Signers).ChildRules(signer =>
         {
@@ -59,15 +77,26 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
                 .Must(email => Email.TryParse(email, out _))
                 .WithMessage("'email' must be a valid email address.");
             signer.RuleFor(s => s.Position).GreaterThanOrEqualTo(1);
+            signer.RuleFor(s => s.Role).NotEmpty().MaximumLength(Signer.RoleMaxLength).When(s => s.Role is not null);
         });
+
+        RuleForEach(request => request.Signers).ChildRules(signer =>
+        {
+            signer.RuleFor(s => s.Role).NotEmpty().WithMessage("With 'templateId', each signer names the 'role' it takes.");
+            signer.RuleFor(s => s.Position).Null().WithMessage("Do not send 'position' with 'templateId': the template's roles give the order.");
+        })
+        .When(request => request.TemplateId is not null);
 
         RuleFor(request => request.Signers)
             .Must(HaveDistinctRuts)
             .WithMessage("A RUT cannot appear twice in the same document.")
+            .When(request => request.Signers is { Count: > 0 });
+
+        RuleFor(request => request.Signers)
             .Must((request, signers) => HaveValidPositions(request.SigningOrder, signers!))
             .WithMessage("In SEQUENTIAL every signer needs a 'position' from 1 to the number of signers, without repeating; "
                 + "in PARALLEL, positions are optional but follow the same rule if given.")
-            .When(request => request.Signers is { Count: > 0 });
+            .When(request => request.Signers is { Count: > 0 } && request.TemplateId is null);
     }
 
     /// <summary>Accepts only dates with an explicit offset or "Z": without one, the moment would depend on the server.</summary>

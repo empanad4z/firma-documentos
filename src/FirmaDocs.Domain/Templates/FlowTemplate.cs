@@ -11,7 +11,7 @@ namespace FirmaDocs.Domain.Templates;
 public sealed class FlowTemplate
 {
     public const int NameMaxLength = 200;
-    public const int RoleNameMaxLength = 100;
+    public const int RoleNameMaxLength = Signer.RoleMaxLength;
 
     /// <summary>A template becomes the signers of one document, so it has the same maximum.</summary>
     public const int MaxRoles = Document.MaxSigners;
@@ -74,6 +74,61 @@ public sealed class FlowTemplate
 
         Define(definition, now);
     }
+
+    /// <summary>
+    /// Fills the template with the signers sent for one document, each naming the role it takes, whatever its case. A
+    /// signer sent replaces the role's fixed signer, and a role without one must be sent. The result follows the
+    /// template's order, with the role written as the template writes it (ADR 0023).
+    /// </summary>
+    public TemplateFill Fill(IReadOnlyList<NewSigner> sent)
+    {
+        ArgumentNullException.ThrowIfNull(sent);
+        var errors = new List<TemplateFillError>();
+        var sentByRole = new Dictionary<int, int>();
+
+        for (var index = 0; index < sent.Count; index++)
+        {
+            var role = Roles.Select((role, position) => (role, position))
+                .FirstOrDefault(pair => string.Equals(pair.role.Name, sent[index].Role, StringComparison.OrdinalIgnoreCase));
+            if (role.role is null)
+            {
+                errors.Add(new TemplateFillError(index, "role", $"'{sent[index].Role}' is not a role of the template. Its roles are: {RoleList}."));
+            }
+            else if (!sentByRole.TryAdd(role.position, index))
+            {
+                errors.Add(new TemplateFillError(index, "role", $"The role '{role.role.Name}' is taken by another signer."));
+            }
+        }
+
+        var missing = Roles.Where((role, position) => role.Signer is null && !sentByRole.ContainsKey(position)).Select(role => $"'{role.Name}'").ToList();
+        if (missing.Count > 0)
+        {
+            errors.Add(new TemplateFillError(null, null, $"The template has no fixed signer for {string.Join(", ", missing)}: send one for each."));
+        }
+
+        if (errors.Count > 0)
+        {
+            return TemplateFill.Invalid(SigningOrder, errors);
+        }
+
+        var signers = Roles
+            .Select((role, position) => (sentByRole.TryGetValue(position, out var index) ? sent[index] : role.Signer!) with { Role = role.Name })
+            .ToList();
+
+        // A signer sent may have the RUT of a fixed signer that stays: the same person cannot sign twice.
+        foreach (var (position, index) in sentByRole)
+        {
+            var other = signers.Where((signer, at) => at != position && signer.Rut == sent[index].Rut).Select(signer => signer.Role).FirstOrDefault();
+            if (other is not null)
+            {
+                errors.Add(new TemplateFillError(index, "rut", $"The signer of '{other}' has the same RUT."));
+            }
+        }
+
+        return errors.Count > 0 ? TemplateFill.Invalid(SigningOrder, errors) : TemplateFill.Filled(SigningOrder, signers);
+    }
+
+    private string RoleList => string.Join(", ", Roles.Select(role => role.Name));
 
     private void Define(TemplateDefinition definition, DateTimeOffset now)
     {

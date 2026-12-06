@@ -81,6 +81,22 @@ public static class DocumentEndpoints
             return IdempotencyKeyHeader.Reused("document");
         }
 
+        // The signers do not fit the template, which only Application can tell, after reading it (ADR 0023).
+        if (result.IsTemplateNotFound)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["templateId"] = ["You have no template with this id."],
+            });
+        }
+
+        if (result.TemplateErrors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(result.TemplateErrors
+                .GroupBy(error => error.SignerIndex is { } index ? $"signers[{index}].{error.Field}" : "signers")
+                .ToDictionary(group => group.Key, group => group.Select(error => error.Message).ToArray()));
+        }
+
         var document = result.Document!;
         return TypedResults.Accepted($"/documents/{document.Id}", document);
     }

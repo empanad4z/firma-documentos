@@ -25,6 +25,7 @@ public sealed record SignerSelfView(
     string Rut,
     string Name,
     string Email,
+    string? Role,
     int Position,
     SignerStatus Status,
     DateTimeOffset? SignedAt,

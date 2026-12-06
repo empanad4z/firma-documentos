@@ -8,6 +8,8 @@ public sealed class Signer
 {
     public const int NameMaxLength = 200;
 
+    public const int RoleMaxLength = 100;
+
     public const int RejectionReasonMaxLength = 500;
 
     /// <summary>Length of a SHA-256 hash, the only form in which a signer token is stored (ADR 0007).</summary>
@@ -34,6 +36,11 @@ public sealed class Signer
         ArgumentNullException.ThrowIfNull(signer.Email);
         ArgumentException.ThrowIfNullOrWhiteSpace(signer.Name);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(signer.Name.Length, NameMaxLength, nameof(signer));
+        if (signer.Role is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(signer.Role);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(signer.Role.Length, RoleMaxLength, nameof(signer));
+        }
 
         Id = Guid.CreateVersion7(createdAt);
         DocumentId = documentId;
@@ -41,6 +48,7 @@ public sealed class Signer
         Rut = signer.Rut;
         Name = signer.Name;
         Email = signer.Email;
+        Role = signer.Role;
         Position = position;
         Status = status;
     }
@@ -56,6 +64,9 @@ public sealed class Signer
     public string Name { get; private set; }
 
     public Email Email { get; private set; }
+
+    /// <summary>The signer's place in the flow, copied from the template or sent by the client; optional (ADR 0023).</summary>
+    public string? Role { get; private set; }
 
     /// <summary>1 for the first signer. In a sequential flow it is the signing order; in parallel, only the listing order.</summary>
     public int Position { get; private set; }

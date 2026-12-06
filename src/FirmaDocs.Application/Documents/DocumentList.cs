@@ -44,4 +44,4 @@ public record DocumentSummary(
     DateTimeOffset UpdatedAt,
     IReadOnlyList<SignerSummary> Signers);
 
-public sealed record SignerSummary(Guid Id, string Rut, string Name, string Email, int Position, SignerStatus Status);
+public sealed record SignerSummary(Guid Id, string Rut, string Name, string Email, string? Role, int Position, SignerStatus Status);
