@@ -43,3 +43,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) | Enviar los avisos desde un proceso propio | 2026-12-05 | |
 | [0022](0022-rechazar-los-destinos-en-redes-internas.md) | Rechazar los destinos en redes internas al enviar un aviso | 2026-12-05 | |
 | [0023](0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md) | Guardar plantillas de flujo con roles y copiarlas a cada documento | 2026-12-06 | |
+| [0024](0024-recibir-un-lote-y-aceptar-sus-documentos-validos.md) | Recibir un lote en una solicitud y aceptar sus documentos válidos | 2026-12-06 | |
