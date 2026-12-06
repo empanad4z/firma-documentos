@@ -221,7 +221,7 @@ Un documento está **asentado** cuando nada lo cambiará sin que alguien lo deci
 | — | `IN_PROGRESS` | Recibir un lote con al menos un documento válido | Cliente | No: la respuesta a la solicitud lo informa |
 | `IN_PROGRESS` | `FINISHED` | Su último documento queda asentado, por una operación o por el paso de su fecha | Sistema | Sí, `batch.finished`, hasta un intervalo después |
 
-El aviso `batch.finished` lo registra una revisión periódica del dispatcher, cada minuto por omisión (`BatchFinish__Interval`), así que la consulta puede mostrar `FINISHED` antes de que llegue el aviso. Lleva cuántos documentos hay en cada estado en ese momento.
+El aviso `batch.finished` lo registra una revisión periódica del dispatcher, cada minuto por omisión (`BatchFinish__Interval`), así que la consulta puede mostrar `FINISHED` antes de que llegue el aviso. Lleva cuántos documentos hay en cada estado en ese momento y cuántos eliminó el cliente, como la consulta.
 
 ### Operaciones
 
