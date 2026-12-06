@@ -203,6 +203,9 @@ public sealed class BatchEndpointsTests(PostgresFixture postgres) : IAsyncLifeti
 
         var received = await Json(await api.Get($"/batches/{batchId}", keys.ClientA));
         Assert.Equal("IN_PROGRESS", received["status"]!.GetValue<string>());
+
+        // The answer to POST shows the time as PostgreSQL keeps it, to the microsecond, so both read the same.
+        Assert.Equal(batch["createdAt"]!.GetValue<string>(), received["createdAt"]!.GetValue<string>());
         Assert.Equal((2, 1, 0), (received["documentCount"]!.GetValue<int>(), received["invalidCount"]!.GetValue<int>(), received["deletedCount"]!.GetValue<int>()));
         Assert.Equal(2, received["statusCounts"]!["RECEIVED"]!.GetValue<int>());
         Assert.Equal(7, received["statusCounts"]!.AsObject().Count);

@@ -108,7 +108,7 @@ public sealed class ReceiveBatch(
         }
 
         batches.Add(Batch.Receive(batchId, client, accepted.Count, items.Count - accepted.Count, now));
-        var answer = new BatchReceived(batchId, now, received, errors);
+        var answer = new BatchReceived(batchId, ToMicroseconds(now), received, errors);
         if (idempotencyKey is { } newKey)
         {
             idempotencyKeys.Add(new IdempotencyRecord(
@@ -149,6 +149,10 @@ public sealed class ReceiveBatch(
             errors[group.Key] = [.. group.Select(error => error.Message)];
         }
     }
+
+    // PostgreSQL keeps microseconds, so the answer reads the same as a later GET /batches/{id}, as a template's does.
+    private static DateTimeOffset ToMicroseconds(DateTimeOffset value) =>
+        value.AddTicks(-(value.UtcTicks % TimeSpan.TicksPerMicrosecond));
 
     private async Task<ReceiveBatchResult?> PreviousAnswer(
         Guid clientId, Guid key, string fingerprint, CancellationToken cancellationToken)
