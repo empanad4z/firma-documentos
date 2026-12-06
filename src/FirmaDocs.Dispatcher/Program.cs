@@ -9,7 +9,8 @@ using FirmaDocs.Infrastructure.Tenancy;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// Only what the dispatcher runs (ADR 0002): the outbox relay, the housekeeping and the expiration check. Notices come later.
+// Only what the dispatcher runs (ADR 0002): the outbox relay, the housekeeping and the expiration check. The client
+// notices are sent by the notifier, its own process (ADR 0021).
 // The expiration check expires each document with its client as the current one, as the worker does (ADR 0008);
 // registered before the persistence's closed default.
 builder.Services.AddJobTenant();

@@ -35,6 +35,10 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    # Also in the notices network, the only service the notifier reaches besides the clients' URLs (ADR 0021).
+    networks:
+      - default
+      - notices
 
   redis:
     image: redis:8.6.8
@@ -150,6 +154,30 @@ services:
       retries: 3
       start_period: 20s
     restart: unless-stopped
+
+  # Sends the client notices (ADR 0021). It uses PostgreSQL alone and lives in its own network, so it cannot reach
+  # Redis or the API, even where the demo turns off the check of private destinations (ADR 0022).
+  notifier:
+    build:
+      context: .
+      target: notifier
+    environment:
+      <<: *database-connection
+    networks:
+      - notices
+    depends_on: *after-migrations
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/healthy -mmin -1 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+# Every service is in the default network except the notifier, which only shares the notices network with db.
+# Not internal: the notifier calls the clients' URLs on the Internet.
+networks:
+  notices:
 
 volumes:
   pgdata:
