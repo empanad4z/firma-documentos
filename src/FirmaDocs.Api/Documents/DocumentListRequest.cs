@@ -16,6 +16,7 @@ namespace FirmaDocs.Api.Documents;
 /// <param name="CreatedTo">Created before this moment, ISO 8601 with a time zone.</param>
 /// <param name="SignerRut">Has an active signer with this RUT, with or without dots.</param>
 /// <param name="SignerEmail">Has an active signer with this email, whatever its case (emails are stored in lowercase).</param>
+/// <param name="BatchId">Sent in this batch (ADR 0025).</param>
 /// <param name="Limit">From 1 to 100; 20 by default.</param>
 /// <param name="Cursor">The previous page's nextCursor, with the same filters (ADR 0019).</param>
 /// <param name="IncludeTotal">true to also count the documents that match.</param>
@@ -25,6 +26,7 @@ public record DocumentListRequest(
     string? CreatedTo,
     string? SignerRut,
     string? SignerEmail,
+    string? BatchId,
     string? Limit,
     string? Cursor,
     string? IncludeTotal)
@@ -47,6 +49,7 @@ public record DocumentListRequest(
             DateTimeInput.TryParse(CreatedTo, out var to) ? to : null,
             SignerRut is null ? null : Rut.Parse(SignerRut),
             SignerEmail is null ? null : Email.Parse(SignerEmail),
+            BatchId is null ? null : Guid.Parse(BatchId),
             PageCursor.TryDecode(Cursor, out var cursor) ? cursor : null,
             int.TryParse(Limit, out var limit) ? limit : DocumentListQuery.DefaultLimit,
             bool.TryParse(IncludeTotal, out var includeTotal) && includeTotal);
@@ -83,6 +86,11 @@ internal sealed class DocumentListRequestValidator : AbstractValidator<DocumentL
             .Must(email => Email.TryParse(email, out _))
             .WithMessage("'signerEmail' must be a valid email address.")
             .When(request => request.SignerEmail is not null);
+
+        RuleFor(request => request.BatchId)
+            .Must(batchId => Guid.TryParse(batchId, out _))
+            .WithMessage("'batchId' must be a batch's id, a UUID.")
+            .When(request => request.BatchId is not null);
 
         RuleFor(request => request.Limit)
             .Must(value => int.TryParse(value, out var limit) && limit is >= 1 and <= DocumentListQuery.MaxLimit)

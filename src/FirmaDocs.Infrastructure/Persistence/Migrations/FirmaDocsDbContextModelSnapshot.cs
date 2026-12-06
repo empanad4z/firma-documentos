@@ -152,6 +152,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("available_at");
 
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -164,7 +168,7 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<Guid>("DocumentId")
+                    b.Property<Guid?>("DocumentId")
                         .HasColumnType("uuid")
                         .HasColumnName("document_id");
 
@@ -211,6 +215,9 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_outbox_messages_batch_id");
+
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_outbox_messages_document_id");
 
@@ -218,7 +225,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_outbox_messages_kind_available_at")
                         .HasFilter("status = 'Pending'");
 
-                    b.ToTable("outbox_messages", (string)null);
+                    b.ToTable("outbox_messages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_outbox_messages_document_or_batch", "(document_id IS NULL) <> (batch_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FirmaDocs.Application.Mailbox.MailboxMessage", b =>
@@ -280,6 +290,46 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.ToTable("demo_mailbox", (string)null);
                 });
 
+            modelBuilder.Entity("FirmaDocs.Domain.Batches.Batch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DocumentCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_count");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int>("InvalidCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("invalid_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_batches");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_batches_created_at")
+                        .HasFilter("finished_at IS NULL");
+
+                    b.HasIndex("ClientId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_batches_client_id_created_at_id");
+
+                    b.ToTable("batches", (string)null);
+                });
+
             modelBuilder.Entity("FirmaDocs.Domain.Clients.Client", b =>
                 {
                     b.Property<Guid>("Id")
@@ -321,6 +371,10 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("batch_id");
 
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
@@ -428,6 +482,9 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_documents");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_documents_batch_id");
 
                     b.HasIndex("ExpiresAt")
                         .HasDatabaseName("ix_documents_expires_at")
@@ -697,11 +754,16 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("FirmaDocs.Application.Jobs.OutboxMessage", b =>
                 {
+                    b.HasOne("FirmaDocs.Domain.Batches.Batch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_outbox_messages_batches_batch_id");
+
                     b.HasOne("FirmaDocs.Domain.Documents.Document", null)
                         .WithMany()
                         .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_outbox_messages_documents_document_id");
                 });
 
@@ -715,8 +777,24 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_demo_mailbox_documents_document_id");
                 });
 
+            modelBuilder.Entity("FirmaDocs.Domain.Batches.Batch", b =>
+                {
+                    b.HasOne("FirmaDocs.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_batches_clients_client_id");
+                });
+
             modelBuilder.Entity("FirmaDocs.Domain.Documents.Document", b =>
                 {
+                    b.HasOne("FirmaDocs.Domain.Batches.Batch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_documents_batches_batch_id");
+
                     b.HasOne("FirmaDocs.Domain.Clients.Client", null)
                         .WithMany()
                         .HasForeignKey("ClientId")

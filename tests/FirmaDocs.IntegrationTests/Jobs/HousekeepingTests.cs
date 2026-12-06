@@ -102,8 +102,8 @@ public sealed class HousekeepingTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<Guid> NoticeOfANewDocument()
     {
-        var job = await JobServices.JobOfAsync(connectionString, (await JobOfANewDocumentAsync()).DocumentId);
-        var notice = OutboxMessage.Notice("document.status_changed", job.ClientId, job.DocumentId, "{}", traceId: null, DateTimeOffset.UtcNow);
+        var job = await JobServices.JobOfAsync(connectionString, (await JobOfANewDocumentAsync()).RequireDocumentId());
+        var notice = OutboxMessage.Notice("document.status_changed", job.ClientId, job.RequireDocumentId(), "{}", traceId: null, DateTimeOffset.UtcNow);
         await using var db = TestDatabase.Open(connectionString, tenant: null);
         db.OutboxMessages.Add(notice);
         await db.SaveChangesAsync(Cancellation);

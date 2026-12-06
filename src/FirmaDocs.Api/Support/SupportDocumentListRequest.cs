@@ -14,11 +14,12 @@ public sealed record SupportDocumentListRequest(
     string? CreatedTo,
     string? SignerRut,
     string? SignerEmail,
+    string? BatchId,
     string? Limit,
     string? Cursor,
     string? IncludeTotal,
     string? ClientId)
-    : DocumentListRequest(Status, CreatedFrom, CreatedTo, SignerRut, SignerEmail, Limit, Cursor, IncludeTotal)
+    : DocumentListRequest(Status, CreatedFrom, CreatedTo, SignerRut, SignerEmail, BatchId, Limit, Cursor, IncludeTotal)
 {
     /// <summary>The client of a request the validator accepted, or null for every client.</summary>
     public Guid? ToClientId() => ClientId is null ? null : Guid.Parse(ClientId);

@@ -1,3 +1,4 @@
+using FirmaDocs.Application.Batches;
 using FirmaDocs.Application.Clients;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Idempotency;
@@ -7,6 +8,7 @@ using FirmaDocs.Application.Signing;
 using FirmaDocs.Application.Support;
 using FirmaDocs.Application.Templates;
 using FirmaDocs.Application.Tenancy;
+using FirmaDocs.Infrastructure.Batches;
 using FirmaDocs.Infrastructure.Clients;
 using FirmaDocs.Infrastructure.Documents;
 using FirmaDocs.Infrastructure.Idempotency;
@@ -49,6 +51,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ISignerQueries, SignerQueries>();
         services.AddScoped<ITemplateRepository, TemplateRepository>();
         services.AddScoped<ITemplateQueries, TemplateQueries>();
+        services.AddScoped<IBatchRepository, BatchRepository>();
+        services.AddScoped<IBatchQueries, BatchQueries>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IOutbox, Outbox>();
 

@@ -4,6 +4,7 @@ using FirmaDocs.Application.Idempotency;
 using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Application.Tenancy;
+using FirmaDocs.Domain.Batches;
 using FirmaDocs.Domain.Clients;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Domain.Support;
@@ -42,6 +43,8 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
     public DbSet<DocumentHistoryEntry> DocumentHistory => Set<DocumentHistoryEntry>();
 
     public DbSet<FlowTemplate> Templates => Set<FlowTemplate>();
+
+    public DbSet<Batch> Batches => Set<Batch>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -91,6 +94,8 @@ public sealed class FirmaDocsDbContext(DbContextOptions<FirmaDocsDbContext> opti
             TenantFilter, entry => CurrentClientId != null && entry.ClientId == CurrentClientId);
         modelBuilder.Entity<FlowTemplate>().HasQueryFilter(
             TenantFilter, template => CurrentClientId != null && template.ClientId == CurrentClientId);
+        modelBuilder.Entity<Batch>().HasQueryFilter(
+            TenantFilter, batch => CurrentClientId != null && batch.ClientId == CurrentClientId);
     }
 
     /// <summary>

@@ -21,6 +21,7 @@ public interface IDocumentQueries
 /// discards one older than what it already knows (ADR 0020).
 /// </param>
 /// <param name="TemplateId">The template the document was sent with; it may no longer exist (ADR 0023).</param>
+/// <param name="BatchId">The batch the document was sent in, if any (ADR 0024).</param>
 public record DocumentView(
     Guid Id,
     string Title,
@@ -29,6 +30,7 @@ public record DocumentView(
     JsonElement? Metadata,
     SigningOrder SigningOrder,
     Guid? TemplateId,
+    Guid? BatchId,
     DateTimeOffset? ExpiresAt,
     DocumentStatus Status,
     FailureReason? FailureReason,

@@ -33,6 +33,7 @@ internal static class DocumentReads
                 document.Metadata,
                 document.SigningOrder,
                 document.TemplateId,
+                document.BatchId,
                 document.ExpiresAt,
                 document.Status,
                 document.FailureReason,
@@ -90,6 +91,7 @@ internal static class DocumentReads
             document.Metadata is null ? null : JsonSerializer.Deserialize<JsonElement>(document.Metadata),
             document.SigningOrder,
             document.TemplateId,
+            document.BatchId,
             document.ExpiresAt,
             document.Status,
             document.FailureReason,
@@ -208,6 +210,11 @@ internal static class DocumentReads
         {
             documents = documents.Where(document =>
                 document.Signers.Any(signer => signer.Rut == rut && signer.Status != SignerStatus.Replaced));
+        }
+
+        if (query.BatchId is { } batchId)
+        {
+            documents = documents.Where(document => document.BatchId == batchId);
         }
 
         if (query.SignerEmail is { } email)

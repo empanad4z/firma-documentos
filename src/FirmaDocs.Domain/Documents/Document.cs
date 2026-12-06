@@ -32,6 +32,7 @@ public sealed class Document
         DateTimeOffset? expiresAt,
         DocumentFile originalFile,
         Guid? templateId,
+        Guid? batchId,
         DateTimeOffset now)
     {
         Id = id;
@@ -44,6 +45,7 @@ public sealed class Document
         ExpiresAt = expiresAt;
         OriginalFile = originalFile;
         TemplateId = templateId;
+        BatchId = batchId;
         Status = DocumentStatus.Received;
         CreatedAt = now;
         UpdatedAt = now;
@@ -70,6 +72,9 @@ public sealed class Document
     /// may change or no longer exist (ADR 0023).
     /// </summary>
     public Guid? TemplateId { get; private set; }
+
+    /// <summary>The batch the document was sent in, if any. It never changes (ADR 0024).</summary>
+    public Guid? BatchId { get; private set; }
 
     /// <summary>After this moment nothing new starts: signers can no longer sign or reject (docs/estados.md, "Vencimiento").</summary>
     public DateTimeOffset? ExpiresAt { get; private set; }
@@ -114,6 +119,7 @@ public sealed class Document
     /// </summary>
     /// <param name="signers">In signing order: the first one signs first in a sequential flow.</param>
     /// <param name="templateId">The template whose flow the signers and the order were copied from (ADR 0023).</param>
+    /// <param name="batchId">The batch the document was sent in (ADR 0024).</param>
     public static Document Receive(
         Guid id,
         DocumentDetails details,
@@ -123,7 +129,8 @@ public sealed class Document
         DocumentFile originalFile,
         Actor client,
         DateTimeOffset now,
-        Guid? templateId = null)
+        Guid? templateId = null,
+        Guid? batchId = null)
     {
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(signers);
@@ -146,7 +153,7 @@ public sealed class Document
             throw new ArgumentOutOfRangeException(nameof(expiresAt), "The expiration date must be in the future.");
         }
 
-        var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, templateId, now);
+        var document = new Document(id, client.Id, details, signingOrder, expiresAt, originalFile, templateId, batchId, now);
         document.signers.AddRange(signers.Select((signer, index) => new Signer(id, client.Id, signer, index + 1, now)));
         document.Changed(new DocumentReceived(id, client.Id, client, now));
         return document;
@@ -515,7 +522,7 @@ public sealed class Document
     {
         RequireActor(actor, ActorType.Support);
         RequireStatus(DocumentStatus.Failed, "retry");
-        if (FailureReason is not (Documents.FailureReason.ProcessingError or Documents.FailureReason.SigningProviderUnavailable))
+        if (!IsRetryable(FailureReason))
         {
             throw new DomainException(
                 DocumentErrorCodes.NotRetryable,
@@ -534,6 +541,17 @@ public sealed class Document
         FailureReason = null;
         Changed(new DocumentRetried(Id, ClientId, actor, now, Status, [.. failed.Select(signer => signer.Id)]));
     }
+
+    /// <summary>
+    /// Whether support can retry a document that failed for this reason: only a cause in the platform, which retrying
+    /// can fix (docs/estados.md). A FAILED document is final once it cannot be retried (ADR 0025).
+    /// </summary>
+    public static bool IsRetryable(FailureReason? reason) =>
+        reason is Documents.FailureReason.ProcessingError or Documents.FailureReason.SigningProviderUnavailable;
+
+    /// <summary>A document in one of these states never changes state again (docs/estados.md, "Estados").</summary>
+    public static bool IsFinal(DocumentStatus status) =>
+        status is DocumentStatus.Completed or DocumentStatus.Rejected or DocumentStatus.Cancelled or DocumentStatus.Expired;
 
     public Signer? FindSigner(Guid signerId) => signers.SingleOrDefault(signer => signer.Id == signerId);
 
@@ -614,9 +632,6 @@ public sealed class Document
 
         RequireSignerStatus(signer, SignerStatus.Signing, operation);
     }
-
-    private static bool IsFinal(DocumentStatus status) =>
-        status is DocumentStatus.Completed or DocumentStatus.Rejected or DocumentStatus.Cancelled or DocumentStatus.Expired;
 
     // The API validates the request's shape (ADR 0011), so a broken rule here is a programming error.
     private static void RequireValidDetails(DocumentDetails details)

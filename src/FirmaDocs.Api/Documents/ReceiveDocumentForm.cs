@@ -91,7 +91,7 @@ internal static class ReceiveDocumentForm
     /// Only the first bytes are read: the API never interprets the PDF, and the worker checks that it is readable
     /// (ADR 0014). Neither the Content-Type nor the file name are trusted.
     /// </summary>
-    private static async Task<string?> CheckPdfAsync(IFormFile file, CancellationToken cancellationToken)
+    internal static async Task<string?> CheckPdfAsync(IFormFile file, CancellationToken cancellationToken)
     {
         if (file.Length == 0)
         {
@@ -139,7 +139,7 @@ internal static class ReceiveDocumentForm
     /// expiration in UTC, so a retry with other spacing, key order or time zone has the same idempotency fingerprint
     /// (ADR 0015).
     /// </summary>
-    private static ReceiveDocumentCommand ToCommand(DocumentRequest request)
+    internal static ReceiveDocumentCommand ToCommand(DocumentRequest request)
     {
         var metadata = request.Metadata is { ValueKind: JsonValueKind.Object } value ? CanonicalJson(value) : null;
         DateTimeOffset? expiresAt = DocumentRequestValidator.TryParseExpiration(request.ExpiresAt, out var parsed)
