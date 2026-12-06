@@ -46,6 +46,9 @@ internal sealed class TemplateRequestValidator : AbstractValidator<TemplateReque
             .Must(roles => roles!.Count is >= 1 and <= FlowTemplate.MaxRoles)
             .WithMessage($"A template has between 1 and {FlowTemplate.MaxRoles} roles.");
 
+        // ChildRules skip a null element, so it needs its own rule.
+        RuleForEach(request => request.Roles).NotNull().WithMessage("Each role is an object with its 'name'.");
+
         RuleForEach(request => request.Roles).ChildRules(role =>
         {
             role.RuleFor(r => r.Name).NotEmpty().MaximumLength(FlowTemplate.RoleNameMaxLength);

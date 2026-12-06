@@ -123,6 +123,7 @@ public sealed class DocumentFromTemplateTests(PostgresFixture postgres) : IAsync
     [Theory]
     [InlineData("""[{"role":"Supervisor","rut":"11.111.111-1","name":"Juan Rojas","email":"juan@example.com"}]""", "signers[0].role")]
     [InlineData("[]", "signers")]
+    [InlineData("[null]", "signers[0]")]
     [InlineData("""[{"role":"Trabajador","rut":"10.000.013-K","name":"Luis Pérez","email":"luis@example.com"}]""", "signers[0].rut")]
     [InlineData("""[{"rut":"11.111.111-1","name":"Juan Rojas","email":"juan@example.com"}]""", "signers[0].role")]
     [InlineData("""[{"role":"Trabajador","rut":"11.111.111-1","name":"Juan Rojas","email":"juan@example.com","position":1}]""", "signers[0].position")]

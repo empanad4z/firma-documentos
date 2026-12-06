@@ -67,6 +67,11 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
             .WithMessage($"A document has between 1 and {Document.MaxSigners} signers.")
             .When(request => request.TemplateId is not null);
 
+        // ChildRules skip a null element, so it needs its own rule; the rules over the whole list ignore it.
+        RuleForEach(request => request.Signers)
+            .NotNull()
+            .WithMessage("Each signer is an object with its 'rut', 'name' and 'email'.");
+
         RuleForEach(request => request.Signers).ChildRules(signer =>
         {
             signer.RuleFor(s => s.Rut)
@@ -96,7 +101,9 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
             .Must((request, signers) => HaveValidPositions(request.SigningOrder, signers!))
             .WithMessage("In SEQUENTIAL every signer needs a 'position' from 1 to the number of signers, without repeating; "
                 + "in PARALLEL, positions are optional but follow the same rule if given.")
-            .When(request => request.Signers is { Count: > 0 } && request.TemplateId is null);
+            .When(request => request.Signers is { Count: > 0 } signers
+                && signers.All(signer => signer is not null)
+                && request.TemplateId is null);
     }
 
     /// <summary>Accepts only dates with an explicit offset or "Z": without one, the moment would depend on the server.</summary>
@@ -105,7 +112,7 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
     private static bool HaveDistinctRuts(IReadOnlyList<SignerRequest>? signers)
     {
         var ruts = signers!
-            .Select(signer => Rut.TryParse(signer.Rut, out var rut) ? rut : null)
+            .Select(signer => Rut.TryParse(signer?.Rut, out var rut) ? rut : null)
             .OfType<Rut>()
             .ToList();
         return ruts.Distinct().Count() == ruts.Count;
