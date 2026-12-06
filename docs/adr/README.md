@@ -39,3 +39,4 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0017](0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md) | Simular el proveedor de firma como un adaptador del worker | 2026-12-05 | |
 | [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) | Procesar un mensaje de la cola mientras su trabajo no esté completado | 2026-12-05 | |
 | [0019](0019-paginar-los-listados-por-cursor.md) | Paginar los listados por cursor, con el total a pedido | 2026-12-05 | |
+| [0020](0020-avisar-al-cliente-con-webhooks-firmados.md) | Avisar al cliente con webhooks firmados según Standard Webhooks | 2026-12-05 | |
