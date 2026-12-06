@@ -9,6 +9,8 @@ internal sealed class Outbox(FirmaDocsDbContext dbContext) : IOutbox
     public Task<OutboxMessage?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
         dbContext.OutboxMessages.SingleOrDefaultAsync(message => message.Id == jobId, cancellationToken);
 
+    public void Add(OutboxMessage message) => dbContext.OutboxMessages.Add(message);
+
     // The outbox is internal and serves every client, so this SQL has no client filter (ADR 0008 covers client data).
     public async Task<IReadOnlyList<OutboxMessage>> LockDueJobsAsync(DateTimeOffset now, int count, CancellationToken cancellationToken) =>
         await dbContext.OutboxMessages

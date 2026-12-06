@@ -143,6 +143,8 @@ services:
       <<: [*database-connection, *redis-connection]
       # How often the dispatcher expires documents past their date (docs/estados.md, "Vencimiento").
       Expiration__Interval: ${EXPIRATION_INTERVAL:-00:01:00}
+      # How often the dispatcher looks for finished batches and records their batch.finished notice (ADR 0025).
+      BatchFinish__Interval: ${BATCH_FINISH_INTERVAL:-00:01:00}
     depends_on:
       <<: *after-migrations
       redis:

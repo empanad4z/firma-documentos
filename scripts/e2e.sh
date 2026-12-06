@@ -23,6 +23,8 @@ export SIGNING_PROVIDER_MAX_DELAY=00:00:00.500
 export SIGNING_PROVIDER_FAILURE_RATE=0
 # The expiration check runs every second, so a document turns EXPIRED right after its date.
 export EXPIRATION_INTERVAL=00:00:01
+# The batch finish check too, so batch.finished arrives right after the last document of a batch settles.
+export BATCH_FINISH_INTERVAL=00:00:01
 
 compose() {
     docker compose --project-name "$project" --env-file .env.example "$@"

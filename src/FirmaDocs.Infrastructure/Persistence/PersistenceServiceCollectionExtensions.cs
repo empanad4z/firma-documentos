@@ -53,6 +53,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ITemplateQueries, TemplateQueries>();
         services.AddScoped<IBatchRepository, BatchRepository>();
         services.AddScoped<IBatchQueries, BatchQueries>();
+        services.AddScoped<IFinishedBatches, FinishedBatches>();
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IOutbox, Outbox>();
 

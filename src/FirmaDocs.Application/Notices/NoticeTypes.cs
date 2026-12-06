@@ -8,4 +8,7 @@ public static class NoticeTypes
 
     /// <summary>A signer's signature was applied: in a flow in order, the next signer's turn comes.</summary>
     public const string SignatureApplied = "signature.applied";
+
+    /// <summary>Every document of a batch is settled: in a final state, or FAILED and no longer retryable (ADR 0025).</summary>
+    public const string BatchFinished = "batch.finished";
 }

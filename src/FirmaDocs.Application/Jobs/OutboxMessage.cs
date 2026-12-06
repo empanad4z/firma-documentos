@@ -99,6 +99,10 @@ public sealed class OutboxMessage
     public static OutboxMessage Notice(string type, Guid clientId, Guid documentId, string payload, string? traceId, DateTimeOffset createdAt) =>
         new(OutboxKind.Notice, type, clientId, documentId, batchId: null, signerId: null, payload, attempt: 0, traceId, createdAt);
 
+    /// <summary>A notice about a whole batch, such as batch.finished (ADR 0025), sent like any other notice.</summary>
+    public static OutboxMessage BatchNotice(string type, Guid clientId, Guid batchId, string payload, string? traceId, DateTimeOffset createdAt) =>
+        new(OutboxKind.Notice, type, clientId, documentId: null, batchId, signerId: null, payload, attempt: 0, traceId, createdAt);
+
     /// <summary>The document a job is about: every job has one; only a batch notice does not (ADR 0025).</summary>
     public Guid RequireDocumentId() => DocumentId ?? throw new InvalidOperationException("A job is always about a document.");
 
