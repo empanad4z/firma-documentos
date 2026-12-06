@@ -5,6 +5,7 @@
     <Project Path="src/FirmaDocs.Dispatcher/FirmaDocs.Dispatcher.csproj" />
     <Project Path="src/FirmaDocs.Domain/FirmaDocs.Domain.csproj" />
     <Project Path="src/FirmaDocs.Infrastructure/FirmaDocs.Infrastructure.csproj" />
+    <Project Path="src/FirmaDocs.Notifier/FirmaDocs.Notifier.csproj" />
     <Project Path="src/FirmaDocs.Worker/FirmaDocs.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">

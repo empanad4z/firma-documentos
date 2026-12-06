@@ -35,6 +35,10 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    # Also in the notices network, the only service the notifier reaches besides the clients' URLs (ADR 0021).
+    networks:
+      - default
+      - notices
 
   redis:
     image: redis:8.6.8
@@ -150,6 +154,54 @@ services:
       retries: 3
       start_period: 20s
     restart: unless-stopped
+
+  # Sends the client notices (ADR 0021). It uses PostgreSQL alone and lives in its own network, so it cannot reach
+  # Redis or the API, even where the demo turns off the check of private destinations (ADR 0022).
+  notifier:
+    build:
+      context: .
+      target: notifier
+    environment:
+      <<: *database-connection
+      # The demo receiver is in this compose's network, an internal one, so the demo allows internal destinations.
+      # Off in the code (ADR 0022).
+      Webhooks__AllowPrivateNetworks: ${WEBHOOKS_ALLOW_PRIVATE_NETWORKS:-true}
+    networks:
+      - notices
+    depends_on: *after-migrations
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/healthy -mmin -1 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Time to finish the sends in progress, 15 s at most each, before stopping (ADR 0021).
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+  # Demo receiver of the client notices: a URL http://webhook-receiver:8080/<uuid> answers 200 to whatever arrives
+  # and shows it at http://localhost:8081/s/<uuid>. In the notices network, so the notifier reaches it.
+  webhook-receiver:
+    image: ghcr.io/tarampampam/webhook-tester:2.3.0
+    environment:
+      AUTO_CREATE_SESSIONS: "true"
+    ports:
+      - "${WEBHOOK_RECEIVER_PORT:-8081}:8080"
+    networks:
+      - default
+      - notices
+    healthcheck:
+      test: ["CMD", "/bin/app", "start", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+# Every service is in the default network except the notifier, which only shares the notices network with db and
+# the demo receiver. Not internal: the notifier calls the clients' URLs on the Internet.
+networks:
+  notices:
 
 volumes:
   pgdata:

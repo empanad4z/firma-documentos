@@ -1,5 +1,6 @@
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Application.Notices;
 using FirmaDocs.Application.Signing;
 using FirmaDocs.Domain.Actors;
 using FirmaDocs.Domain.Documents;
@@ -10,6 +11,8 @@ using FirmaDocs.Infrastructure.Queue;
 using FirmaDocs.Infrastructure.Signing;
 using FirmaDocs.Infrastructure.Storage;
 using FirmaDocs.Infrastructure.Tenancy;
+using FirmaDocs.Infrastructure.Webhooks;
+using FirmaDocs.Notifier;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,11 +24,14 @@ internal static class JobServices
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    /// <param name="configure">Registers the process's services; it runs before the persistence, so a tenant or a clock wins.</param>
+    /// <param name="decorate">Runs after every registration, to wrap a service with a test double (<see cref="Races.Decorate"/>).</param>
     public static ServiceProvider Build(
         string postgres,
         string? redis = null,
         string? storageRoot = null,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null,
+        Action<IServiceCollection>? decorate = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -51,6 +57,7 @@ internal static class JobServices
             services.AddJobQueue();
         }
 
+        decorate?.Invoke(services);
         return services.BuildServiceProvider();
     }
 
@@ -65,6 +72,26 @@ internal static class JobServices
         .AddScoped<PrepareDocument>()
         .AddScoped<ApplySignature>()
         .AddScoped<ProcessJob>();
+
+    /// <summary>
+    /// What the notifier's Program registers, with the relay as a singleton instead of a hosted service, so the test
+    /// runs its passes.
+    /// </summary>
+    /// <param name="allowPrivateNetworks">
+    /// True by default, because the in-process receiver is at 127.0.0.1; the tests of ADR 0022 turn it off.
+    /// </param>
+    public static IServiceCollection AddNotifierServices(
+        this IServiceCollection services, NoticeRelaySettings? settings = null, bool allowPrivateNetworks = true)
+    {
+        services
+            .AddWebhookSender()
+            .AddScoped<ReserveDueNotices>()
+            .AddScoped<DeliverNotice>()
+            .AddSingleton(settings ?? NoticeRelaySettings.Default)
+            .AddSingleton<NoticeRelay>();
+        services.PostConfigure<WebhookOptions>(options => options.AllowPrivateNetworks = allowPrivateNetworks);
+        return services;
+    }
 
     /// <summary>
     /// Saves a PDF and a document of client A in RECEIVED, with its "document.prepare" job, as POST /documents does.
@@ -100,10 +127,11 @@ internal static class JobServices
         return giveUp ? await processJob.GiveUpAsync(message, Cancellation) : await processJob.ExecuteAsync(message, Cancellation);
     }
 
-    /// <summary>The document's "document.prepare" job, as it is now in the outbox.</summary>
+    /// <summary>The document's "document.prepare" job, as it is now in the outbox; its notices are left out.</summary>
     public static async Task<OutboxMessage> JobOfAsync(string connectionString, Guid documentId)
     {
         await using var db = TestDatabase.Open(connectionString, tenant: null);
-        return await db.OutboxMessages.AsNoTracking().SingleAsync(job => job.DocumentId == documentId, Cancellation);
+        return await db.OutboxMessages.AsNoTracking()
+            .SingleAsync(job => job.DocumentId == documentId && job.Kind == OutboxKind.Job, Cancellation);
     }
 }

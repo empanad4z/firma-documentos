@@ -49,7 +49,7 @@ public sealed class ProcessJobTests(PostgresFixture postgres) : IAsyncLifetime
         await using var dispatcher = services.CreateAsyncScope();
         var unitOfWork = dispatcher.ServiceProvider.GetRequiredService<IUnitOfWork>();
         await using var transaction = await unitOfWork.BeginTransactionAsync(Cancellation);
-        var job = Assert.Single(await dispatcher.ServiceProvider.GetRequiredService<IOutbox>().LockDueAsync(DateTimeOffset.UtcNow, 10, Cancellation));
+        var job = Assert.Single(await dispatcher.ServiceProvider.GetRequiredService<IOutbox>().LockDueJobsAsync(DateTimeOffset.UtcNow, 10, Cancellation));
         var message = JobMessage.From(job);
 
         // The worker still sees PENDING, prepares the document and waits for the dispatcher's lock to save it.

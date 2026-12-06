@@ -85,7 +85,10 @@ internal sealed class TestSystem : IAsyncDisposable
     {
         await using var db = TestDatabase.Open(ConnectionString, tenant: null);
         var job = await db.OutboxMessages.AsNoTracking().SingleAsync(
-            message => message.DocumentId == documentId && message.SignerId == signerId && message.Status != OutboxStatus.Completed,
+            message => message.Kind == OutboxKind.Job
+                && message.DocumentId == documentId
+                && message.SignerId == signerId
+                && message.Status != OutboxStatus.Completed,
             Cancellation);
         return await Worker.ProcessAsync(JobMessage.From(job), giveUp);
     }
@@ -95,7 +98,7 @@ internal sealed class TestSystem : IAsyncDisposable
     {
         await using var db = TestDatabase.Open(ConnectionString, tenant: null);
         return await db.OutboxMessages.AsNoTracking()
-            .Where(message => message.DocumentId == documentId && message.SignerId == signerId)
+            .Where(message => message.Kind == OutboxKind.Job && message.DocumentId == documentId && message.SignerId == signerId)
             .OrderBy(message => message.CreatedAt)
             .ThenBy(message => message.Id)
             .ToListAsync(Cancellation);

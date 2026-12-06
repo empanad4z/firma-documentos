@@ -8,8 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FirmaDocs.IntegrationTests.Jobs;
 
-// ADR 0004: the dispatcher removes the jobs completed more than a day ago, never a pending one.
-// ADR 0015: it removes the expired idempotency keys and keeps the ones still in their 24 hours.
+// ADR 0004: the dispatcher removes the jobs completed more than a day ago, never a pending one, and the notices that
+// failed more than a week ago. ADR 0015: it removes the expired idempotency keys and keeps the ones still in their
+// 24 hours.
 public sealed class HousekeepingTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private string connectionString = string.Empty;
@@ -40,7 +41,7 @@ public sealed class HousekeepingTests(PostgresFixture postgres) : IAsyncLifetime
             await db.Database.ExecuteSqlAsync($"UPDATE outbox_messages SET available_at = now() - interval '3 days' WHERE id = {pending}", Cancellation);
         }
 
-        var (jobs, _) = await RemoveExpiredRecords();
+        var (jobs, _, _) = await RemoveExpiredRecords();
 
         Assert.Equal(1, jobs);
         await using var check = TestDatabase.Open(connectionString, tenant: null);
@@ -65,20 +66,53 @@ public sealed class HousekeepingTests(PostgresFixture postgres) : IAsyncLifetime
             }
         }
 
-        var (_, keys) = await RemoveExpiredRecords();
+        var (_, _, keys) = await RemoveExpiredRecords();
 
         Assert.Equal(1, keys);
         await using var check = TestDatabase.Open(connectionString, tenant: null);
         Assert.Equal(current, Assert.Single(await check.IdempotencyKeys.Select(record => record.Key).ToListAsync(Cancellation)));
     }
 
-    private async Task<(int Jobs, int IdempotencyKeys)> RemoveExpiredRecords()
+    [Fact]
+    public async Task Removes_only_the_notices_failed_more_than_a_week_ago()
+    {
+        var old = await NoticeOfANewDocument();
+        var recent = await NoticeOfANewDocument();
+        var pending = await NoticeOfANewDocument();
+        await using (var db = TestDatabase.Open(connectionString, tenant: null))
+        {
+            await db.Database.ExecuteSqlAsync($"UPDATE outbox_messages SET status = 'Failed', completed_at = now() - interval '8 days' WHERE id = {old}", Cancellation);
+            await db.Database.ExecuteSqlAsync($"UPDATE outbox_messages SET status = 'Failed', completed_at = now() - interval '6 days' WHERE id = {recent}", Cancellation);
+            await db.Database.ExecuteSqlAsync($"UPDATE outbox_messages SET available_at = now() - interval '9 days' WHERE id = {pending}", Cancellation);
+        }
+
+        var (_, failedNotices, _) = await RemoveExpiredRecords();
+
+        Assert.Equal(1, failedNotices);
+        await using var check = TestDatabase.Open(connectionString, tenant: null);
+        var remaining = await check.OutboxMessages.Where(message => message.Kind == OutboxKind.Notice).Select(notice => notice.Id).ToListAsync(Cancellation);
+        Assert.Equal(new[] { recent, pending }.Order(), remaining.Order());
+    }
+
+    private async Task<(int Completed, int FailedNotices, int IdempotencyKeys)> RemoveExpiredRecords()
     {
         await using var scope = services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<RemoveExpiredRecords>().ExecuteAsync(Cancellation);
     }
 
-    private async Task<Guid> JobOfANewDocument()
+    private async Task<Guid> NoticeOfANewDocument()
+    {
+        var job = await JobServices.JobOfAsync(connectionString, (await JobOfANewDocumentAsync()).DocumentId);
+        var notice = OutboxMessage.Notice("document.status_changed", job.ClientId, job.DocumentId, "{}", traceId: null, DateTimeOffset.UtcNow);
+        await using var db = TestDatabase.Open(connectionString, tenant: null);
+        db.OutboxMessages.Add(notice);
+        await db.SaveChangesAsync(Cancellation);
+        return notice.Id;
+    }
+
+    private async Task<Guid> JobOfANewDocument() => (await JobOfANewDocumentAsync()).Id;
+
+    private async Task<OutboxMessage> JobOfANewDocumentAsync()
     {
         var document = Document.Receive(
             Guid.CreateVersion7(),
@@ -93,6 +127,6 @@ public sealed class HousekeepingTests(PostgresFixture postgres) : IAsyncLifetime
         await using var db = TestDatabase.Open(connectionString, DemoData.ClientAId);
         db.Documents.Add(document);
         await db.SaveChangesAsync(Cancellation);
-        return (await JobServices.JobOfAsync(connectionString, document.Id)).Id;
+        return await JobServices.JobOfAsync(connectionString, document.Id);
     }
 }

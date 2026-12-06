@@ -2444,6 +2444,478 @@
           }
         }
       ]
+    },
+    {
+      "name": "Notices",
+      "description": "Client B registers a notice URL in the demo receiver, a document is signed, and the receiver shows the notices with a signature the collection checks with the secret (ADR 0020).",
+      "item": [
+        {
+          "name": "An invalid notice URL is a bad request",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Each run uses a new receiver session: any path /<uuid> creates one that answers 200.",
+                  "pm.collectionVariables.set('noticeSession', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('the error names the url', () => pm.expect(pm.response.json().errors).to.have.property('url'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"ftp://webhook-receiver/notices\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register the notice URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const webhook = pm.response.json();",
+                  "pm.test('the URL is registered', () => pm.expect(webhook.url).to.eql(`http://webhook-receiver:8080/${pm.collectionVariables.get('noticeSession')}`));",
+                  "pm.test('with a Standard Webhooks secret', () => pm.expect(webhook.secret).to.match(/^whsec_[A-Za-z0-9+/]{43}=$/));",
+                  "pm.collectionVariables.set('webhookSecret', webhook.secret);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"http://webhook-receiver:8080/{{noticeSession}}\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The notice URL keeps its secret",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the same secret', () => pm.expect(pm.response.json().secret).to.eql(pm.collectionVariables.get('webhookSecret')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Receive a document to notify",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const document = pm.response.json();",
+                  "pm.collectionVariables.set('noticeDocumentId', document.id);",
+                  "pm.collectionVariables.set('noticeSignerId', document.signers[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "contentType": "application/json",
+                  "value": "{\"title\": \"Contrato con avisos\", \"signingOrder\": \"PARALLEL\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"rut\": \"11.111.111-1\", \"name\": \"Persona Avisada\", \"email\": \"avisos@example.com\"}]}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Notified document is prepared",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const done = document.status !== 'RECEIVED';",
+                  "const attempts = (pm.collectionVariables.get('noticePreparedAttempts') || 0) + 1;",
+                  "if (!done && attempts < 60) {",
+                  "    pm.collectionVariables.set('noticePreparedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('noticePreparedAttempts');",
+                  "    pm.test('the flow is open', () => pm.expect(document.status).to.eql('IN_PROGRESS'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{noticeDocumentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{noticeDocumentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issue a token for the notified document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('noticeToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{noticeDocumentId}}/signers/{{noticeSignerId}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{noticeDocumentId}}",
+                "signers",
+                "{{noticeSignerId}}",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signer signs the notified document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Signer-Token",
+                "value": "{{noticeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/signer/sign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signer",
+                "sign"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Notified document is completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const document = pm.response.json();",
+                  "const done = document.status === 'COMPLETED';",
+                  "const attempts = (pm.collectionVariables.get('noticeCompletedAttempts') || 0) + 1;",
+                  "if (!done && attempts < 60) {",
+                  "    pm.collectionVariables.set('noticeCompletedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('noticeCompletedAttempts');",
+                  "    pm.test('the document is COMPLETED', () => pm.expect(document.status).to.eql('COMPLETED'));",
+                  "    pm.collectionVariables.set('noticeDocumentVersion', document.version);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{noticeDocumentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{noticeDocumentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The receiver gets the notices, signed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The receiver lists what arrived, newest first, with the headers and the body in base64.",
+                  "const requests = pm.response.code === 200 ? pm.response.json() : [];",
+                  "const header = (request, name) => (request.headers.find(h => h.name.toLowerCase() === name) || {}).value;",
+                  "const notices = requests.map(request => {",
+                  "    const body = CryptoJS.enc.Base64.parse(request.request_payload_base64);",
+                  "    return { request, body, payload: JSON.parse(body.toString(CryptoJS.enc.Utf8)) };",
+                  "}).filter(notice => notice.payload.data.documentId === pm.collectionVariables.get('noticeDocumentId'));",
+                  "const done = notices.some(notice => notice.payload.data.status === 'COMPLETED');",
+                  "const attempts = (pm.collectionVariables.get('noticeReceivedAttempts') || 0) + 1;",
+                  "if (!done && attempts < 60) {",
+                  "    pm.collectionVariables.set('noticeReceivedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('noticeReceivedAttempts');",
+                  "    pm.test('each notice is signed as Standard Webhooks says', () => {",
+                  "        const key = CryptoJS.enc.Base64.parse(pm.collectionVariables.get('webhookSecret').substring('whsec_'.length));",
+                  "        pm.expect(notices).to.not.be.empty;",
+                  "        notices.forEach(({ request, body }) => {",
+                  "            const signed = CryptoJS.enc.Utf8.parse(`${header(request, 'webhook-id')}.${header(request, 'webhook-timestamp')}.`).concat(body);",
+                  "            pm.expect(header(request, 'webhook-signature')).to.eql('v1,' + CryptoJS.HmacSHA256(signed, key).toString(CryptoJS.enc.Base64));",
+                  "        });",
+                  "    });",
+                  "    // A notice may arrive more than once with the same webhook-id; the client keeps one.",
+                  "    const unique = [...new Map(notices.map(notice => [header(notice.request, 'webhook-id'), notice.payload])).values()]",
+                  "        .sort((a, b) => a.data.version - b.data.version);",
+                  "    pm.test('the opening, the signature and the completion, in version order', () => {",
+                  "        pm.expect(unique.map(notice => notice.type === 'signature.applied' ? notice.type : `${notice.data.previousStatus} -> ${notice.data.status}`))",
+                  "            .to.eql(['RECEIVED -> IN_PROGRESS', 'signature.applied', 'IN_PROGRESS -> COMPLETED']);",
+                  "        pm.expect(unique[1].data.signerId).to.eql(pm.collectionVariables.get('noticeSignerId'));",
+                  "        pm.expect(unique[unique.length - 1].data.version).to.eql(pm.collectionVariables.get('noticeDocumentVersion'));",
+                  "    });",
+                  "    pm.test('a brief body without the signer data', () => unique.forEach(notice => {",
+                  "        pm.expect(Object.keys(notice)).to.eql(['type', 'timestamp', 'data']);",
+                  "        pm.expect(JSON.stringify(notice)).to.not.include('avisos@example.com');",
+                  "    }));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{receiverUrl}}/api/session/{{noticeSession}}/requests",
+              "host": [
+                "{{receiverUrl}}"
+              ],
+              "path": [
+                "api",
+                "session",
+                "{{noticeSession}}",
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the notice URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A removed notice URL is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

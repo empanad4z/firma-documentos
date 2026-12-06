@@ -168,6 +168,21 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("document_id");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_error");
+
+                    b.Property<string>("Payload")
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -196,12 +211,12 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
-                    b.HasIndex("AvailableAt")
-                        .HasDatabaseName("ix_outbox_messages_available_at")
-                        .HasFilter("status = 'Pending'");
-
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_outbox_messages_document_id");
+
+                    b.HasIndex("Kind", "AvailableAt")
+                        .HasDatabaseName("ix_outbox_messages_kind_available_at")
+                        .HasFilter("status = 'Pending'");
 
                     b.ToTable("outbox_messages", (string)null);
                 });
@@ -280,6 +295,20 @@ namespace FirmaDocs.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
+
+                    b.Property<string>("WebhookSecret")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("webhook_secret");
+
+                    b.Property<DateTimeOffset?>("WebhookUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("webhook_updated_at");
+
+                    b.Property<string>("WebhookUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("webhook_url");
 
                     b.HasKey("Id")
                         .HasName("pk_clients");

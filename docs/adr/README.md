@@ -21,14 +21,14 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | Nº | Título | Fecha | Reemplazada en parte por |
 |---|---|---|---|
 | [0001](0001-usar-dotnet-10-lts.md) | Usar .NET 10 (LTS) como plataforma del backend | 2026-12-04 | |
-| [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 | |
+| [0002](0002-separar-api-worker-y-dispatcher.md) | Separar la API, el worker y el dispatcher en procesos independientes | 2026-12-04 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) |
 | [0003](0003-usar-postgresql-con-ef-core.md) | Usar PostgreSQL 18 con EF Core como base de datos | 2026-12-04 | |
-| [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 | |
+| [0004](0004-usar-tabla-outbox-para-cola-y-avisos.md) | Usar una tabla outbox en PostgreSQL para encolar trabajos y avisos | 2026-12-04 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) |
 | [0005](0005-usar-redis-streams-para-la-cola-de-trabajos.md) | Usar Redis Streams con un grupo de consumidores para la cola de trabajos | 2026-12-04 | [0013](0013-guardar-los-pdfs-en-un-volumen-local.md), [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) |
 | [0006](0006-usar-redis-8-6-con-aof-en-cada-escritura.md) | Usar Redis 8.6 con AOF y escritura a disco en cada comando | 2026-12-04 | |
 | [0007](0007-usar-api-keys-y-token-por-firmante.md) | Usar API keys para clientes y soporte, y un token por firmante | 2026-12-04 | [0016](0016-emitir-el-token-del-firmante-a-pedido-del-cliente.md) |
 | [0008](0008-aislar-clientes-con-filtro-global-de-ef-core.md) | Aislar los datos de cada cliente con un filtro global de EF Core | 2026-12-04 | |
-| [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 | |
+| [0009](0009-organizar-el-codigo-en-dominio-aplicacion-e-infraestructura.md) | Organizar el código en dominio, aplicación e infraestructura | 2026-12-04 | [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) |
 | [0010](0010-aplicar-las-transiciones-en-el-agregado-documento.md) | Aplicar las transiciones de estado en el agregado Documento | 2026-12-04 | |
 | [0011](0011-usar-minimal-apis-con-validacion-en-tres-niveles.md) | Usar Minimal APIs, con validación en tres niveles | 2026-12-04 | |
 | [0012](0012-ejecutar-la-carga-inicial-en-el-bundle-de-migraciones.md) | Ejecutar la carga inicial con UseSeeding en el bundle de migraciones | 2026-12-04 | |
@@ -39,3 +39,6 @@ Una ADR (Architecture Decision Record) registra una decisión de arquitectura re
 | [0017](0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md) | Simular el proveedor de firma como un adaptador del worker | 2026-12-05 | |
 | [0018](0018-procesar-un-mensaje-mientras-su-trabajo-no-este-completado.md) | Procesar un mensaje de la cola mientras su trabajo no esté completado | 2026-12-05 | |
 | [0019](0019-paginar-los-listados-por-cursor.md) | Paginar los listados por cursor, con el total a pedido | 2026-12-05 | |
+| [0020](0020-avisar-al-cliente-con-webhooks-firmados.md) | Avisar al cliente con webhooks firmados según Standard Webhooks | 2026-12-05 | |
+| [0021](0021-enviar-los-avisos-desde-un-proceso-propio.md) | Enviar los avisos desde un proceso propio | 2026-12-05 | |
+| [0022](0022-rechazar-los-destinos-en-redes-internas.md) | Rechazar los destinos en redes internas al enviar un aviso | 2026-12-05 | |

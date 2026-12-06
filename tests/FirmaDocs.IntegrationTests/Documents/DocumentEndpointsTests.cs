@@ -66,6 +66,9 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal("Contrato laboral", document["title"]!.GetValue<string>());
         Assert.Equal("SEQUENTIAL", document["signingOrder"]!.GetValue<string>());
         Assert.Equal("E-42", document["metadata"]!["employeeId"]!.GetValue<string>());
+
+        // The version each notice carries, so the client can compare them (ADR 0020).
+        Assert.Equal(1, document["version"]!.GetValue<int>());
         var entry = Assert.Single(document["history"]!.AsArray());
         Assert.Equal("DOCUMENT_RECEIVED", entry!["event"]!.GetValue<string>());
         Assert.Equal("CLIENT", entry["actorType"]!.GetValue<string>());
