@@ -2916,6 +2916,544 @@
           }
         }
       ]
+    },
+    {
+      "name": "Templates",
+      "item": [
+        {
+          "name": "Save a flow template",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('templateIdempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const template = pm.response.json();",
+                  "pm.test('the roles keep their order, with the fixed signers', () => {",
+                  "    pm.expect(template.roles.map(role => role.name)).to.eql(['Trabajador', 'RR. HH.', 'Gerente']);",
+                  "    pm.expect(template.roles[0].signer).to.eql(null);",
+                  "    pm.expect(template.roles[1].signer.rut).to.eql('12345678-5');",
+                  "});",
+                  "pm.test('Location points to the template', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/templates/${template.id}`));",
+                  "pm.collectionVariables.set('templateId', template.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{templateIdempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Contrato laboral\", \"signingOrder\": \"SEQUENTIAL\", \"roles\": [{\"name\": \"Trabajador\"}, {\"name\": \"RR. HH.\", \"signer\": {\"rut\": \"12.345.678-5\", \"name\": \"Ana Soto\", \"email\": \"rrhh@example.com\"}}, {\"name\": \"Gerente\", \"signer\": {\"rut\": \"10.000.013-K\", \"name\": \"Luis Pérez\", \"email\": \"gerente@example.com\"}}]}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same Idempotency-Key returns the same template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('same template', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('templateId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{templateIdempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Contrato laboral\", \"signingOrder\": \"SEQUENTIAL\", \"roles\": [{\"name\": \"Trabajador\"}, {\"name\": \"RR. HH.\", \"signer\": {\"rut\": \"12.345.678-5\", \"name\": \"Ana Soto\", \"email\": \"rrhh@example.com\"}}, {\"name\": \"Gerente\", \"signer\": {\"rut\": \"10.000.013-K\", \"name\": \"Luis Pérez\", \"email\": \"gerente@example.com\"}}]}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The template is listed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the new template is first', () => pm.expect(pm.response.json().items[0].id).to.eql(pm.collectionVariables.get('templateId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/templates?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Another client's template is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send a document with the template, only the worker",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('templateSignerEmail', `juan-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 202', () => pm.response.to.have.status(202));",
+                  "const document = pm.response.json();",
+                  "pm.test('the signers follow the template, each with its role', () => {",
+                  "    pm.expect(document.signers.map(s => s.role)).to.eql(['Trabajador', 'RR. HH.', 'Gerente']);",
+                  "    pm.expect(document.signers.map(s => s.position)).to.eql([1, 2, 3]);",
+                  "    pm.expect(document.signers[0].name).to.eql('Juan Rojas');",
+                  "    pm.expect(document.signers[2].name).to.eql('Luis Pérez');",
+                  "});",
+                  "pm.collectionVariables.set('templateDocumentId', document.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato Juan Rojas\", \"templateId\": \"{{templateId}}\", \"expiresAt\": \"2099-12-31T23:59:00-03:00\", \"signers\": [{\"role\": \"trabajador\", \"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{templateSignerEmail}}\"}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Document from the template is prepared",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker prepares the document after the 202: ask again until it leaves RECEIVED.",
+                  "const document = pm.response.json();",
+                  "const attempts = (pm.collectionVariables.get('templatePreparedAttempts') || 0) + 1;",
+                  "if (document.status === 'RECEIVED' && attempts < 60) {",
+                  "    pm.collectionVariables.set('templatePreparedAttempts', attempts);",
+                  "    (pm.execution && pm.execution.setNextRequest ? pm.execution : postman).setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
+                  "    pm.collectionVariables.unset('templatePreparedAttempts');",
+                  "    pm.test('the flow opened in the template order', () => {",
+                  "        pm.expect(document.status).to.eql('IN_PROGRESS');",
+                  "        pm.expect(document.signingOrder).to.eql('SEQUENTIAL');",
+                  "        pm.expect(document.signers.map(s => s.status)).to.eql(['PENDING', 'WAITING', 'WAITING']);",
+                  "    });",
+                  "    pm.test('the document keeps the template it used', () => pm.expect(document.templateId).to.eql(pm.collectionVariables.get('templateId')));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{templateDocumentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{templateDocumentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A role the template does not have is a bad request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('the error names the role', () => pm.expect(pm.response.json().errors).to.have.property('signers[0].role'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato con un rol desconocido\", \"templateId\": \"{{templateId}}\", \"signers\": [{\"role\": \"Supervisor\", \"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{templateSignerEmail}}\"}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Another client's template cannot be used",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('the error names the template', () => pm.expect(pm.response.json().errors).to.have.property('templateId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKeyB}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "fixtures/valid.pdf"
+                },
+                {
+                  "key": "document",
+                  "type": "text",
+                  "value": "{\"title\": \"Contrato con la plantilla de otro cliente\", \"templateId\": \"{{templateId}}\", \"signers\": [{\"role\": \"trabajador\", \"rut\": \"11.111.111-1\", \"name\": \"Juan Rojas\", \"email\": \"{{templateSignerEmail}}\"}]}",
+                  "contentType": "application/json"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replace the template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('it has the new roles', () => pm.expect(pm.response.json().roles.map(role => role.name)).to.eql(['Trabajador', 'Gerente']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Contrato laboral\", \"signingOrder\": \"SEQUENTIAL\", \"roles\": [{\"name\": \"Trabajador\"}, {\"name\": \"Gerente\", \"signer\": {\"rut\": \"10.000.013-K\", \"name\": \"Luis Pérez\", \"email\": \"gerente@example.com\"}}]}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete the template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A deleted template is not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "The document keeps its copy of the template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const document = pm.response.json();",
+                  "pm.test('the signers did not change', () => pm.expect(document.signers.map(s => s.role)).to.eql(['Trabajador', 'RR. HH.', 'Gerente']));",
+                  "pm.test('it still names the template it used', () => pm.expect(document.templateId).to.eql(pm.collectionVariables.get('templateId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{clientKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{templateDocumentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{templateDocumentId}}"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
