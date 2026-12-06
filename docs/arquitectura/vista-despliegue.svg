@@ -57,7 +57,7 @@
 <text x='585.0' y='917' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>notifier</text>
 <text x='585.0' y='934' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · envía los avisos</text>
 <text x='585.0' y='950' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica (--scale notifier=N)</text>
-<text x='585.0' y='966' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>red notices: solo llega a db</text>
+<text x='585.0' y='966' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>red notices: db y receptor de la demo</text>
 <text x='585.0' y='982' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
 <rect x='840' y='360' width='240' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <text x='960' y='380' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«volume»</text>
@@ -127,5 +127,5 @@
 <text x='20' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista de despliegue: contenedores y volúmenes que levanta docker compose. Las flechas indican quién inicia la comunicación.</text>
 <text x='20' y='1110' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>La api no escribe en Redis: registra el trabajo en PostgreSQL y el dispatcher lo publica en la cola (ADR 0004).</text>
 <text x='20' y='1130' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>En el compose la api se expone por HTTP en la máquina local; en producción, HTTPS terminado en un balanceador delante de la api (ADR 0007).</text>
-<text x='20' y='1150' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los avisos los envía notifier, un proceso aparte, en una red que solo comparte con db: no llega a redis ni a la api, aunque la demo desactive la revisión de destinos privados (ADRs 0021 y 0022).</text>
+<text x='20' y='1150' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los avisos los envía notifier, un proceso aparte, en una red que solo comparte con db y con el receptor de avisos de la demo: no llega a redis ni a la api, aunque la demo desactive la revisión de destinos privados (ADRs 0021 y 0022).</text>
 </svg>
