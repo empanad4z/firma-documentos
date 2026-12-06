@@ -1,288 +1,430 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<svg xmlns='http://www.w3.org/2000/svg' width='2200' height='1110' viewBox='0 0 2200 1110'>
+<svg xmlns='http://www.w3.org/2000/svg' width='2220' height='1525' viewBox='0 0 2220 1525'>
 <defs><marker id='open' viewBox='0 0 12 12' refX='11' refY='6' markerWidth='10' markerHeight='10' orient='auto'><path d='M1 1 L11 6 L1 11' fill='none' stroke='#000' stroke-width='1.3'/></marker></defs>
-<rect width='2200' height='1110' fill='#fff'/>
+<rect width='2220' height='1525' fill='#fff'/>
 <text x='20' y='40' font-family='Helvetica, Arial, sans-serif' font-size='16' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>FirmaDocs · vista lógica</text>
-<rect x='250' y='100' width='370' height='370' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='265' y='122' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» api</text>
-<rect x='300' y='150' width='290' height='280' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='560' y='156' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='556' y='159' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='556' y='167' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='445' y='168' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='445' y='185' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Api</text>
-<text x='445' y='201' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ASP.NET Core · Minimal APIs</text>
-<line x1='300' y1='215' x2='590' y2='215' stroke='#000' stroke-width='0.8'/>
-<text x='310' y='231' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«provided interfaces»</text>
-<text x='314' y='246' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentsApi (cliente)</text>
-<text x='314' y='260' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IBatchesApi (cliente)</text>
-<text x='314' y='274' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ITemplatesApi (cliente)</text>
-<text x='314' y='288' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IWebhookSettingsApi (cliente)</text>
-<text x='314' y='302' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISupportApi (soporte, /support)</text>
-<text x='314' y='316' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISignerActionsApi (firmante, token)</text>
-<text x='314' y='330' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDemoMailboxApi (buzón, solo demo)</text>
-<text x='310' y='345' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«required interfaces»</text>
-<text x='314' y='360' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentManagement</text>
-<text x='314' y='374' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISigningWorkflow</text>
-<rect x='20' y='170' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='110.0' y='188' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
-<text x='110.0' y='205' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Sistema cliente</text>
-<text x='110.0' y='221' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ERP / sistema propio</text>
-<path d='M 200 200 L 298 200' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='207.5' y='182' width='35.0' height='15.0' fill='#fff'/>
-<text x='225' y='193' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
-<rect x='20' y='270' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='110.0' y='288' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
-<text x='110.0' y='305' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Equipo de soporte</text>
-<path d='M 200 300 L 298 300' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='207.5' y='282' width='35.0' height='15.0' fill='#fff'/>
-<text x='225' y='293' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
-<rect x='20' y='370' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='110.0' y='388' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
-<text x='110.0' y='405' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Firmante</text>
-<path d='M 200 400 L 298 400' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='207.5' y='382' width='35.0' height='15.0' fill='#fff'/>
-<text x='225' y='393' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
-<rect x='660' y='100' width='310' height='160' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='675' y='122' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Domain</text>
-<rect x='690' y='135' width='250' height='110' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='910' y='141' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='906' y='144' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='906' y='152' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='815' y='153' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='815' y='170' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Domain</text>
-<text x='815' y='186' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>agregado Document y sus firmantes</text>
-<text x='815' y='202' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>reglas de estado y eventos de dominio</text>
-<text x='815' y='218' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>lotes, plantillas, Rut, Email</text>
-<rect x='1010' y='70' width='370' height='440' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='1025' y='92' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Application</text>
-<rect x='1070' y='110' width='280' height='380' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1320' y='116' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1316' y='119' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1316' y='127' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1210' y='128' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1210' y='145' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Application</text>
-<text x='1210' y='161' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>casos de uso y puertos</text>
-<line x1='1070' y1='171' x2='1350' y2='171' stroke='#000' stroke-width='0.8'/>
-<text x='1080' y='187' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«provided interfaces»</text>
-<text x='1084' y='202' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentManagement</text>
-<text x='1084' y='216' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISigningWorkflow</text>
-<text x='1080' y='233' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«required interfaces»</text>
-<text x='1084' y='248' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentRepository</text>
-<text x='1084' y='262' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentQueries</text>
-<text x='1084' y='276' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentHistory</text>
-<text x='1084' y='290' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IOutbox</text>
-<text x='1084' y='304' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IUnitOfWork</text>
-<text x='1084' y='318' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentStorage</text>
-<text x='1084' y='332' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISigningProvider</text>
-<text x='1084' y='346' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ICurrentActor</text>
-<line x1='1070' y1='360' x2='1350' y2='360' stroke='#000' stroke-width='0.8'/>
-<text x='1210' y='378' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>los eventos del agregado se guardan como</text>
-<text x='1210' y='392' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>historial y mensajes de outbox, en una</text>
-<text x='1210' y='406' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>sola transacción (IUnitOfWork)</text>
-<path d='M 1070 192 L 942 192' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='972.5' y='174' width='35.0' height='15.0' fill='#fff'/>
-<text x='990' y='185' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
-<line x1='1070' y1='300' x2='1048' y2='300' stroke='#000' stroke-width='1'/>
-<circle cx='1040' cy='300' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1040 287 A 13 13 0 0 0 1040 313' fill='none' stroke='#000' stroke-width='1.2'/>
-<path d='M 590 300 L 1027 300' fill='none' stroke='#000' stroke-width='1'/>
-<rect x='747.1' y='280.5' width='121.8' height='15.5' fill='#fff'/>
-<text x='808' y='292' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IDocumentManagement</text>
-<line x1='1070' y1='400' x2='1048' y2='400' stroke='#000' stroke-width='1'/>
-<circle cx='1040' cy='400' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1040 387 A 13 13 0 0 0 1040 413' fill='none' stroke='#000' stroke-width='1.2'/>
-<path d='M 590 400 L 1027 400' fill='none' stroke='#000' stroke-width='1'/>
-<rect x='756.4' y='380.5' width='103.2' height='15.5' fill='#fff'/>
-<text x='808' y='392' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ISigningWorkflow</text>
-<rect x='1540' y='70' width='340' height='690' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='1555' y='92' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Infrastructure</text>
-<rect x='1600' y='105' width='250' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1820' y='111' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='114' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='122' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1725' y='123' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1725' y='140' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>LocalFileStorage</text>
-<line x1='1600' y1='140' x2='1578' y2='140' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='140' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 127 A 13 13 0 0 0 1570 153' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='135' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDocumentStorage</text>
-<rect x='1600' y='195' width='250' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1820' y='201' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='204' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='212' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1725' y='213' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1725' y='230' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SimulatedSigningProvider</text>
-<text x='1725' y='246' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 a 10 s por operación</text>
-<line x1='1600' y1='230' x2='1578' y2='230' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='230' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 217 A 13 13 0 0 0 1570 243' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='225' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>ISigningProvider</text>
-<rect x='1600' y='290' width='250' height='200' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1820' y='296' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='299' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='307' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1725' y='308' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1725' y='325' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>PostgresPersistence</text>
-<text x='1725' y='341' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>EF Core · un DbContext por operación</text>
-<text x='1725' y='357' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>filtro Tenant (ADR 0008)</text>
-<text x='1725' y='373' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>migraciones y carga inicial (ADR 0012)</text>
-<line x1='1600' y1='320' x2='1578' y2='320' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='320' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 307 A 13 13 0 0 0 1570 333' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='315' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDocumentRepository</text>
-<line x1='1600' y1='355' x2='1578' y2='355' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='355' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 342 A 13 13 0 0 0 1570 368' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='350' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDocumentQueries</text>
-<line x1='1600' y1='390' x2='1578' y2='390' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='390' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 377 A 13 13 0 0 0 1570 403' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='385' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDocumentHistory</text>
-<line x1='1600' y1='425' x2='1578' y2='425' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='425' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 412 A 13 13 0 0 0 1570 438' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='420' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IUnitOfWork</text>
-<line x1='1600' y1='460' x2='1578' y2='460' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='460' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 447 A 13 13 0 0 0 1570 473' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='455' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IOutbox</text>
-<rect x='1600' y='550' width='250' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1820' y='556' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='559' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='567' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1725' y='568' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1725' y='585' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>RedisStreamsQueue</text>
-<line x1='1600' y1='585' x2='1578' y2='585' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='585' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 572 A 13 13 0 0 0 1570 598' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='580' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IJobQueue</text>
-<rect x='1600' y='655' width='250' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1820' y='661' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='664' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1816' y='672' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='1725' y='673' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='1725' y='690' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>HttpWebhookSender</text>
-<line x1='1600' y1='690' x2='1578' y2='690' stroke='#000' stroke-width='1'/>
-<circle cx='1570' cy='690' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<path d='M 1570 677 A 13 13 0 0 0 1570 703' fill='none' stroke='#000' stroke-width='1.2'/>
-<text x='1534' y='685' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IWebhookSender</text>
-<path d='M 1350 140 L 1557 140' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 230 L 1557 230' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 320 L 1557 320' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 355 L 1557 355' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 390 L 1557 390' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 425 L 1557 425' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 1350 460 L 1557 460' fill='none' stroke='#000' stroke-width='1'/>
-<rect x='1960' y='110' width='210' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='2065.0' y='128' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«volume»</text>
-<text x='2065.0' y='145' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>documents</text>
-<text x='2065.0' y='161' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PDFs originales y firmados</text>
-<path d='M 1850 140 L 1958 140' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='1898.4' y='122' width='41.2' height='15.0' fill='#fff'/>
-<text x='1919' y='133' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
-<rect x='1960' y='360' width='210' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='2065.0' y='378' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«database»</text>
-<text x='2065.0' y='395' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>PostgreSQL</text>
-<text x='2065.0' y='411' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>fuente de verdad</text>
-<path d='M 1850 390 L 1958 390' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='1898.4' y='372' width='41.2' height='15.0' fill='#fff'/>
-<text x='1919' y='383' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
-<rect x='1960' y='555' width='210' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='2065.0' y='573' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«queue»</text>
-<text x='2065.0' y='590' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Redis</text>
-<text x='2065.0' y='606' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Streams + AOF</text>
-<path d='M 1850 585 L 1958 585' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='1898.4' y='567' width='41.2' height='15.0' fill='#fff'/>
-<text x='1919' y='578' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
-<rect x='1960' y='660' width='210' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='2065.0' y='678' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
-<text x='2065.0' y='695' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Endpoint de avisos</text>
-<text x='2065.0' y='711' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>sistema del cliente</text>
-<path d='M 1850 690 L 1958 690' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
-<rect x='1898.4' y='672' width='41.2' height='15.0' fill='#fff'/>
-<text x='1919' y='683' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
-<rect x='1886.0' y='696' width='66.0' height='15.0' fill='#fff'/>
-<text x='1919' y='707' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTPS POST</text>
-<rect x='250' y='512' width='740' height='223' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='265' y='534' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» dispatcher</text>
-<rect x='275' y='545' width='690' height='175' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='935' y='551' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='931' y='554' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='931' y='562' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='620' y='563' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='620' y='580' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Dispatcher</text>
-<text x='620' y='596' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · publica, vence y limpia · 1 réplica (escalable a 2)</text>
-<rect x='290' y='606' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='470' y='612' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='466' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='466' y='623' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='395' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='395' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>OutboxRelay</text>
-<text x='395' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>outbox → cola Redis</text>
-<rect x='515' y='606' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='695' y='612' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='691' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='691' y='623' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='620' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='620' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>ExpirationCheck</text>
-<text x='620' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>revisión periódica</text>
-<rect x='740' y='606' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='920' y='612' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='916' y='615' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='916' y='623' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='845' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='845' y='641' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Housekeeping</text>
-<text x='845' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>limpia outbox e idempotencia</text>
-<text x='620' y='706' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: ISigningWorkflow, IOutbox, IJobQueue</text>
-<rect x='250' y='760' width='470' height='235' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='265' y='782' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» worker</text>
-<rect x='275' y='790' width='425' height='185' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='670' y='796' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='666' y='799' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='666' y='807' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='487.5' y='808' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='487.5' y='825' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Worker</text>
-<text x='487.5' y='841' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · consume la cola · N réplicas</text>
-<rect x='382' y='853' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='562' y='859' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='558' y='862' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='558' y='870' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='487' y='871' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='487' y='888' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SigningJobConsumer</text>
-<text x='487' y='904' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>cola signing:jobs</text>
-<text x='487' y='955' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: ISigningWorkflow, IJobQueue</text>
-<rect x='750' y='760' width='470' height='235' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
-<text x='765' y='782' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» notifier</text>
-<rect x='775' y='790' width='420' height='185' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1165' y='796' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1161' y='799' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1161' y='807' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='985' y='808' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='985' y='825' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Notifier</text>
-<text x='985' y='841' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · envía los avisos · 1 réplica (--scale notifier=N)</text>
-<rect x='880' y='853' width='210' height='80' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<rect x='1060' y='859' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1056' y='862' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<rect x='1056' y='870' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
-<text x='985' y='871' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
-<text x='985' y='888' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>NoticeRelay</text>
-<text x='985' y='904' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>reintentos + Standard Webhooks</text>
-<text x='985' y='955' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#333'>requeridas: IOutbox, IWebhookSender</text>
-<path d='M 930 545 L 930 400' fill='none' stroke='#000' stroke-width='1'/>
-<circle cx='930' cy='400' r='3' fill='#000'/>
-<path d='M 275 880 L 238 880 L 238 500 L 930 500' fill='none' stroke='#000' stroke-width='1'/>
-<circle cx='930' cy='500' r='3' fill='#000'/>
-<path d='M 965 555 L 1460 555 L 1460 460' fill='none' stroke='#000' stroke-width='1'/>
-<circle cx='1460' cy='460' r='3' fill='#000'/>
-<path d='M 965 585 L 1557 585' fill='none' stroke='#000' stroke-width='1'/>
-<path d='M 640 790 L 640 748 L 1420 748 L 1420 585' fill='none' stroke='#000' stroke-width='1'/>
-<circle cx='1420' cy='585' r='3' fill='#000'/>
-<path d='M 1195 810 L 1460 810 L 1460 591 A 6 6 0 0 1 1460 579 L 1460 555' fill='none' stroke='#000' stroke-width='1'/>
-<circle cx='1460' cy='555' r='3' fill='#000'/>
-<path d='M 1195 900 L 1520 900 L 1520 690 L 1557 690' fill='none' stroke='#000' stroke-width='1'/>
-<text x='20' y='1030' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista lógica: componentes de código y el ejecutable que los contiene. Domain, Application e Infrastructure son bibliotecas que se compilan dentro de api, worker, dispatcher y notifier; no son procesos aparte (ADR 0009).</text>
-<text x='20' y='1050' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Application es la única que llama al proveedor de firma: el worker solo consume la cola e invoca ISigningWorkflow. Los eventos del agregado se guardan como historial y outbox, no como event sourcing (ADR 0010).</text>
-<text x='20' y='1070' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los puertos se declaran en Application. IJobQueue lo usan directamente el worker y el dispatcher, e IWebhookSender, el notifier; ICurrentActor lo implementan la api, con la clave o el token, y el worker, con el cliente del mensaje (ADR 0008).</text>
-<text x='20' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Círculo = interfaz provista; semicírculo = requerida; punto = unión de conexiones; salto = cruce sin conexión; flecha punteada = dependencia. Los procesos no se llaman entre sí: se comunican a través de PostgreSQL y Redis (el notifier, solo PostgreSQL).</text>
+<rect x='20' y='130' width='160' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='100.0' y='148' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
+<text x='100.0' y='165' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Sistema cliente</text>
+<text x='100.0' y='181' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ERP / sistema propio</text>
+<path d='M 180 160 L 258 160' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='185.6' y='144' width='36.8' height='15' fill='#fff'/>
+<text x='204' y='155' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='20' y='230' width='160' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='100.0' y='248' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
+<text x='100.0' y='265' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Equipo de soporte</text>
+<path d='M 180 260 L 258 260' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='185.6' y='244' width='36.8' height='15' fill='#fff'/>
+<text x='204' y='255' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='20' y='310' width='160' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='100.0' y='328' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
+<text x='100.0' y='345' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Firmante</text>
+<text x='100.0' y='361' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>con su token</text>
+<path d='M 180 340 L 258 340' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='185.6' y='324' width='36.8' height='15' fill='#fff'/>
+<text x='204' y='335' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='230' y='70' width='540' height='330' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='245' y='92' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» api</text>
+<rect x='260' y='105' width='480' height='270' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='710' y='111' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='114' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='122' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500.0' y='123' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500.0' y='140' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Api</text>
+<text x='500.0' y='156' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ASP.NET Core · Minimal APIs · sin estado</text>
+<line x1='260' y1='167' x2='740' y2='167' stroke='#000' stroke-width='0.8'/>
+<text x='272' y='184' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«provided interfaces» · rutas HTTP</text>
+<text x='272' y='199' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/documents · /batches · /templates · /webhook  (cliente, X-Api-Key)</text>
+<text x='272' y='214' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/support  (soporte, X-Api-Key)</text>
+<text x='272' y='229' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/signer  (firmante, X-Signer-Token; sin IDs en la ruta)</text>
+<text x='272' y='244' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/demo/mailbox  (buzón simulado, solo en la demo)</text>
+<text x='272' y='259' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>/health/live · /health/ready · /openapi/v1.json · /swagger</text>
+<text x='272' y='274' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«required interfaces»</text>
+<text x='272' y='289' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>casos de uso (escrituras) y puertos de consulta (lecturas)</text>
+<line x1='260' y1='296' x2='740' y2='296' stroke='#000' stroke-width='0.8'/>
+<text x='272' y='312' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>HttpCurrentActor implementa ICurrentActor (claims de la clave o del token)</text>
+<text x='272' y='327' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>registra: AddActorTenant, AddApiKeyStore, AddSignerTokenStore,</text>
+<text x='272' y='342' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>AddLocalFileStorage, AddDemoMailbox (sin Redis)</text>
+<rect x='830' y='70' width='500' height='165' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='845' y='92' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Domain</text>
+<rect x='860' y='100' width='440' height='120' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1270' y='106' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1266' y='109' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1266' y='117' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1080.0' y='118' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1080.0' y='135' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Domain</text>
+<text x='1080.0' y='151' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>agregados Document (Signer, eventos), FlowTemplate y Batch</text>
+<text x='1080.0' y='166' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Client, SupportAgent · objetos de valor Rut y Email</text>
+<text x='1080.0' y='181' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>reglas de estado y errores con código (409)</text>
+<text x='1080.0' y='196' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>solo referencia la biblioteca base de .NET</text>
+<rect x='830' y='265' width='500' height='1045' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='845' y='287' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Application</text>
+<rect x='860' y='300' width='440' height='980' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1270' y='306' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1266' y='309' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1266' y='317' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1080.0' y='318' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1080.0' y='335' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Application</text>
+<text x='1080.0' y='351' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>un caso de uso por clase, inyectado sin mediador</text>
+<line x1='860' y1='362' x2='1300' y2='362' stroke='#000' stroke-width='0.8'/>
+<text x='872' y='379' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«casos de uso»</text>
+<text x='872' y='396' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Documentos</text>
+<text x='882' y='411' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ReceiveDocument</text>
+<text x='882' y='426' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>PrepareDocument</text>
+<text x='882' y='441' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>UpdateDocument</text>
+<text x='882' y='456' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>CancelDocument</text>
+<text x='882' y='471' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>DeleteDocument</text>
+<text x='882' y='486' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ReplaceSigner</text>
+<text x='882' y='501' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IssueSignerToken</text>
+<text x='882' y='516' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>DownloadDocument</text>
+<text x='882' y='531' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ExpireDocument</text>
+<text x='872' y='549' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Soporte</text>
+<text x='882' y='564' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>RetryDocument</text>
+<text x='872' y='582' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Firma</text>
+<text x='882' y='597' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>SignDocument</text>
+<text x='882' y='612' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>RejectDocument</text>
+<text x='882' y='627' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>DownloadDocumentToSign</text>
+<text x='882' y='642' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ApplySignature</text>
+<text x='1092' y='396' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Plantillas y lotes</text>
+<text x='1102' y='411' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>CreateTemplate</text>
+<text x='1102' y='426' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ReplaceTemplate</text>
+<text x='1102' y='441' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>DeleteTemplate</text>
+<text x='1102' y='456' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ReceiveBatch</text>
+<text x='1102' y='471' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>FinishBatch</text>
+<text x='1092' y='489' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Avisos</text>
+<text x='1102' y='504' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>RegisterWebhook</text>
+<text x='1102' y='519' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>RemoveWebhook</text>
+<text x='1102' y='534' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ReserveDueNotices</text>
+<text x='1102' y='549' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>DeliverNotice</text>
+<text x='1092' y='567' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>Cola y limpieza</text>
+<text x='1102' y='582' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ProcessJob</text>
+<text x='1102' y='597' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>PublishPendingJobs</text>
+<text x='1102' y='612' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>RemoveExpiredRecords</text>
+<line x1='860' y1='656' x2='1300' y2='656' stroke='#000' stroke-width='0.8'/>
+<text x='872' y='672' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>DocumentEventTranslator: cada evento del agregado se guarda como</text>
+<text x='872' y='687' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>   historial y, si corresponde, como trabajo o aviso en la outbox, en la</text>
+<text x='872' y='702' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>   misma transacción. No es event sourcing (ADR 0010).</text>
+<line x1='860' y1='709' x2='1300' y2='709' stroke='#000' stroke-width='0.8'/>
+<text x='872' y='725' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>«required interfaces»</text>
+<text x='872' y='742' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>persistencia</text>
+<text x='882' y='757' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IUnitOfWork</text>
+<text x='882' y='772' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IOutbox</text>
+<text x='882' y='787' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IIdempotencyStore</text>
+<text x='882' y='802' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentRepository</text>
+<text x='882' y='817' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ITemplateRepository</text>
+<text x='882' y='832' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IBatchRepository</text>
+<text x='882' y='847' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IClientRepository</text>
+<text x='872' y='865' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>actor</text>
+<text x='882' y='880' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ICurrentActor</text>
+<text x='882' y='895' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ICurrentTenant</text>
+<text x='882' y='910' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IApiKeyAuthenticator</text>
+<text x='882' y='925' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISignerTokenAuthenticator</text>
+<text x='1092' y='742' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>consultas</text>
+<text x='1102' y='757' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentQueries</text>
+<text x='1102' y='772' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISupportDocumentQueries</text>
+<text x='1102' y='787' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISignerQueries</text>
+<text x='1102' y='802' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ITemplateQueries</text>
+<text x='1102' y='817' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IBatchQueries</text>
+<text x='1102' y='832' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IClientQueries</text>
+<text x='1102' y='847' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IExpiringDocuments</text>
+<text x='1102' y='862' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IFinishedBatches</text>
+<text x='1092' y='880' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='start' fill='#333'>externos</text>
+<text x='1102' y='895' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IJobQueue</text>
+<text x='1102' y='910' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDocumentStorage</text>
+<text x='1102' y='925' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IPdfInspector</text>
+<text x='1102' y='940' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISignedCopyGenerator</text>
+<text x='1102' y='955' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>ISigningProvider</text>
+<text x='1102' y='970' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IWebhookSender</text>
+<text x='1102' y='985' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>IDemoMailbox</text>
+<path d='M 1080 300 L 1080 222' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1061.6' y='241' width='36.8' height='15' fill='#fff'/>
+<text x='1080' y='252' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<path d='M 740 322 L 858 322' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='781.6' y='306' width='36.8' height='15' fill='#fff'/>
+<text x='800' y='317' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<path d='M 860 358 L 803 358' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 790 345 A 13 13 0 0 1 790 371' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='790' cy='358' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 782 358 L 740 358' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='777.0' y='373' width='86.1' height='15' fill='#fff'/>
+<text x='820' y='384' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ICurrentActor</text>
+<rect x='230' y='430' width='540' height='261' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='245' y='452' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» worker</text>
+<rect x='260' y='465' width='480' height='211' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='710' y='471' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='474' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='482' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500' y='483' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500' y='500' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Worker</text>
+<text x='500' y='516' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · 2 réplicas en el compose (--scale worker=N)</text>
+<rect x='380' y='529' width='240' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='590' y='535' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='586' y='538' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='586' y='546' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500.0' y='547' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500.0' y='564' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SigningJobConsumer</text>
+<text x='500.0' y='580' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>signing:jobs, grupo workers</text>
+<text x='500.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>hasta 4 trabajos a la vez</text>
+<text x='500' y='627' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>usa: ProcessJob (PrepareDocument, ApplySignature) e IJobQueue</text>
+<text x='500' y='642' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>registra: AddJobTenant, AddJobQueue, AddLocalFileStorage, AddPdfInspector,</text>
+<text x='500' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>AddSignedCopyGenerator, AddSimulatedSigningProvider</text>
+<path d='M 740 570.5 L 858 570.5' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='781.6' y='554.5' width='36.8' height='15' fill='#fff'/>
+<text x='800' y='565.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='230' y='721' width='540' height='317' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='245' y='743' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» dispatcher</text>
+<rect x='260' y='756' width='480' height='267' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='710' y='762' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='765' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='773' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500' y='774' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500' y='791' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Dispatcher</text>
+<text x='500' y='807' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · trabajos periódicos · 1 réplica (escalable a 2)</text>
+<rect x='275' y='820' width='220' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='465' y='826' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='461' y='829' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='461' y='837' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='385.0' y='838' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='385.0' y='855' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>OutboxRelay</text>
+<text x='385.0' y='871' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>outbox → signing:jobs, cada 1 s</text>
+<text x='385.0' y='886' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PublishPendingJobs · IJobQueue</text>
+<rect x='505' y='820' width='220' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='695' y='826' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='691' y='829' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='691' y='837' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='615.0' y='838' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='615.0' y='855' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>ExpirationCheck</text>
+<text x='615.0' y='871' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>vence documentos pasada su fecha</text>
+<text x='615.0' y='886' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ExpireDocument · IExpiringDocuments</text>
+<rect x='275' y='906' width='220' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='465' y='912' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='461' y='915' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='461' y='923' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='385.0' y='924' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='385.0' y='941' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>BatchFinishCheck</text>
+<text x='385.0' y='957' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>termina lotes y registra batch.finished</text>
+<text x='385.0' y='972' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>FinishBatch · IFinishedBatches</text>
+<rect x='505' y='906' width='220' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='695' y='912' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='691' y='915' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='691' y='923' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='615.0' y='924' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='615.0' y='941' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Housekeeping</text>
+<text x='615.0' y='957' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>borra outbox, avisos e idempotencia</text>
+<text x='615.0' y='972' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>RemoveExpiredRecords</text>
+<text x='500' y='1004' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>registra: AddJobTenant, AddJobQueue</text>
+<path d='M 740 889.5 L 858 889.5' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='781.6' y='873.5' width='36.8' height='15' fill='#fff'/>
+<text x='800' y='884.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='230' y='1068' width='540' height='231' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='245' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«executable» notifier</text>
+<rect x='260' y='1103' width='480' height='181' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='710' y='1109' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='1112' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='706' y='1120' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500' y='1121' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500' y='1138' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Notifier</text>
+<text x='500' y='1154' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · 1 réplica (--scale notifier=N) · solo PostgreSQL</text>
+<rect x='380' y='1167' width='240' height='76' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='590' y='1173' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='586' y='1176' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='586' y='1184' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='500.0' y='1185' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='500.0' y='1202' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>NoticeRelay</text>
+<text x='500.0' y='1218' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>8 envíos a la vez, 2 por cliente</text>
+<text x='500.0' y='1233' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ReserveDueNotices · DeliverNotice</text>
+<text x='500' y='1265' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>registra: AddWebhookSender (sin Redis)</text>
+<path d='M 740 1193.5 L 858 1193.5' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='781.6' y='1177.5' width='36.8' height='15' fill='#fff'/>
+<text x='800' y='1188.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«use»</text>
+<rect x='1500' y='265' width='440' height='1045' fill='#FAFAFA' stroke='#000' stroke-width='1.2' stroke-dasharray='7 4'/>
+<text x='1515' y='287' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«library» FirmaDocs.Infrastructure</text>
+<rect x='1550' y='310' width='360' height='189' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='316' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='319' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='327' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='328' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='345' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Persistence</text>
+<text x='1730.0' y='361' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>EF Core · Npgsql · filtros Tenant y Deleted (ADR 0008)</text>
+<text x='1730.0' y='376' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>AddPersistence · migraciones y carga inicial (ADR 0012)</text>
+<line x1='1560' y1='382' x2='1900' y2='382' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='395' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IUnitOfWork · IOutbox · IIdempotencyStore</text>
+<text x='1730.0' y='410' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IDocumentRepository · IDocumentQueries</text>
+<text x='1730.0' y='425' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ISupportDocumentQueries · ISignerQueries</text>
+<text x='1730.0' y='440' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IExpiringDocuments</text>
+<text x='1730.0' y='455' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ITemplateRepository · ITemplateQueries</text>
+<text x='1730.0' y='470' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IBatchRepository · IBatchQueries · IFinishedBatches</text>
+<text x='1730.0' y='485' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IClientRepository · IClientQueries</text>
+<path d='M 1300 340 L 1514 340' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 327 A 13 13 0 0 0 1527 353' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='340' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 340 L 1550 340' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1355.2' y='324' width='153.8' height='15' fill='#fff'/>
+<text x='1509' y='335' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>persistencia y consultas</text>
+<rect x='1550' y='506' width='360' height='99' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='512' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='515' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='523' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='524' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='541' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Authentication</text>
+<text x='1730.0' y='557' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>SHA-256 de la clave o del token, sin caché</text>
+<text x='1730.0' y='572' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>AddApiKeyStore · AddSignerTokenStore</text>
+<line x1='1560' y1='578' x2='1900' y2='578' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='591' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IApiKeyAuthenticator · ISignerTokenAuthenticator</text>
+<path d='M 1300 555.5 L 1514 555.5' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 542.5 A 13 13 0 0 0 1527 568.5' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='555.5' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 555.5 L 1550 555.5' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1416.8' y='539.5' width='92.2' height='15' fill='#fff'/>
+<text x='1509' y='550.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>autenticadores</text>
+<rect x='1550' y='612' width='360' height='99' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='618' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='621' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='629' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='630' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='647' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Tenancy</text>
+<text x='1730.0' y='663' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ActorTenant (api) · JobTenant (worker y dispatcher)</text>
+<text x='1730.0' y='678' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>NoTenant (por omisión, el notifier)</text>
+<line x1='1560' y1='684' x2='1900' y2='684' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='697' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ICurrentTenant</text>
+<path d='M 1300 661.5 L 1514 661.5' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 648.5 A 13 13 0 0 0 1527 674.5' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='661.5' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 661.5 L 1550 661.5' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1416.8' y='645.5' width='92.2' height='15' fill='#fff'/>
+<text x='1509' y='656.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>ICurrentTenant</text>
+<rect x='1550' y='718' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='724' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='727' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='735' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='736' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='753' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>DemoMailbox</text>
+<text x='1730.0' y='769' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>solo con DemoMailbox__Enabled · AddDemoMailbox</text>
+<line x1='1560' y1='775' x2='1900' y2='775' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='788' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IDemoMailbox</text>
+<path d='M 1300 760.0 L 1514 760.0' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 747.0 A 13 13 0 0 0 1527 773.0' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='760.0' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 760.0 L 1550 760.0' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1429.1' y='744.0' width='79.9' height='15' fill='#fff'/>
+<text x='1509' y='755.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDemoMailbox</text>
+<rect x='1550' y='809' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='815' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='818' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='826' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='827' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='844' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>LocalFileStorage</text>
+<text x='1730.0' y='860' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>{clientId}/{documentId}/{fileId}.pdf · AddLocalFileStorage</text>
+<line x1='1560' y1='866' x2='1900' y2='866' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='879' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IDocumentStorage</text>
+<path d='M 1300 851.0 L 1514 851.0' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 838.0 A 13 13 0 0 0 1527 864.0' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='851.0' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 851.0 L 1550 851.0' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1404.4' y='835.0' width='104.6' height='15' fill='#fff'/>
+<text x='1509' y='846.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IDocumentStorage</text>
+<rect x='1550' y='900' width='360' height='99' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='906' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='909' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='917' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='918' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='935' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>PdfPig</text>
+<text x='1730.0' y='951' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PdfPigInspector · PdfPigSignedCopyGenerator</text>
+<text x='1730.0' y='966' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>AddPdfInspector · AddSignedCopyGenerator</text>
+<line x1='1560' y1='972' x2='1900' y2='972' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='985' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IPdfInspector · ISignedCopyGenerator</text>
+<path d='M 1300 949.5 L 1514 949.5' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 936.5 A 13 13 0 0 0 1527 962.5' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='949.5' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 949.5 L 1550 949.5' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1287.4' y='933.5' width='221.6' height='15' fill='#fff'/>
+<text x='1509' y='944.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IPdfInspector, ISignedCopyGenerator</text>
+<rect x='1550' y='1006' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='1012' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1015' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1023' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='1024' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='1041' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SimulatedSigningProvider</text>
+<text x='1730.0' y='1057' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 a 10 s, con fallas configurables · AddSimulatedSigningProvider</text>
+<line x1='1560' y1='1063' x2='1900' y2='1063' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='1076' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>ISigningProvider</text>
+<path d='M 1300 1048.0 L 1514 1048.0' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 1035.0 A 13 13 0 0 0 1527 1061.0' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='1048.0' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 1048.0 L 1550 1048.0' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1404.4' y='1032.0' width='104.6' height='15' fill='#fff'/>
+<text x='1509' y='1043.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>ISigningProvider</text>
+<rect x='1550' y='1097' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='1103' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1106' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1114' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='1115' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='1132' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>RedisStreamsQueue</text>
+<text x='1730.0' y='1148' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>XADD … IDMP · XACKDEL · AddJobQueue</text>
+<line x1='1560' y1='1154' x2='1900' y2='1154' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='1167' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IJobQueue</text>
+<path d='M 1300 1139.0 L 1514 1139.0' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 1126.0 A 13 13 0 0 0 1527 1152.0' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='1139.0' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 1139.0 L 1550 1139.0' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1447.6' y='1123.0' width='61.4' height='15' fill='#fff'/>
+<text x='1509' y='1134.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IJobQueue</text>
+<rect x='1550' y='1188' width='360' height='84' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<rect x='1880' y='1194' width='14' height='18' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1197' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<rect x='1876' y='1205' width='8' height='4' fill='#fff' stroke='#000' stroke-width='1'/>
+<text x='1730.0' y='1206' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
+<text x='1730.0' y='1223' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>HttpWebhookSender</text>
+<text x='1730.0' y='1239' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Standard Webhooks · DestinationGuard · AddWebhookSender</text>
+<line x1='1560' y1='1245' x2='1900' y2='1245' stroke='#000' stroke-width='0.5'/>
+<text x='1730.0' y='1258' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>IWebhookSender</text>
+<path d='M 1300 1230.0 L 1514 1230.0' fill='none' stroke='#000' stroke-width='1'/>
+<path d='M 1527 1217.0 A 13 13 0 0 0 1527 1243.0' fill='none' stroke='#000' stroke-width='1.2'/>
+<circle cx='1527' cy='1230.0' r='8' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<path d='M 1535 1230.0 L 1550 1230.0' fill='none' stroke='#000' stroke-width='1'/>
+<rect x='1416.8' y='1214.0' width='92.2' height='15' fill='#fff'/>
+<text x='1509' y='1225.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>IWebhookSender</text>
+<rect x='2000' y='374' width='200' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='2100.0' y='392' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«database»</text>
+<text x='2100.0' y='409' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>PostgreSQL</text>
+<text x='2100.0' y='425' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>fuente de verdad</text>
+<path d='M 1910 404.5 L 1998 404.5' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1933.5' y='388.5' width='43.0' height='15' fill='#fff'/>
+<text x='1955' y='399.5' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
+<path d='M 1910 555.5 L 1965 555.5' fill='none' stroke='#000' stroke-width='1' stroke-dasharray='6 4'/>
+<circle cx='1965' cy='555.5' r='3' fill='#000'/>
+<path d='M 1910 760.0 L 1965 760.0' fill='none' stroke='#000' stroke-width='1' stroke-dasharray='6 4'/>
+<circle cx='1965' cy='760.0' r='3' fill='#000'/>
+<path d='M 1965 760.0 L 1965 436' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1966.0' y='533.0' width='94.2' height='14.5' fill='#fff'/>
+<text x='1969' y='543.5' font-family='Helvetica, Arial, sans-serif' font-size='10.5' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>mismo DbContext</text>
+<rect x='2000' y='821' width='200' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='2100.0' y='839' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«volume»</text>
+<text x='2100.0' y='856' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>documents</text>
+<text x='2100.0' y='872' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PDFs originales y firmados</text>
+<path d='M 1910 851.0 L 1998 851.0' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1933.5' y='835.0' width='43.0' height='15' fill='#fff'/>
+<text x='1955' y='846.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
+<rect x='2000' y='1109' width='200' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='2100.0' y='1127' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«queue»</text>
+<text x='2100.0' y='1144' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Redis</text>
+<text x='2100.0' y='1160' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Streams + AOF</text>
+<path d='M 1910 1139.0 L 1998 1139.0' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1933.5' y='1123.0' width='43.0' height='15' fill='#fff'/>
+<text x='1955' y='1134.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«uses»</text>
+<rect x='2000' y='1200' width='200' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='2100.0' y='1218' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
+<text x='2100.0' y='1235' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Endpoint de avisos</text>
+<text x='2100.0' y='1251' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>URL del cliente</text>
+<path d='M 1910 1230.0 L 1998 1230.0' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)' stroke-dasharray='6 4'/>
+<rect x='1915.0' y='1214.0' width='79.9' height='15' fill='#fff'/>
+<text x='1955' y='1225.0' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP(S) POST</text>
+<text x='20' y='1345' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista lógica: componentes de código y el ejecutable que los contiene. Domain, Application e Infrastructure son bibliotecas que se compilan dentro de cada ejecutable; no son procesos (ADR 0009). El bundle de migraciones sale de</text>
+<text x='20' y='1363' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Infrastructure (ADR 0012).</text>
+<text x='20' y='1385' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Las dependencias apuntan al dominio: Domain no referencia nada, Application solo a Domain, e Infrastructure implementa los puertos de Application. Cada ejecutable registra solo los adaptadores que usa: todos, AddPersistence y</text>
+<text x='20' y='1403' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>AddDatabaseCheck; worker, dispatcher y notifier, el latido (AddHeartbeatFile), y los dos primeros, AddRedisCheck.</text>
+<text x='20' y='1425' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Las escrituras pasan por un caso de uso y el agregado; los listados y el detalle se leen con puertos de consulta (proyecciones de EF Core). ICurrentActor lo implementa la api; ICurrentTenant, ActorTenant en la api, JobTenant en el</text>
+<text x='20' y='1443' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>worker y el dispatcher, y NoTenant en el notifier (ADR 0008).</text>
+<text x='20' y='1465' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los procesos no se llaman entre sí: se comunican a través de PostgreSQL y Redis; el notifier, solo a través de PostgreSQL (ADR 0021). Círculo = interfaz provista; semicírculo = requerida; punto = unión de conexiones; flecha</text>
+<text x='20' y='1483' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>punteada = dependencia.</text>
 </svg>

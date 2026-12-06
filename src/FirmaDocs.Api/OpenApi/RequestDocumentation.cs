@@ -126,7 +126,7 @@ internal static class RequestDocumentation
                 },
             };
 
-            // The binder reads JSON whatever the Content-Type, so both the plain one and RFC 7396's, which the README uses.
+            // The binder reads JSON whatever the Content-Type, so both the plain one and RFC 7396's, which the usage guide uses.
             operation.RequestBody = new OpenApiRequestBody
             {
                 Required = true,

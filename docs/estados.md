@@ -11,7 +11,7 @@ Los estados se escriben como aparecen en la API.
 | Cliente | El sistema de una empresa cliente (ERP o sistema propio). Solo ve y modifica sus documentos. |
 | Firmante | Una persona identificada por RUT, nombre y correo. Solo actúa sobre su firma. |
 | Soporte | El equipo de soporte de la plataforma. Ve los documentos de todos los clientes y reintenta los fallidos. |
-| Sistema | Los procesos internos (worker y dispatcher). El historial no distingue entre ellos. |
+| Sistema | Los procesos internos que cambian estados (worker y dispatcher). El historial no distingue entre ellos. El notifier solo envía avisos. |
 
 ## Operaciones
 
