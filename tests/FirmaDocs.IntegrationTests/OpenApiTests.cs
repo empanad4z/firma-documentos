@@ -136,7 +136,7 @@ public sealed partial class OpenApiTests(PostgresFixture postgres) : IAsyncLifet
             Assert.Contains(parameters, parameter => (string?)parameter!["name"] == "Idempotency-Key" && (string?)parameter["in"] == "header");
         }
 
-        // As the README and the validation errors name them, though the listings bind them from PascalCase properties.
+        // As the usage guide and the validation errors name them, though the listings bind them from PascalCase properties.
         var query = paths["/documents"]!["get"]!["parameters"]!.AsArray().Select(parameter => (string?)parameter!["name"]);
         Assert.Contains("createdFrom", query);
     }

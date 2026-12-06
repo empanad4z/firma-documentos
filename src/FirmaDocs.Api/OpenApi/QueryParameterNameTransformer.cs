@@ -5,7 +5,7 @@ using Microsoft.OpenApi;
 namespace FirmaDocs.Api.OpenApi;
 
 /// <summary>
-/// Names the query parameters in camelCase, as the README and the validation errors do (createdFrom, not CreatedFrom).
+/// Names the query parameters in camelCase, as the usage guide and the validation errors do (createdFrom, not CreatedFrom).
 /// The listings bind them from records whose properties are in PascalCase; binding ignores the case either way.
 /// </summary>
 internal sealed class QueryParameterNameTransformer : IOpenApiOperationTransformer
