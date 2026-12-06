@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Domain.Documents;
 using FluentValidation;
@@ -21,7 +22,7 @@ public sealed class DocumentPatchRequest
     public const string DocumentTypeField = "documentType";
     public const string MetadataField = "metadata";
 
-    private static readonly string[] Updatable = [TitleField, DescriptionField, DocumentTypeField, MetadataField];
+    internal static readonly string[] Updatable = [TitleField, DescriptionField, DocumentTypeField, MetadataField];
 
     private DocumentPatchRequest(string? invalidJson, Dictionary<string, JsonElement> fields)
     {
@@ -140,6 +141,14 @@ internal sealed class DocumentPatchRequestValidator : AbstractValidator<Document
                         && Encoding.UTF8.GetByteCount(metadata.GetRawText()) <= DocumentRequestValidator.MetadataMaxBytes))
                 .OverridePropertyName(DocumentPatchRequest.MetadataField)
                 .WithMessage($"'metadata' must be a JSON object of at most {DocumentRequestValidator.MetadataMaxBytes} bytes, or null.");
+
+            foreach (var field in DocumentPatchRequest.Updatable)
+            {
+                RuleFor(request => request.Fields)
+                    .Must(fields => !fields.TryGetValue(field, out var value) || !NulCharacter.IsIn(value))
+                    .OverridePropertyName(field)
+                    .WithMessage(NulCharacter.MessageFor(field));
+            }
         });
     }
 }

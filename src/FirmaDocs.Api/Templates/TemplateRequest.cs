@@ -1,4 +1,5 @@
 using FirmaDocs.Api.Documents;
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Domain.Templates;
 using FluentValidation;
@@ -34,7 +35,7 @@ internal sealed class TemplateRequestValidator : AbstractValidator<TemplateReque
 {
     public TemplateRequestValidator()
     {
-        RuleFor(request => request.Name).NotEmpty().MaximumLength(FlowTemplate.NameMaxLength);
+        RuleFor(request => request.Name).NotEmpty().MaximumLength(FlowTemplate.NameMaxLength).WithoutNul();
 
         RuleFor(request => request.SigningOrder)
             .NotEmpty()
@@ -53,13 +54,13 @@ internal sealed class TemplateRequestValidator : AbstractValidator<TemplateReque
 
         RuleForEach(request => request.Roles).ChildRules(role =>
         {
-            role.RuleFor(r => r.Name).NotEmpty().MaximumLength(FlowTemplate.RoleNameMaxLength);
+            role.RuleFor(r => r.Name).NotEmpty().MaximumLength(FlowTemplate.RoleNameMaxLength).WithoutNul();
             role.RuleFor(r => r.Signer).ChildRules(signer =>
             {
                 signer.RuleFor(s => s!.Rut)
                     .Must(rut => Rut.TryParse(rut, out _))
                     .WithMessage("'rut' must be a valid RUT, with its check digit, e.g. 12.345.678-5.");
-                signer.RuleFor(s => s!.Name).NotEmpty().MaximumLength(Signer.NameMaxLength);
+                signer.RuleFor(s => s!.Name).NotEmpty().MaximumLength(Signer.NameMaxLength).WithoutNul();
                 signer.RuleFor(s => s!.Email)
                     .Must(email => Email.TryParse(email, out _))
                     .WithMessage("'email' must be a valid email address.");

@@ -21,15 +21,17 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
 
     public DocumentRequestValidator(TimeProvider time)
     {
-        RuleFor(request => request.Title).NotEmpty().MaximumLength(Document.TitleMaxLength);
-        RuleFor(request => request.Description).MaximumLength(Document.DescriptionMaxLength);
-        RuleFor(request => request.DocumentType).MaximumLength(Document.DocumentTypeMaxLength);
+        RuleFor(request => request.Title).NotEmpty().MaximumLength(Document.TitleMaxLength).WithoutNul();
+        RuleFor(request => request.Description).MaximumLength(Document.DescriptionMaxLength).WithoutNul();
+        RuleFor(request => request.DocumentType).MaximumLength(Document.DocumentTypeMaxLength).WithoutNul();
 
         RuleFor(request => request.Metadata)
             .Must(metadata => metadata!.Value.ValueKind == JsonValueKind.Object)
             .WithMessage("'metadata' must be a JSON object.")
             .Must(metadata => Encoding.UTF8.GetByteCount(metadata!.Value.GetRawText()) <= MetadataMaxBytes)
             .WithMessage($"'metadata' must have at most {MetadataMaxBytes} bytes.")
+            .Must(metadata => !NulCharacter.IsIn(metadata!.Value))
+            .WithMessage(NulCharacter.MessageFor("metadata"))
             .When(request => request.Metadata is { ValueKind: not JsonValueKind.Null });
 
         RuleFor(request => request.TemplateId)
@@ -79,12 +81,12 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
             signer.RuleFor(s => s.Rut)
                 .Must(rut => Rut.TryParse(rut, out _))
                 .WithMessage("'rut' must be a valid RUT, with its check digit, e.g. 12.345.678-5.");
-            signer.RuleFor(s => s.Name).NotEmpty().MaximumLength(Signer.NameMaxLength);
+            signer.RuleFor(s => s.Name).NotEmpty().MaximumLength(Signer.NameMaxLength).WithoutNul();
             signer.RuleFor(s => s.Email)
                 .Must(email => Email.TryParse(email, out _))
                 .WithMessage("'email' must be a valid email address.");
             signer.RuleFor(s => s.Position).GreaterThanOrEqualTo(1);
-            signer.RuleFor(s => s.Role).NotEmpty().MaximumLength(Signer.RoleMaxLength).When(s => s.Role is not null);
+            signer.RuleFor(s => s.Role).NotEmpty().MaximumLength(Signer.RoleMaxLength).WithoutNul().When(s => s.Role is not null);
         });
 
         RuleForEach(request => request.Signers).ChildRules(signer =>

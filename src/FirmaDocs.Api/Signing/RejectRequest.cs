@@ -1,3 +1,4 @@
+using FirmaDocs.Api.Validation;
 using FirmaDocs.Domain.Documents;
 using FluentValidation;
 
@@ -12,5 +13,6 @@ internal sealed class RejectRequestValidator : AbstractValidator<RejectRequest>
         RuleFor(request => request.Reason)
             .NotEmpty()
             .WithMessage("A rejection needs a reason.")
-            .MaximumLength(Signer.RejectionReasonMaxLength);
+            .MaximumLength(Signer.RejectionReasonMaxLength)
+            .WithoutNul();
 }
