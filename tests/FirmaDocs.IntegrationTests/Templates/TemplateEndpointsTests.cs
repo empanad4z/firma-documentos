@@ -216,6 +216,15 @@ public sealed class TemplateEndpointsTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Fact]
+    public async Task A_template_without_roles_answers_400()
+    {
+        var response = await api.Post("/templates", keys.ClientA, new { name = "Contrato", signingOrder = "SEQUENTIAL" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await Json(response))["errors"]!.AsObject().ContainsKey("roles"));
+    }
+
+    [Fact]
     public async Task A_role_that_is_not_an_object_answers_400()
     {
         var response = await api.Post("/templates", keys.ClientA, new { name = "Contrato", signingOrder = "SEQUENTIAL", roles = new object?[] { null } });

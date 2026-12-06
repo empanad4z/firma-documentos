@@ -55,7 +55,9 @@ public sealed class DocumentRequestValidator : AbstractValidator<DocumentRequest
             .WithMessage("'expiresAt' must be in the future.")
             .When(request => request.ExpiresAt is not null);
 
+        // Stop: without signers, the count must not run.
         RuleFor(request => request.Signers)
+            .Cascade(CascadeMode.Stop)
             .NotNull()
             .Must(signers => signers!.Count is >= 1 and <= Document.MaxSigners)
             .WithMessage($"A document has between 1 and {Document.MaxSigners} signers.")

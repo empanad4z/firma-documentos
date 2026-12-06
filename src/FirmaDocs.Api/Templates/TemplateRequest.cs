@@ -41,7 +41,9 @@ internal sealed class TemplateRequestValidator : AbstractValidator<TemplateReque
             .Must(order => order is DocumentRequestValidator.Sequential or DocumentRequestValidator.Parallel)
             .WithMessage($"'signingOrder' must be {DocumentRequestValidator.Sequential} or {DocumentRequestValidator.Parallel}.");
 
+        // Stop: without roles, the count must not run.
         RuleFor(request => request.Roles)
+            .Cascade(CascadeMode.Stop)
             .NotNull()
             .Must(roles => roles!.Count is >= 1 and <= FlowTemplate.MaxRoles)
             .WithMessage($"A template has between 1 and {FlowTemplate.MaxRoles} roles.");

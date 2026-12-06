@@ -114,6 +114,7 @@ public sealed class DocumentEndpointsTests(PostgresFixture postgres) : IAsyncLif
         { DocumentJson(signers: """[{"rut":"11.111.111-1","name":"Ana","email":"a@example.com","position":1},{"rut":"11111111-1","name":"Ana","email":"a@example.com","position":2}]"""), "signers" },
         { DocumentJson(signers: """[{"rut":"11.111.111-1","name":"Ana","email":"no-email","position":1}]"""), "signers[0].email" },
         { DocumentJson(signers: "[]"), "signers" },
+        { DocumentJson(signers: "null"), "signers" },
         { DocumentJson(signers: "[null]"), "signers[0]" },
         { DocumentJson(title: ""), "title" },
         { DocumentJson(expiresAt: "2020-01-01T00:00:00Z"), "expiresAt" },
