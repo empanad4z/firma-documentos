@@ -1,4 +1,5 @@
 using FirmaDocs.Application.Mailbox;
+using FirmaDocs.Domain.Documents;
 using FirmaDocs.Infrastructure.Mailbox;
 using Microsoft.Extensions.Options;
 
@@ -20,12 +21,12 @@ public static class MailboxEndpoints
 
         routes.MapGet("/demo/mailbox", async (string? email, IDemoMailbox mailbox, HttpContext context, CancellationToken cancellationToken) =>
             {
-                if (string.IsNullOrWhiteSpace(email))
+                if (!Email.TryParse(email, out var address))
                 {
-                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["The 'email' query parameter is required."] });
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["The 'email' query parameter must be a valid email address."] });
                 }
 
-                var messages = await mailbox.ListAsync(email, cancellationToken);
+                var messages = await mailbox.ListAsync(address.Value, cancellationToken);
                 context.Response.Headers.CacheControl = "no-store";
                 return Results.Ok(messages.Select(message => new MailboxMessageView(
                     message.To,
