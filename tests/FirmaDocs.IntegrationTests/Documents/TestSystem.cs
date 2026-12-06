@@ -23,8 +23,13 @@ internal sealed class TestSystem : IAsyncDisposable
 
     /// <param name="configureWorker">Adds to the worker's services, e.g. the dispatcher's expiration check.</param>
     /// <param name="environment">The API's environment: Development, unless a test needs the compose's, Production.</param>
+    /// <param name="decorateWorker">Wraps the worker's services once registered, e.g. to pause one (Races.cs).</param>
     public TestSystem(
-        PostgresFixture postgres, string database, Action<IServiceCollection>? configureWorker = null, string environment = "Development")
+        PostgresFixture postgres,
+        string database,
+        Action<IServiceCollection>? configureWorker = null,
+        string environment = "Development",
+        Action<IServiceCollection>? decorateWorker = null)
     {
         ConnectionString = postgres.NewConnectionString(database);
         Keys.MigrateAndSeed(ConnectionString);
@@ -42,7 +47,7 @@ internal sealed class TestSystem : IAsyncDisposable
         {
             services.AddSingleton<TimeProvider>(Clock).AddWorkerJobs();
             configureWorker?.Invoke(services);
-        });
+        }, decorate: decorateWorker);
     }
 
     public DemoKeys Keys { get; } = DemoKeys.New();

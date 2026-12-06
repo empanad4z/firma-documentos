@@ -6,6 +6,12 @@ public interface IOutbox
     Task<OutboxMessage?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Adds a message to the current operation; <see cref="Persistence.IUnitOfWork"/> saves it. A document's jobs and
+    /// notices come from its events instead (ADR 0010).
+    /// </summary>
+    void Add(OutboxMessage message);
+
+    /// <summary>
     /// Pending jobs that are due, oldest first, locked until the current transaction ends. Rows another dispatcher
     /// holds are skipped, not waited for (ADR 0004). Never notices: they do not go through Redis (ADR 0021).
     /// </summary>

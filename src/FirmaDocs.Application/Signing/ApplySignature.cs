@@ -49,7 +49,7 @@ public sealed class ApplySignature(
     public async Task<JobOutcome> ExecuteAsync(OutboxMessage job, CancellationToken cancellationToken)
     {
         var signerId = job.SignerId ?? throw new InvalidOperationException($"A {JobTypes.ApplySignature} job needs a signer.");
-        var document = await documents.FindAsync(job.DocumentId, cancellationToken);
+        var document = await documents.FindAsync(job.RequireDocumentId(), cancellationToken);
         if (document is null || !document.IsApplyingSignature(signerId))
         {
             return await DiscardAsync(job, cancellationToken);
@@ -92,7 +92,7 @@ public sealed class ApplySignature(
                 }
 
                 job = current;
-                document = await documents.FindAsync(job.DocumentId, cancellationToken);
+                document = await documents.FindAsync(job.RequireDocumentId(), cancellationToken);
                 if (document is null || !document.IsApplyingSignature(signerId))
                 {
                     // Rejected meanwhile: the signer is INTERRUPTED and the result is discarded (docs/estados.md).
@@ -109,7 +109,7 @@ public sealed class ApplySignature(
     public async Task GiveUpAsync(OutboxMessage job, CancellationToken cancellationToken)
     {
         var signerId = job.SignerId ?? throw new InvalidOperationException($"A {JobTypes.ApplySignature} job needs a signer.");
-        var document = await documents.FindAsync(job.DocumentId, cancellationToken);
+        var document = await documents.FindAsync(job.RequireDocumentId(), cancellationToken);
         if (document is not null && document.IsApplyingSignature(signerId))
         {
             document.FailSignature(signerId, FailureReason.ProcessingError, Actor.System, time.GetUtcNow());

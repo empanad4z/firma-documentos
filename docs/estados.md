@@ -17,11 +17,11 @@ Los estados se escriben como aparecen en la API.
 
 | Operación | Quién | Descripción |
 |---|---|---|
-| Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote. Con una plantilla de flujo, el orden y los roles salen de ella, y los firmantes enviados completan los roles ([ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). |
+| Recibir | Cliente | Envía el PDF, sus datos y los firmantes, de a uno o en lote; en un lote se crean los documentos válidos y se informan los errores de los demás ([ADR 0024](adr/0024-recibir-un-lote-y-aceptar-sus-documentos-validos.md)). Con una plantilla de flujo, el orden y los roles salen de ella, y los firmantes enviados completan los roles ([ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). |
 | Guardar plantilla | Cliente | Crea, lista, reemplaza o borra una plantilla de flujo: el orden y los roles, cada uno con un firmante fijo opcional. No es un documento: no tiene estados, historial ni avisos, y cambiarla o borrarla no toca los documentos ya enviados, que guardan su propia copia ([ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md)). |
 | Preparar (`document.prepare`) | Sistema | Valida el PDF y abre el flujo. |
 | Consultar | Cliente, soporte, firmante | Detalle del documento, sus firmantes y su historial. El firmante, con su token, ve el documento y solo sus propios datos. |
-| Listar | Cliente, soporte | Los documentos, con filtros por estado, fecha de creación y firmante, paginados por cursor ([ADR 0019](adr/0019-paginar-los-listados-por-cursor.md)). Soporte ve los de todos los clientes, incluidos los eliminados. |
+| Listar | Cliente, soporte | Los documentos, con filtros por estado, fecha de creación, firmante y lote, paginados por cursor ([ADR 0019](adr/0019-paginar-los-listados-por-cursor.md)). Soporte ve los de todos los clientes, incluidos los eliminados. |
 | Descargar | Cliente, firmante | El cliente descarga el PDF original en cualquier estado y, desde `COMPLETED`, la copia firmada ([ADR 0013](adr/0013-guardar-los-pdfs-en-un-volumen-local.md)). El firmante descarga con su token el PDF original, mientras está en `PENDING`, con el documento en `IN_PROGRESS` y antes de la fecha de vencimiento ([ADR 0007](adr/0007-usar-api-keys-y-token-por-firmante.md)). |
 | Actualizar | Cliente | Cambia los datos del documento: título, descripción, tipo y metadatos. No cambia el PDF, los firmantes, el orden ni la fecha de vencimiento. |
 | Eliminar | Cliente | Borrado lógico: una marca aparte, no un estado. Solo en un estado final. |
@@ -201,11 +201,37 @@ Un firmante puede firmar o rechazar si está en `PENDING`, el documento está en
 
 ## Lote
 
-_Pendiente._ Falta definir:
+Un lote son los documentos que un cliente envía en una sola solicitud ([ADR 0024](adr/0024-recibir-un-lote-y-aceptar-sus-documentos-validos.md)). Se crean los documentos válidos y la respuesta informa los errores de los demás, por su posición en el lote; si ninguno es válido, no se crea el lote. Cada documento del lote es un documento como cualquier otro: se consulta, se firma, se cancela y avisa uno por uno.
 
-- Si el estado del lote se guarda o se calcula a partir de sus documentos.
-- Qué muestra la consulta del lote y cuándo se considera terminado.
-- Si un documento inválido rechaza el lote completo o solo ese documento.
+### Estados
+
+El estado del lote no se guarda: se calcula al consultarlo, a partir de sus documentos ([ADR 0025](adr/0025-calcular-el-avance-del-lote-desde-sus-documentos.md)).
+
+| Estado | Significado | ¿Final? |
+|---|---|---|
+| `IN_PROGRESS` | Algún documento no está asentado. | No |
+| `FINISHED` | Todos sus documentos están asentados. | Sí |
+
+Un documento está **asentado** cuando nada lo cambiará sin que alguien lo decida: en un estado final (`COMPLETED`, `REJECTED`, `CANCELLED` o `EXPIRED`), o en `FAILED` sin reintento posible, porque su motivo es `PDF_UNREADABLE` o porque pasó su fecha de vencimiento (nota 4 de [Operaciones permitidas por estado](#operaciones-permitidas-por-estado)). Un documento asentado no vuelve atrás y un lote no recibe documentos nuevos, así que un lote en `FINISHED` no vuelve a `IN_PROGRESS`.
+
+### Transiciones
+
+| Desde | Hacia | Disparador | Quién | ¿Aviso? |
+|---|---|---|---|---|
+| — | `IN_PROGRESS` | Recibir un lote con al menos un documento válido | Cliente | No: la respuesta a la solicitud lo informa |
+| `IN_PROGRESS` | `FINISHED` | Su último documento queda asentado, por una operación o por el paso de su fecha | Sistema | Sí, `batch.finished`, hasta un intervalo después |
+
+El aviso `batch.finished` lo registra una revisión periódica del dispatcher, cada minuto por omisión (`BatchFinish__Interval`), así que la consulta puede mostrar `FINISHED` antes de que llegue el aviso. Lleva cuántos documentos hay en cada estado en ese momento y cuántos eliminó el cliente, como la consulta.
+
+### Operaciones
+
+| Operación | Quién | Descripción |
+|---|---|---|
+| Recibir lote | Cliente | Hasta 100 documentos y 50 MB por solicitud. Acepta `Idempotency-Key` ([ADR 0015](adr/0015-usar-idempotency-key-en-las-operaciones-que-crean.md)). |
+| Consultar lote | Cliente | El estado, los documentos creados y rechazados al recibirlo, cuántos hay en cada estado y cuántos se eliminaron. Sus documentos se listan con `GET /documents?batchId=`. |
+| Listar lotes | Cliente | Los lotes del cliente, paginados por cursor ([ADR 0019](adr/0019-paginar-los-listados-por-cursor.md)). |
+
+Un lote no se cancela, no se actualiza ni se elimina: sus documentos sí, uno por uno. Eliminar un documento del lote lo saca de los conteos por estado y lo suma a los eliminados; como solo se elimina en un estado final, no cambia el estado del lote.
 
 ## Casos límite
 
@@ -231,6 +257,8 @@ _Pendiente._ Falta definir:
 | Reintentar un documento en `FAILED` | Solo soporte, si la causa es de la plataforma y antes de la fecha. Si hay firmantes en `FAILED`, pasan a `SIGNING` y el documento a `IN_PROGRESS`; si no, falló la preparación y el documento vuelve a `RECEIVED`. Cada reintento crea trabajos nuevos en la outbox, con sus 5 intentos automáticos. |
 | Reintentar un documento con `PDF_UNREADABLE` | No se permite (409, `NOT_RETRYABLE`): repetir no arregla el PDF. El cliente envía uno nuevo. |
 | Pasa la fecha de vencimiento con el documento en `FAILED` | Sigue en `FAILED` y ya no se puede reintentar. |
+| Un documento de un lote queda en `FAILED` por una causa de la plataforma | El lote sigue en `IN_PROGRESS` hasta que soporte lo reintente, el cliente lo cancele o pase su fecha de vencimiento ([ADR 0025](adr/0025-calcular-el-avance-del-lote-desde-sus-documentos.md)). |
+| Dos dispatchers detectan a la vez que un lote terminó | Solo uno guarda el fin del lote; el otro falla por concurrencia y lo salta, así que `batch.finished` sale una vez. |
 
 ## Decisiones relacionadas
 
@@ -243,3 +271,5 @@ _Pendiente._ Falta definir:
 - [ADR 0019](adr/0019-paginar-los-listados-por-cursor.md): los listados se paginan por cursor.
 - [ADR 0020](adr/0020-avisar-al-cliente-con-webhooks-firmados.md): qué cambios se avisan al cliente y con qué formato.
 - [ADR 0023](adr/0023-guardar-plantillas-de-flujo-y-copiarlas-a-cada-documento.md): un documento enviado con una plantilla copia su orden y sus roles.
+- [ADR 0024](adr/0024-recibir-un-lote-y-aceptar-sus-documentos-validos.md): un lote crea sus documentos válidos e informa los errores de los demás.
+- [ADR 0025](adr/0025-calcular-el-avance-del-lote-desde-sus-documentos.md): el estado del lote se calcula a partir de sus documentos, y el dispatcher avisa cuando termina.

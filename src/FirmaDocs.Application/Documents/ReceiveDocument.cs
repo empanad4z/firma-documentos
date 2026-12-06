@@ -51,23 +51,15 @@ public sealed class ReceiveDocument(
         }
 
         // After the idempotency key: a retry gets the same answer even if the template changed since (ADR 0023).
-        var signingOrder = command.SigningOrder;
-        var signers = command.Signers;
-        if (command.TemplateId is { } templateId)
+        var flow = await DocumentFlow.ResolveAsync(command, templates, cancellationToken);
+        if (flow.IsTemplateNotFound)
         {
-            var template = await templates.FindAsync(templateId, cancellationToken);
-            if (template is null)
-            {
-                return ReceiveDocumentResult.TemplateNotFound;
-            }
+            return ReceiveDocumentResult.TemplateNotFound;
+        }
 
-            var fill = template.Fill(command.Signers);
-            if (!fill.IsValid)
-            {
-                return ReceiveDocumentResult.TemplateNotFilled(fill.Errors);
-            }
-
-            (signingOrder, signers) = (fill.SigningOrder, fill.Signers);
+        if (!flow.IsValid)
+        {
+            return ReceiveDocumentResult.TemplateNotFilled(flow.TemplateErrors);
         }
 
         var now = time.GetUtcNow();
@@ -78,9 +70,9 @@ public sealed class ReceiveDocument(
         var document = Document.Receive(
             id,
             command.Details,
-            signingOrder ?? throw new InvalidOperationException("Without a template, the request has a signing order."),
+            flow.SigningOrder,
             command.ExpiresAt,
-            signers,
+            flow.Signers,
             file,
             client,
             now,
@@ -130,14 +122,20 @@ public sealed class ReceiveDocument(
     /// SHA-256 of the PDF and of the parsed data, as sent: with the template's id, not the template filled. The raw
     /// body cannot be used: the multipart boundary changes on every send, and so can the spacing of the JSON.
     /// </summary>
-    private static string Fingerprint(ReceiveDocumentCommand command, Stream pdf)
+    private static string Fingerprint(ReceiveDocumentCommand command, Stream pdf) => Convert.ToHexStringLower(FingerprintOf(command, pdf));
+
+    /// <summary>The fingerprint's bytes, which a batch combines with those of its other documents (ADR 0024).</summary>
+    /// <param name="pdf">Read to the end and rewound when it can seek.</param>
+    public static byte[] FingerprintOf(ReceiveDocumentCommand command, Stream pdf)
     {
         var pdfHash = SHA256.HashData(pdf);
-        pdf.Position = 0;
+        if (pdf.CanSeek)
+        {
+            pdf.Position = 0;
+        }
 
         var data = JsonSerializer.Serialize(command);
-        var hash = SHA256.HashData([.. pdfHash, .. Encoding.UTF8.GetBytes(data)]);
-        return Convert.ToHexStringLower(hash);
+        return SHA256.HashData([.. pdfHash, .. Encoding.UTF8.GetBytes(data)]);
     }
 }
 

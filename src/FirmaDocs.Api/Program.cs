@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FirmaDocs.Api.Authentication;
+using FirmaDocs.Api.Batches;
 using FirmaDocs.Api.Documents;
 using FirmaDocs.Api.Errors;
 using FirmaDocs.Api.Health;
@@ -32,6 +33,7 @@ builder.Services.AddSignerEndpoints();
 builder.Services.AddSupportEndpoints();
 builder.Services.AddWebhookEndpoints();
 builder.Services.AddTemplateEndpoints();
+builder.Services.AddBatchEndpoints();
 
 // Errors answer with RFC 9457 problem details, which carry the request's traceId; 409 has a single handler (ADR 0010).
 builder.Services.AddProblemDetails();
@@ -64,6 +66,7 @@ app.MapDocumentEndpoints();
 app.MapSignerEndpoints();
 app.MapWebhookEndpoints();
 app.MapTemplateEndpoints();
+app.MapBatchEndpoints();
 app.MapGroup("/support")
     .RequireAuthorization(AuthorizationPolicies.Support)
     .WithRequestValidation()

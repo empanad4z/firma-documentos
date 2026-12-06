@@ -86,7 +86,7 @@ public static class DocumentEndpoints
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["templateId"] = ["You have no template with this id."],
+                ["templateId"] = [DocumentFlow.TemplateNotFoundMessage],
             });
         }
 

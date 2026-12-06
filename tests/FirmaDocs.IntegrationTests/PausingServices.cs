@@ -1,7 +1,9 @@
+using FirmaDocs.Application.Batches;
 using FirmaDocs.Application.Documents;
 using FirmaDocs.Application.Jobs;
 using FirmaDocs.Application.Mailbox;
 using FirmaDocs.Application.Templates;
+using FirmaDocs.Domain.Batches;
 using FirmaDocs.Domain.Documents;
 using FirmaDocs.Domain.Templates;
 
@@ -96,6 +98,8 @@ internal sealed class PausingOutbox(IOutbox inner, Hook afterNoticesLocked) : IO
 {
     public Task<OutboxMessage?> FindAsync(Guid jobId, CancellationToken cancellationToken) => inner.FindAsync(jobId, cancellationToken);
 
+    public void Add(OutboxMessage message) => inner.Add(message);
+
     public Task<IReadOnlyList<OutboxMessage>> LockDueJobsAsync(DateTimeOffset now, int count, CancellationToken cancellationToken) =>
         inner.LockDueJobsAsync(now, count, cancellationToken);
 
@@ -132,4 +136,20 @@ internal sealed class PausingTemplateRepository(ITemplateRepository inner, Hook 
     public void Update(FlowTemplate template) => inner.Update(template);
 
     public void Remove(FlowTemplate template) => inner.Remove(template);
+}
+
+/// <summary>
+/// Pauses after a batch is read to finish it: two dispatchers that pause here both see it unfinished, and only the first
+/// to save records its notice (ADR 0025).
+/// </summary>
+internal sealed class PausingBatchRepository(IBatchRepository inner, Hook afterRead) : IBatchRepository
+{
+    public async Task<Batch?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var batch = await inner.FindAsync(id, cancellationToken);
+        await afterRead.WaitAsync();
+        return batch;
+    }
+
+    public void Add(Batch batch) => inner.Add(batch);
 }

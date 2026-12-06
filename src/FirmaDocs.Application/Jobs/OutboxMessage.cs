@@ -18,7 +18,8 @@ public sealed class OutboxMessage
         OutboxKind kind,
         string type,
         Guid clientId,
-        Guid documentId,
+        Guid? documentId,
+        Guid? batchId,
         Guid? signerId,
         string? payload,
         int attempt,
@@ -30,6 +31,7 @@ public sealed class OutboxMessage
         Type = type;
         ClientId = clientId;
         DocumentId = documentId;
+        BatchId = batchId;
         SignerId = signerId;
         Payload = payload;
         Status = OutboxStatus.Pending;
@@ -48,7 +50,11 @@ public sealed class OutboxMessage
 
     public Guid ClientId { get; private set; }
 
-    public Guid DocumentId { get; private set; }
+    /// <summary>The document the job or the notice is about; null for a notice about a whole batch.</summary>
+    public Guid? DocumentId { get; private set; }
+
+    /// <summary>The batch a batch.finished notice is about (ADR 0025); null for everything about a document.</summary>
+    public Guid? BatchId { get; private set; }
 
     /// <summary>The signer whose signature the job applies; null for jobs about the whole document and for notices.</summary>
     public Guid? SignerId { get; private set; }
@@ -84,14 +90,21 @@ public sealed class OutboxMessage
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static OutboxMessage Job(string type, Guid clientId, Guid documentId, string? traceId, DateTimeOffset createdAt, Guid? signerId = null) =>
-        new(OutboxKind.Job, type, clientId, documentId, signerId, payload: null, attempt: 1, traceId, createdAt);
+        new(OutboxKind.Job, type, clientId, documentId, batchId: null, signerId, payload: null, attempt: 1, traceId, createdAt);
 
     /// <summary>
     /// A notice for the client (ADR 0020). It starts without attempts: the notifier counts one each time it reserves
     /// it (ADR 0021).
     /// </summary>
     public static OutboxMessage Notice(string type, Guid clientId, Guid documentId, string payload, string? traceId, DateTimeOffset createdAt) =>
-        new(OutboxKind.Notice, type, clientId, documentId, signerId: null, payload, attempt: 0, traceId, createdAt);
+        new(OutboxKind.Notice, type, clientId, documentId, batchId: null, signerId: null, payload, attempt: 0, traceId, createdAt);
+
+    /// <summary>A notice about a whole batch, such as batch.finished (ADR 0025), sent like any other notice.</summary>
+    public static OutboxMessage BatchNotice(string type, Guid clientId, Guid batchId, string payload, string? traceId, DateTimeOffset createdAt) =>
+        new(OutboxKind.Notice, type, clientId, documentId: null, batchId, signerId: null, payload, attempt: 0, traceId, createdAt);
+
+    /// <summary>The document a job is about: every job has one; only a batch notice does not (ADR 0025).</summary>
+    public Guid RequireDocumentId() => DocumentId ?? throw new InvalidOperationException("A job is always about a document.");
 
     /// <summary>Published in the queue; the worker completes it.</summary>
     public void MarkSent(DateTimeOffset sentAt)

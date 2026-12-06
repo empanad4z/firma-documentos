@@ -1,3 +1,4 @@
+using FirmaDocs.Domain.Batches;
 using FirmaDocs.Domain.Clients;
 using FirmaDocs.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,13 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasOne<Client>()
             .WithMany()
             .HasForeignKey(document => document.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ADR 0024: a batch is never deleted, so its documents can refer to it. The foreign key's index serves the
+        // batch's progress and the batchId filter (ADR 0025).
+        builder.HasOne<Batch>()
+            .WithMany()
+            .HasForeignKey(document => document.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Listings start by client (ADR 0008) and page by (created_at, id), newest first (ADR 0019); support's listing

@@ -18,5 +18,5 @@ public sealed record JobMessage(
     public const int CurrentFormatVersion = 1;
 
     public static JobMessage From(OutboxMessage job) =>
-        new(job.Type, CurrentFormatVersion, job.Id, job.Attempt, job.DocumentId, job.ClientId, job.TraceId, job.SignerId);
+        new(job.Type, CurrentFormatVersion, job.Id, job.Attempt, job.RequireDocumentId(), job.ClientId, job.TraceId, job.SignerId);
 }

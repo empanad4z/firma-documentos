@@ -48,10 +48,10 @@ public sealed class ProcessJob(
         switch (job.Type)
         {
             case JobTypes.PrepareDocument when giveUp:
-                await prepareDocument.GiveUpAsync(job.DocumentId, cancellationToken);
+                await prepareDocument.GiveUpAsync(job.RequireDocumentId(), cancellationToken);
                 break;
             case JobTypes.PrepareDocument:
-                await prepareDocument.ExecuteAsync(job.DocumentId, cancellationToken);
+                await prepareDocument.ExecuteAsync(job.RequireDocumentId(), cancellationToken);
                 break;
             case JobTypes.ApplySignature when giveUp:
                 await applySignature.GiveUpAsync(job, cancellationToken);

@@ -96,7 +96,7 @@ public sealed class OutboxRelayTests(PostgresFixture postgres, RedisFixture redi
     {
         var jobId = await ReceiveDocument();
         var notice = OutboxMessage.Notice(
-            "document.status_changed", DemoData.ClientAId, (await LoadJob(jobId)).DocumentId, "{}", traceId: null, DateTimeOffset.UtcNow.AddMinutes(-1));
+            "document.status_changed", DemoData.ClientAId, (await LoadJob(jobId)).RequireDocumentId(), "{}", traceId: null, DateTimeOffset.UtcNow.AddMinutes(-1));
         await using (var db = TestDatabase.Open(connectionString, tenant: null))
         {
             db.OutboxMessages.Add(notice);

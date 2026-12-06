@@ -1,4 +1,5 @@
 using FirmaDocs.Application.Jobs;
+using FirmaDocs.Domain.Batches;
 using FirmaDocs.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,6 +14,10 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
 {
     public void Configure(EntityTypeBuilder<OutboxMessage> builder)
     {
+        // A message is about a document, or, for batch.finished, about a batch (ADR 0025): exactly one of them.
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_outbox_messages_document_or_batch", "(document_id IS NULL) <> (batch_id IS NULL)"));
+
         builder.HasKey(message => message.Id);
         builder.Property(message => message.Id).ValueGeneratedNever();
         builder.Property(message => message.Type).HasMaxLength(OutboxMessage.TypeMaxLength);
@@ -25,6 +30,11 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
         builder.HasOne<Document>()
             .WithMany()
             .HasForeignKey(message => message.DocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Batch>()
+            .WithMany()
+            .HasForeignKey(message => message.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // The dispatcher looks for due jobs and the notifier for due notices, both only pending ones; the rest stay out

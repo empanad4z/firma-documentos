@@ -4,6 +4,7 @@ using FirmaDocs.IntegrationTests.Documents;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
+using static FirmaDocs.IntegrationTests.Batches.BatchApi;
 using static FirmaDocs.IntegrationTests.Documents.DocumentApi;
 
 namespace FirmaDocs.IntegrationTests;
@@ -121,6 +122,25 @@ public sealed class NulCharacterTests(PostgresFixture postgres) : IAsyncLifetime
         {
             await AssertNamesField(await api.Post("/templates", keys.ClientA, template), field);
         }
+    }
+
+    // ADR 0024: in a batch it rejects only its document, by its place, also in the part's name, which the errors repeat;
+    // the partial answer is kept in jsonb for the idempotency key (ADR 0015), so a retry gets it again.
+    [Fact]
+    public async Task A_batch_with_it_rejects_only_that_document_naming_its_field()
+    {
+        var documents = $$"""[{{Document("c1")}},{{Document($"c{Nul}1")}},{{Document("c1", title: $"Finiquito{Nul}")}}]""";
+        var pdfs = new Dictionary<string, byte[]> { ["c1"] = TestPdfs.Valid };
+        var key = Guid.NewGuid().ToString();
+
+        var response = await client.SendBatch(keys.ClientA, documents, pdfs, key);
+        var retry = await client.SendBatch(keys.ClientA, documents, pdfs, key);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var batch = await Json(response);
+        Assert.Equal(["documents[1].file", "documents[2].title"], batch["errors"]!.AsObject().Select(error => error.Key));
+        Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
+        Assert.Equal(batch.ToJsonString(), (await Json(retry)).ToJsonString());
     }
 
     // A URL needs no rule of its own: Uri escapes it in the path, and in the host it is not a valid URL (ADR 0020).
