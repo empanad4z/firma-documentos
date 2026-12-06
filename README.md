@@ -52,7 +52,7 @@ En [Swagger UI](http://localhost:8080/swagger), **Authorize** recibe una clave d
 
 ## Arquitectura
 
-Cuatro procesos que no se llaman entre sí: solo comparten PostgreSQL y Redis.
+Cuatro procesos que no se llaman entre sí: solo comparten PostgreSQL y Redis (el notifier, solo PostgreSQL).
 
 | Proceso | Qué hace | Réplicas |
 |---|---|---|
@@ -89,7 +89,7 @@ Estas son las decisiones que más pesan en el diseño. Cada una tiene su ADR, co
 - **Separé el sistema en procesos según su carga.** Recibir, firmar y avisar se comportan distinto: la API debe responder rápido, la firma es lenta y falla, y avisar depende de servidores ajenos. Cada proceso escala por separado y aísla sus fallas: con Redis caído la API sigue recibiendo, y la URL lenta de un cliente no atrasa las firmas ni los avisos de los demás ([0002], [0021]).
 - **PostgreSQL es la fuente de verdad; Redis solo reparte el trabajo.** El estado, el historial, la outbox y los avisos se guardan en una misma transacción. Redis corre con AOF en cada escritura, para no perder lo que la cola ya confirmó ([0003], [0006]).
 - **Usé una outbox transaccional.** PostgreSQL y Redis no comparten transacción, así que el documento y su trabajo se guardan juntos en la base y el dispatcher los publica después. Nunca queda un documento sin su trabajo, ni un trabajo de un documento que no se guardó ([0004]).
-- **Asumí que todo se entrega al menos una vez, y lo hice idempotente.** Redis Streams reparte los trabajos entre los workers y reasigna los de uno caído; un worker procesa un mensaje solo si su trabajo sigue pendiente. Hacia afuera, `Idempotency-Key` en lo que crea y `webhook-id` en los avisos evitan duplicados ([0005], [0015], [0018]).
+- **Asumí que todo se entrega al menos una vez, y lo hice idempotente.** Redis Streams reparte los trabajos entre los workers y reasigna los de uno caído; un worker procesa un mensaje solo si su trabajo no está completado. Hacia afuera, `Idempotency-Key` en lo que crea y `webhook-id` en los avisos evitan duplicados ([0005], [0015], [0018]).
 - **Puse las reglas de estado en el agregado `Document`.** La API, el worker y el dispatcher aplican las mismas transiciones: lo no permitido responde `409`, y dos cambios simultáneos no se pisan gracias a la versión del documento. Cada cambio deja un evento que se convierte en historial y en aviso ([0010]).
 - **El aislamiento entre clientes no depende de acordarse de filtrar.** El cliente sale siempre de la API key, y un filtro global de EF Core, cerrado por defecto, se aplica a cada consulta ([0007], [0008]).
 - **Los avisos siguen Standard Webhooks.** Van firmados con HMAC, con 8 intentos en algo más de un día, un límite de envíos por cliente y rechazo de destinos en redes internas ([0020], [0021], [0022]).
