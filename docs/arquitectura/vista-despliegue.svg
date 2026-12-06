@@ -1,131 +1,150 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<svg xmlns='http://www.w3.org/2000/svg' width='1800' height='1170' viewBox='0 0 1800 1170'>
+<svg xmlns='http://www.w3.org/2000/svg' width='1800' height='1083' viewBox='0 0 1800 1083'>
 <defs><marker id='open' viewBox='0 0 12 12' refX='11' refY='6' markerWidth='10' markerHeight='10' orient='auto'><path d='M1 1 L11 6 L1 11' fill='none' stroke='#000' stroke-width='1.3'/></marker></defs>
-<rect width='1800' height='1170' fill='#fff'/>
+<rect width='1800' height='1083' fill='#fff'/>
 <text x='20' y='36' font-family='Helvetica, Arial, sans-serif' font-size='16' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>FirmaDocs · vista de despliegue</text>
-<polygon points='360,60 372,48 1492,48 1480,60' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='1480,60 1492,48 1492,1038 1480,1050' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='360' y='60' width='1120' height='990' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='380' y='84' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«execution environment»</text>
-<text x='380' y='102' font-family='Helvetica, Arial, sans-serif' font-size='15' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>docker compose · un solo comando</text>
+<polygon points='340,60 352,48 1502,48 1490,60' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='1490,60 1502,48 1502,878 1490,890' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='340' y='60' width='1150' height='830' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='360' y='84' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#000'>«execution environment»</text>
+<text x='360' y='102' font-family='Helvetica, Arial, sans-serif' font-size='15' font-weight='bold' font-style='normal' text-anchor='start' fill='#000'>docker compose · un solo comando · docker compose up --build --wait</text>
+<polygon points='420,125 430,115 720,115 710,125' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='710,125 720,115 720,190 710,200' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='420' y='125' width='290' height='75' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='565.0' y='145' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='565.0' y='162' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>migrations</text>
+<text x='565.0' y='179' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>bundle de migraciones de EF Core · un solo uso</text>
+<text x='565.0' y='194' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>aplica el esquema y la carga inicial, y termina</text>
+<polygon points='420,225 430,215 720,215 710,225' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='710,225 720,215 720,385 710,395' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='420' y='225' width='290' height='170' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='565.0' y='245' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='565.0' y='262' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>api</text>
+<text x='565.0' y='279' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ASP.NET Core · .NET 10 · sin estado</text>
+<text x='565.0' y='294' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica · puerto 8080 (API_PORT)</text>
+<text x='565.0' y='309' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Swagger UI en /swagger</text>
+<text x='565.0' y='324' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>buzón simulado en /demo/mailbox</text>
+<text x='565.0' y='339' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
+<text x='565.0' y='354' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>sin Redis</text>
+<polygon points='420,435 430,425 720,425 710,435' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='710,435 720,425 720,525 710,535' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='420' y='435' width='290' height='100' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='565.0' y='455' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='565.0' y='472' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>worker</text>
+<text x='565.0' y='489' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · prepara y firma</text>
+<text x='565.0' y='504' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>2 réplicas (--scale worker=N)</text>
+<text x='565.0' y='519' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>con el proveedor de firma simulado</text>
+<polygon points='420,575 430,565 720,565 710,575' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='710,575 720,565 720,675 710,685' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='420' y='575' width='290' height='110' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='565.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='565.0' y='612' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>dispatcher</text>
+<text x='565.0' y='629' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · trabajos periódicos</text>
+<text x='565.0' y='644' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>publica trabajos · vence documentos</text>
+<text x='565.0' y='659' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>termina lotes · limpia la outbox</text>
+<text x='565.0' y='674' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica (escalable a 2)</text>
+<polygon points='420,725 430,715 720,715 710,725' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='710,725 720,715 720,845 710,855' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='420' y='725' width='290' height='130' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='565.0' y='745' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='565.0' y='762' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>notifier</text>
+<text x='565.0' y='779' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · envía los avisos</text>
+<text x='565.0' y='794' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica (--scale notifier=N)</text>
+<text x='565.0' y='809' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>solo en la red notices</text>
+<text x='565.0' y='824' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>sin Redis</text>
+<text x='565.0' y='839' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>8 envíos a la vez, 2 por cliente, por réplica</text>
+<rect x='800' y='335' width='260' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='930.0' y='353' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«volume»</text>
+<text x='930.0' y='370' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>documents</text>
+<text x='930.0' y='386' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PDFs originales y firmados</text>
+<polygon points='800,505 810,495 1070,495 1060,505' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='1060,505 1070,495 1070,595 1060,605' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='800' y='505' width='260' height='100' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='930.0' y='525' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='930.0' y='542' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>redis</text>
+<text x='930.0' y='559' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Redis 8.6 · cola signing:jobs (Streams)</text>
+<text x='930.0' y='574' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>AOF always · noeviction</text>
+<text x='930.0' y='589' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>volumen redisdata</text>
+<polygon points='800,760 810,750 1070,750 1060,760' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='1060,760 1070,750 1070,825 1060,835' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='800' y='760' width='260' height='75' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='930.0' y='780' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='930.0' y='797' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>webhook-receiver</text>
+<text x='930.0' y='814' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>receptor de avisos de la demo</text>
+<text x='930.0' y='829' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>puerto 8081 · redes default y notices</text>
+<polygon points='1180,235 1190,225 1450,225 1440,235' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
+<polygon points='1440,235 1450,225 1450,325 1440,335' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
+<rect x='1180' y='235' width='260' height='100' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='1310.0' y='255' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
+<text x='1310.0' y='272' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>db</text>
+<text x='1310.0' y='289' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PostgreSQL 18 · fuente de verdad</text>
+<text x='1310.0' y='304' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>volumen pgdata</text>
+<text x='1310.0' y='319' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>redes default y notices</text>
 <rect x='20' y='215' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
 <text x='110.0' y='233' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
 <text x='110.0' y='250' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Sistema cliente</text>
 <text x='110.0' y='266' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ERP / sistema propio</text>
-<rect x='20' y='295' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='110.0' y='313' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
-<text x='110.0' y='330' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Equipo de soporte</text>
-<rect x='20' y='375' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='110.0' y='393' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
-<text x='110.0' y='410' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Firmante</text>
-<polygon points='450,120 460,110 730,110 720,120' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='720,120 730,110 730,192 720,202' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='450' y='120' width='270' height='82' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='585.0' y='140' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='585.0' y='157' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>migrations</text>
-<text x='585.0' y='174' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>migrations bundle de EF Core · un solo uso</text>
-<text x='585.0' y='190' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>aplica el esquema y la carga inicial</text>
-<polygon points='450,225 460,215 730,215 720,225' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='720,225 730,215 730,430 720,440' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='450' y='225' width='270' height='215' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='585.0' y='245' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='585.0' y='262' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>api</text>
-<text x='585.0' y='279' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>ASP.NET Core · .NET 10</text>
-<text x='585.0' y='295' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica · sin estado</text>
-<text x='585.0' y='311' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
-<polygon points='450,495 460,485 730,485 720,495' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='720,495 730,485 730,610 720,620' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='450' y='495' width='270' height='125' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='585.0' y='515' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='585.0' y='532' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>worker</text>
-<text x='585.0' y='549' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · consume y firma</text>
-<text x='585.0' y='565' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>N réplicas (--scale worker=N)</text>
-<text x='585.0' y='581' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
-<polygon points='450,700 460,690 730,690 720,700' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='720,700 730,690 730,830 720,840' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='450' y='700' width='270' height='140' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='585.0' y='720' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='585.0' y='737' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>dispatcher</text>
-<text x='585.0' y='754' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · trabajos livianos</text>
-<text x='585.0' y='770' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>publica trabajos · vencimientos · limpieza</text>
-<text x='585.0' y='786' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica (escalable a 2)</text>
-<text x='585.0' y='802' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
-<polygon points='450,880 460,870 730,870 720,880' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='720,880 730,870 730,1000 720,1010' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='450' y='880' width='270' height='130' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='585.0' y='900' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='585.0' y='917' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>notifier</text>
-<text x='585.0' y='934' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Worker Service · envía los avisos</text>
-<text x='585.0' y='950' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>1 réplica (--scale notifier=N)</text>
-<text x='585.0' y='966' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>red notices: db y receptor de la demo</text>
-<text x='585.0' y='982' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>arranca cuando migrations termina</text>
-<rect x='840' y='360' width='240' height='70' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='960' y='380' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«volume»</text>
-<text x='960' y='397' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>documents</text>
-<text x='960' y='413' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PDFs originales y firmados</text>
-<polygon points='840,570 850,560 1090,560 1080,570' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='1080,570 1090,560 1090,760 1080,770' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='840' y='570' width='240' height='200' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='960.0' y='590' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='960.0' y='607' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>redis</text>
-<text x='960.0' y='624' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Redis 8.6 · cola de trabajos</text>
-<text x='960.0' y='640' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>Streams + AOF · volumen redisdata</text>
-<polygon points='1180,225 1190,215 1430,215 1420,225' fill='#F2F2F2' stroke='#000' stroke-width='1.2'/>
-<polygon points='1420,225 1430,215 1430,330 1420,340' fill='#E6E6E6' stroke='#000' stroke-width='1.2'/>
-<rect x='1180' y='225' width='240' height='115' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='1300.0' y='245' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«container»</text>
-<text x='1300.0' y='262' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>db</text>
-<text x='1300.0' y='279' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>PostgreSQL 18 · fuente de verdad</text>
-<text x='1300.0' y='295' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>volumen pgdata</text>
-<rect x='1560' y='948' width='210' height='64' fill='#fff' stroke='#000' stroke-width='1.2'/>
-<text x='1665.0' y='966' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
-<text x='1665.0' y='983' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Endpoint de avisos</text>
-<text x='1665.0' y='999' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>URL registrada por el cliente</text>
-<path d='M 200 245 L 448 245' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='243.9' y='226.0' width='72.2' height='15.0' fill='#fff'/>
-<text x='280' y='237' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · REST</text>
-<path d='M 200 325 L 448 325' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='228.4' y='306.0' width='103.2' height='15.0' fill='#fff'/>
-<text x='280' y='317' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · consultas</text>
-<rect x='240.8' y='328.0' width='78.4' height='15.0' fill='#fff'/>
-<text x='280' y='339' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>y reintentos</text>
-<path d='M 200 405 L 448 405' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='203.6' y='386.0' width='152.8' height='15.0' fill='#fff'/>
-<text x='280' y='397' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · firmar o rechazar</text>
-<rect x='222.2' y='408.0' width='115.6' height='15.0' fill='#fff'/>
-<text x='280' y='419' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>y descargar el PDF</text>
-<path d='M 720 150 L 1300 150 L 1300 213' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='902.6' y='131.0' width='214.8' height='15.0' fill='#fff'/>
-<text x='1010' y='142' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>aplica migraciones y carga inicial</text>
-<path d='M 720 270 L 1178 270' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='908.0' y='251.0' width='84.1' height='15.0' fill='#fff'/>
-<text x='950' y='262' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
-<path d='M 720 395 L 838 395' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='764.7' y='376.0' width='28.6' height='15.0' fill='#fff'/>
-<text x='779' y='387' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>PDFs</text>
-<path d='M 720 515 L 960 515 L 960 432' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='825.7' y='496.0' width='28.6' height='15.0' fill='#fff'/>
-<text x='840' y='507' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>PDFs</text>
-<path d='M 720 540 L 1240 540 L 1240 342' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='1149.9' y='439.0' width='84.1' height='15.0' fill='#fff'/>
-<text x='1232' y='450' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='end' fill='#000'>SQL · EF Core</text>
-<path d='M 720 600 L 838 600' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='755.4' y='581.0' width='47.1' height='15.0' fill='#fff'/>
-<text x='779' y='592' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>consume</text>
-<path d='M 720 740 L 838 740' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='755.4' y='721.0' width='47.1' height='15.0' fill='#fff'/>
-<text x='779' y='732' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>publica</text>
-<path d='M 720 800 L 1300 800 L 1300 342' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='968.0' y='781.0' width='84.1' height='15.0' fill='#fff'/>
-<text x='1010' y='792' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
-<path d='M 720 920 L 1360 920 L 1360 342' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='968.0' y='901.0' width='84.1' height='15.0' fill='#fff'/>
-<text x='1010' y='912' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
-<path d='M 720 980 L 1558 980' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
-<rect x='949.5' y='961.0' width='121.0' height='15.0' fill='#fff'/>
-<text x='1010' y='972' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP(S) POST · avisos</text>
-<text x='20' y='1090' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista de despliegue: contenedores y volúmenes que levanta docker compose. Las flechas indican quién inicia la comunicación.</text>
-<text x='20' y='1110' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>La api no escribe en Redis: registra el trabajo en PostgreSQL y el dispatcher lo publica en la cola (ADR 0004).</text>
-<text x='20' y='1130' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>En el compose la api se expone por HTTP en la máquina local; en producción, HTTPS terminado en un balanceador delante de la api (ADR 0007).</text>
-<text x='20' y='1150' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Los avisos los envía notifier, un proceso aparte, en una red que solo comparte con db y con el receptor de avisos de la demo: no llega a redis ni a la api, aunque la demo desactive la revisión de destinos privados (ADRs 0021 y 0022).</text>
+<rect x='20' y='285' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='110.0' y='303' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
+<text x='110.0' y='320' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Equipo de soporte</text>
+<rect x='20' y='355' width='180' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='110.0' y='373' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«actor»</text>
+<text x='110.0' y='390' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Firmante</text>
+<text x='110.0' y='406' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>con su token</text>
+<path d='M 200 245 L 418 245' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='228.1' y='229' width='73.8' height='15' fill='#fff'/>
+<text x='265' y='240' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · REST</text>
+<path d='M 200 315 L 418 315' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='212.7' y='299' width='104.6' height='15' fill='#fff'/>
+<text x='265' y='310' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · consultas</text>
+<rect x='225.0' y='319' width='79.9' height='15' fill='#fff'/>
+<text x='265' y='330' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>y reintentos</text>
+<path d='M 200 385 L 418 385' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='188.1' y='369' width='153.8' height='15' fill='#fff'/>
+<text x='265' y='380' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP · firmar o rechazar</text>
+<rect x='206.6' y='389' width='116.9' height='15' fill='#fff'/>
+<text x='265' y='400' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>y descargar el PDF</text>
+<rect x='1560' y='815' width='210' height='60' fill='#fff' stroke='#000' stroke-width='1.2'/>
+<text x='1665.0' y='833' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«external»</text>
+<text x='1665.0' y='850' font-family='Helvetica, Arial, sans-serif' font-size='14' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>Endpoint de avisos</text>
+<text x='1665.0' y='866' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>URL registrada por el cliente</text>
+<path d='M 710 160 L 1260 160 L 1260 233' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='877.3' y='144' width='215.4' height='15' fill='#fff'/>
+<text x='985' y='155' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>aplica migraciones y carga inicial</text>
+<path d='M 710 265 L 1178 265' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='902.0' y='249' width='86.1' height='15' fill='#fff'/>
+<text x='945' y='260' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
+<path d='M 710 375 L 798 375' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='739.7' y='359' width='30.6' height='15' fill='#fff'/>
+<text x='755' y='370' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>PDFs</text>
+<path d='M 710 450 L 930 450 L 930 397' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='804.7' y='434' width='30.6' height='15' fill='#fff'/>
+<text x='820' y='445' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>PDFs</text>
+<path d='M 710 485 L 1240 485 L 1240 337' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='957.0' y='469' width='86.1' height='15' fill='#fff'/>
+<text x='1000' y='480' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
+<path d='M 710 520 L 798 520' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='730.4' y='504' width='49.1' height='15' fill='#fff'/>
+<text x='755' y='515' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>consume</text>
+<path d='M 710 590 L 798 590' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='730.4' y='574' width='49.1' height='15' fill='#fff'/>
+<text x='755' y='585' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>publica</text>
+<path d='M 710 655 L 1310 655 L 1310 337' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='957.0' y='639' width='86.1' height='15' fill='#fff'/>
+<text x='1000' y='650' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core</text>
+<path d='M 710 740 L 1380 740 L 1380 337' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='913.8' y='724' width='172.3' height='15' fill='#fff'/>
+<text x='1000' y='735' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>SQL · EF Core (red notices)</text>
+<path d='M 710 795 L 798 795' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='733.5' y='779' width='43.0' height='15' fill='#fff'/>
+<text x='755' y='790' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>avisos</text>
+<path d='M 710 845 L 1558 845' fill='none' stroke='#000' stroke-width='1' marker-end='url(#open)'/>
+<rect x='1154.6' y='829' width='190.8' height='15' fill='#fff'/>
+<text x='1250' y='840' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>HTTP(S) POST · avisos firmados</text>
+<text x='20' y='935' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Vista de despliegue: contenedores, volúmenes y redes que levanta docker compose. Las flechas indican quién inicia la comunicación.</text>
+<text x='20' y='957' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>La api no usa Redis: registra el trabajo en PostgreSQL y el dispatcher lo publica en la cola (ADR 0004). El worker y la api comparten el volumen documents (ADR 0013).</text>
+<text x='20' y='979' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>En el compose la api se expone por HTTP en la máquina local; en producción, HTTPS terminado en un balanceador delante de la api (ADR 0007).</text>
+<text x='20' y='1001' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>El notifier está solo en la red notices, que comparte con db y webhook-receiver: no llega a redis ni a la api, aunque la demo permita destinos en redes internas (ADRs 0021 y 0022). Los demás</text>
+<text x='20' y='1019' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>servicios están en la red default.</text>
+<text x='20' y='1041' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='start' fill='#333'>Todos se reinician si terminan (restart: unless-stopped), salvo migrations. Worker, dispatcher y notifier no exponen HTTP: Docker revisa su archivo de latido.</text>
 </svg>
