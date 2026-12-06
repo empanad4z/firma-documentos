@@ -13,8 +13,6 @@ namespace FirmaDocs.Api.Documents;
 /// </summary>
 public static class DocumentEndpoints
 {
-    public const string IdempotencyKeyHeader = "Idempotency-Key";
-
     public static IServiceCollection AddDocumentEndpoints(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ReceiveDocument>();
@@ -65,12 +63,9 @@ public static class DocumentEndpoints
         IOptions<JsonOptions> jsonOptions,
         CancellationToken cancellationToken)
     {
-        if (!TryReadIdempotencyKey(context.Request, out var idempotencyKey))
+        if (!IdempotencyKeyHeader.TryRead(context.Request, out var idempotencyKey))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                [IdempotencyKeyHeader] = ["The Idempotency-Key header must be a UUID, e.g. 3f2b8c9e-6a41-4d1f-9b7e-2c5a8e0d4f13."],
-            });
+            return IdempotencyKeyHeader.NotAUuid();
         }
 
         var form = await ReceiveDocumentForm.ReadAsync(context, validator, jsonOptions.Value.SerializerOptions, cancellationToken);
@@ -83,11 +78,7 @@ public static class DocumentEndpoints
         var result = await receiveDocument.ExecuteAsync(form.Command!, pdf, idempotencyKey, cancellationToken);
         if (result.IsIdempotencyKeyReused)
         {
-            // The IETF draft answers 422: repeating the earlier answer would hide that this is another request (ADR 0015).
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: "Idempotency key already used",
-                detail: "This Idempotency-Key was used for a different request. Use a new key for a new document.");
+            return IdempotencyKeyHeader.Reused("document");
         }
 
         var document = result.Document!;
@@ -176,23 +167,6 @@ public static class DocumentEndpoints
         // A secret: no cache may keep it.
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(token);
-    }
-
-    private static bool TryReadIdempotencyKey(HttpRequest request, out Guid? key)
-    {
-        key = null;
-        if (!request.Headers.TryGetValue(IdempotencyKeyHeader, out var values))
-        {
-            return true;
-        }
-
-        if (values.Count == 1 && Guid.TryParseExact(values[0], "D", out var parsed))
-        {
-            key = parsed;
-            return true;
-        }
-
-        return false;
     }
 
     private static IResult DocumentNotFound() =>
