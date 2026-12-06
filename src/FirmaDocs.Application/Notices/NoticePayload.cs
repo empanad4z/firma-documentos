@@ -25,9 +25,13 @@ public static class NoticePayload
         Serialize(NoticeTypes.SignatureApplied, occurredAt, new SignatureAppliedData(documentId, version, signerId));
 
     /// <param name="statusCounts">How many of the batch's documents are in each state when it finished.</param>
+    /// <param name="deletedCount">
+    /// How many the client deleted, which the counts by state leave out: as in GET /batches/{id}, both add up to
+    /// <paramref name="documentCount"/> (ADR 0025).
+    /// </param>
     public static string BatchFinished(
-        Guid batchId, int documentCount, IReadOnlyDictionary<DocumentStatus, int> statusCounts, DateTimeOffset occurredAt) =>
-        Serialize(NoticeTypes.BatchFinished, occurredAt, new BatchFinishedData(batchId, documentCount, statusCounts));
+        Guid batchId, int documentCount, IReadOnlyDictionary<DocumentStatus, int> statusCounts, int deletedCount, DateTimeOffset occurredAt) =>
+        Serialize(NoticeTypes.BatchFinished, occurredAt, new BatchFinishedData(batchId, documentCount, statusCounts, deletedCount));
 
     // In UTC and to the microsecond, as PostgreSQL keeps the history's time, so both read the same.
     private static string Serialize<T>(string type, DateTimeOffset occurredAt, T data)
@@ -44,5 +48,6 @@ public static class NoticePayload
 
     private sealed record SignatureAppliedData(Guid DocumentId, int Version, Guid SignerId);
 
-    private sealed record BatchFinishedData(Guid BatchId, int DocumentCount, IReadOnlyDictionary<DocumentStatus, int> StatusCounts);
+    private sealed record BatchFinishedData(
+        Guid BatchId, int DocumentCount, IReadOnlyDictionary<DocumentStatus, int> StatusCounts, int DeletedCount);
 }

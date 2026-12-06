@@ -51,6 +51,8 @@ public sealed class BatchFinishCheckTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.Equal(new BatchFinishPass(Found: 0, Finished: 0), await Check.FinishDueAsync(Cancellation));
 
+        // A document in a final state can be deleted while the batch is open: the notice counts it apart, as GET does.
+        Assert.Equal(HttpStatusCode.NoContent, (await system.Api.Delete($"/documents/{documentsA[0]}", system.Keys.ClientA)).StatusCode);
         await CancelAsync(system.Keys.ClientA, documentsA[1]);
         await CancelAsync(system.Keys.ClientB, documentsB[0]);
 
@@ -64,7 +66,11 @@ public sealed class BatchFinishCheckTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal("batch.finished", payload["type"]!.GetValue<string>());
         Assert.Equal(batchA, payload["data"]!["batchId"]!.GetValue<Guid>());
         Assert.Equal(2, payload["data"]!["documentCount"]!.GetValue<int>());
-        Assert.Equal(2, payload["data"]!["statusCounts"]!["CANCELLED"]!.GetValue<int>());
+        Assert.Equal(1, payload["data"]!["statusCounts"]!["CANCELLED"]!.GetValue<int>());
+        Assert.Equal(1, payload["data"]!["deletedCount"]!.GetValue<int>());
+        Assert.Equal(
+            payload["data"]!["documentCount"]!.GetValue<int>(),
+            payload["data"]!["statusCounts"]!.AsObject().Sum(count => count.Value!.GetValue<int>()) + payload["data"]!["deletedCount"]!.GetValue<int>());
         Assert.Single(await NoticesAsync(batchB));
     }
 

@@ -30,7 +30,7 @@ public sealed class FinishBatch(
             NoticeTypes.BatchFinished,
             batch.ClientId,
             batch.Id,
-            NoticePayload.BatchFinished(batch.Id, progress.DocumentCount, progress.StatusCounts, now),
+            NoticePayload.BatchFinished(batch.Id, progress.DocumentCount, progress.StatusCounts, progress.DeletedCount, now),
             traceId: null,
             now));
         await unitOfWork.SaveChangesAsync(cancellationToken);

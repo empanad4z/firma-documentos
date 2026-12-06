@@ -3940,6 +3940,7 @@
                   "pm.test('every document settled', () => {",
                   "    pm.expect(batch.status).to.eql('FINISHED');",
                   "    pm.expect(batch.statusCounts.CANCELLED).to.eql(2);",
+                  "    pm.expect(batch.deletedCount).to.eql(0);",
                   "});"
                 ]
               }
@@ -3999,6 +4000,7 @@
                   "        const data = notices[0].payload.data;",
                   "        pm.expect(data.documentCount).to.eql(2);",
                   "        pm.expect(data.statusCounts.CANCELLED).to.eql(2);",
+                  "        pm.expect(data.deletedCount).to.eql(0);",
                   "    });",
                   "}"
                 ]
