@@ -798,17 +798,17 @@
         "type": "textbox",
         "name": "max_jobs",
         "label": "Trabajos por réplica del worker",
-        "description": "WORKER_MAX_CONCURRENT_JOBS del compose principal (4 por omisión): la línea roja de «Trabajos en curso por réplica del worker». Si se cambia, escribir aquí el mismo valor.",
-        "query": "4",
+        "description": "WORKER_MAX_CONCURRENT_JOBS del compose principal (8 por omisión): la línea roja de «Trabajos en curso por réplica del worker». Si se cambia, escribir aquí el mismo valor.",
+        "query": "8",
         "current": {
-          "text": "4",
-          "value": "4"
+          "text": "8",
+          "value": "8"
         },
         "options": [
           {
             "selected": true,
-            "text": "4",
-            "value": "4"
+            "text": "8",
+            "value": "8"
           }
         ],
         "hide": 0

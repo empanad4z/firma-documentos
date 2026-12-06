@@ -176,7 +176,7 @@ El [índice de ADRs](docs/adr/README.md) tiene cada decisión con su contexto, s
 
 Lo que el enunciado no especifica, con el valor que se asumió:
 
-- **Hora punta de 1 firma por segundo**: con 5,5 s de promedio por firma hacen falta unas 6 simultáneas, y dos workers cubren 8 ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
+- **Hora punta de 1 firma por segundo**: con 5,5 s de promedio por firma hacen falta unas 6 simultáneas. Cada worker procesa 8, así que uno solo cubre la punta si el otro cae ([ADR 0026](docs/adr/0026-procesar-hasta-8-trabajos-por-replica-del-worker.md)).
 - **El proveedor de firma puede caer hasta 7,5 minutos**: se intenta 5 veces, con esperas de 30 s, 1, 2 y 4 min más hasta un 20 %; después, `FAILED`, y soporte reintenta ([ADR 0005](docs/adr/0005-usar-redis-streams-para-la-cola-de-trabajos.md)).
 - **El proveedor simulado vive en el worker y falla 1 de cada 10 veces** en el compose (0 % en el end-to-end), detrás de un puerto que admite uno real ([ADR 0017](docs/adr/0017-simular-el-proveedor-de-firma-como-adaptador-del-worker.md)).
 - **Soporte es el equipo de la plataforma**: ve los documentos de todos los clientes y reintenta los que fallaron por la plataforma, no los de PDF ilegible ([estados](docs/estados.md#actores)).

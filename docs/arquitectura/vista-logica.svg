@@ -164,7 +164,7 @@
 <text x='500.0' y='547' font-family='Helvetica, Arial, sans-serif' font-size='12' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>«component»</text>
 <text x='500.0' y='564' font-family='Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' font-style='normal' text-anchor='middle' fill='#000'>SigningJobConsumer</text>
 <text x='500.0' y='580' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>signing:jobs, grupo workers</text>
-<text x='500.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>hasta 4 trabajos a la vez</text>
+<text x='500.0' y='595' font-family='Helvetica, Arial, sans-serif' font-size='11' font-weight='normal' font-style='italic' text-anchor='middle' fill='#333'>hasta 8 trabajos a la vez</text>
 <text x='500' y='627' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>usa: ProcessJob (PrepareDocument, ApplySignature) e IJobQueue</text>
 <text x='500' y='642' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>registra: AddJobTenant, AddJobQueue, AddLocalFileStorage, AddPdfInspector,</text>
 <text x='500' y='657' font-family='Helvetica, Arial, sans-serif' font-size='11.5' font-weight='normal' font-style='normal' text-anchor='middle' fill='#000'>AddSignedCopyGenerator, AddSimulatedSigningProvider</text>
