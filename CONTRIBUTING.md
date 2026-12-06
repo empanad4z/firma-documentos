@@ -1,6 +1,6 @@
 # Cómo contribuir
 
-Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un CI que compila y prueba cada pull request.
+Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un CI que compila y prueba cada pull request, también de punta a punta.
 
 ## Ramas
 
@@ -28,7 +28,7 @@ Flujo de trabajo liviano: ramas cortas sobre `main`, commits convencionales y un
 
 - **Título** en formato de commit convencional, en inglés: queda en el commit de merge.
 - **Descripción** según la [plantilla](.github/pull_request_template.md): qué hace, decisiones y cómo probar.
-- **El CI debe pasar** antes de fusionar: compilación y pruebas. No hay revisiones obligatorias.
+- **El CI debe pasar** antes de fusionar: compilación, pruebas y end-to-end. No hay revisiones obligatorias.
 - **Merge commit, sin squash**, para conservar el historial completo. La rama se borra al fusionar.
 
 ## Compilar y probar
